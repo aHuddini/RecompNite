@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Net;
+using RecompNite.Tests.Net;
+
+namespace RecompNite.Tests.Install
+{
+    [TestFixture]
+    public class PortInstallerTests
+    {
+        private const string Body = "pretend this is a zip";
+        private string _dir;
+        private string _temp;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _dir = Path.Combine(Path.GetTempPath(), "recompnite-tests-" + Guid.NewGuid().ToString("N"));
+            _temp = Path.Combine(_dir, "temp");
+            Directory.CreateDirectory(_dir);
+        }
+
+        [TearDown]
+        public void TearDown() => Directory.Delete(_dir, true);
+
+        private class Collect : IProgress<double>
+        {
+            public List<double> Values { get; } = new List<double>();
+            public void Report(double value) => Values.Add(value);
+        }
+
+        private class FinalUrlHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(Body),
+                    RequestMessage = new HttpRequestMessage(HttpMethod.Get, "http://cdn.example/Game.zip")
+                });
+        }
+
+        private static string Sha(string text) =>
+            BitConverter.ToString(SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "");
+
+        private static RlApp App(string fileName = "Game-win64.zip", string sha = null) => new RlApp
+        {
+            Assets = new Dictionary<string, string> { { "windows", "Game-*win64.zip" } },
+            Files = new Dictionary<string, RlFile> { { "windows", new RlFile { Name = fileName, Sha256 = sha } } }
+        };
+
+        private static GhRelease Release(string assetName = "Game-win64.zip") => new GhRelease
+        {
+            TagName = "v1",
+            Assets = new List<GhAsset> { new GhAsset { Name = assetName, BrowserDownloadUrl = "https://github.com/o/r/releases/download/v1/" + assetName, Size = Body.Length } }
+        };
+
+        private PortInstaller Installer(HttpMessageHandler handler) => new PortInstaller(null, handler, _temp, "RecompNite/0.0.0-test");
+
+        [Test]
+        public async Task Download_ChecksumMatches_IsChecked_AndReportsProgress()
+        {
+            var progress = new Collect();
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body))
+                .DownloadAsync(App("Game-1.0-win64.zip", Sha(Body).ToLowerInvariant()), Release("Game-1.0-win64.zip"), progress, CancellationToken.None);
+
+            Assert.That(result.Checked, Is.True);
+            Assert.That(File.ReadAllText(result.FilePath), Is.EqualTo(Body));
+            Assert.That(Path.GetFileName(result.FilePath), Is.EqualTo("Game-1.0-win64.zip"));
+            Assert.That(progress.Values[progress.Values.Count - 1], Is.EqualTo(1.0));
+        }
+
+        [Test]
+        public void Download_ChecksumMismatch_DeletesAndThrows()
+        {
+            var installer = Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body));
+
+            Assert.ThrowsAsync<ChecksumMismatchException>(() =>
+                installer.DownloadAsync(App(sha: new string('0', 64)), Release(), null, CancellationToken.None));
+
+            Assert.That(Directory.GetFiles(_temp, "*", SearchOption.AllDirectories), Is.Empty);
+        }
+
+        [Test]
+        public async Task Download_NamesDiffer_NotChecked()
+        {
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body))
+                .DownloadAsync(App(fileName: "Other.zip", sha: new string('0', 64)), Release(), null, CancellationToken.None);
+
+            Assert.That(result.Checked, Is.False);
+            Assert.That(File.Exists(result.FilePath), Is.True);
+        }
+
+        [Test]
+        public void Download_NoMatchingAsset_Throws()
+        {
+            var installer = Installer(new FakeHandler());
+
+            Assert.ThrowsAsync<NoMatchingAssetException>(() =>
+                installer.DownloadAsync(App(), Release("Game-linux.tar.gz"), null, CancellationToken.None));
+        }
+
+        [Test]
+        public void Download_RedirectedToHttp_Throws()
+        {
+            var installer = Installer(new FinalUrlHandler());
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                installer.DownloadAsync(App(), Release(), null, CancellationToken.None));
+            Assert.That(Directory.GetFiles(_temp, "*", SearchOption.AllDirectories), Is.Empty);
+        }
+
+        [Test]
+        public async Task Download_UnsafeAssetName_FallsBackToPlainFileName()
+        {
+            var app = App();
+            app.Assets["windows"] = "*";
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body))
+                .DownloadAsync(app, Release("..\\evil|.zip"), null, CancellationToken.None);
+
+            Assert.That(Path.GetFileName(result.FilePath), Is.EqualTo("download.zip"));
+            Assert.That(Path.GetFullPath(result.FilePath), Does.StartWith(Path.GetFullPath(_temp)));
+        }
+
+        [Test]
+        public void PlaceSingleProgram_CopiesFile_AndOverwrites()
+        {
+            var src = Path.Combine(_dir, "Game.exe");
+            File.WriteAllText(src, "new");
+            var folder = Path.Combine(_dir, "install");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "Game.exe"), "old");
+
+            Installer(new FakeHandler()).PlaceSingleProgram(src, folder, "Game.exe");
+
+            Assert.That(File.ReadAllText(Path.Combine(folder, "Game.exe")), Is.EqualTo("new"));
+        }
+
+        [TestCase("..\\Game.exe")]
+        [TestCase("sub/Game.exe")]
+        [TestCase("..")]
+        [TestCase("C:Game.exe")]
+        [TestCase("")]
+        public void PlaceSingleProgram_RejectsPathInName(string name)
+        {
+            var src = Path.Combine(_dir, "Game.exe");
+            File.WriteAllText(src, "x");
+
+            Assert.Throws<ArgumentException>(() => Installer(new FakeHandler()).PlaceSingleProgram(src, Path.Combine(_dir, "install"), name));
+            Assert.That(Directory.Exists(Path.Combine(_dir, "install")), Is.False);
+        }
+    }
+}
