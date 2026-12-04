@@ -1,0 +1,26 @@
+namespace RecompNite.Common
+{
+    public static class Constants
+    {
+        #region Urls
+
+        public const string CatalogUrl = "https://recomplauncher.com/pc-catalog.json";
+        public const string CuratedUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/main/catalog/curated.json";
+        public const string GitHubApiBase = "https://api.github.com";
+
+        #endregion
+
+        #region Sources
+
+        public const string CuratedSourceName = "RecompNite";
+        public const string FullListSourceName = "RecompLauncher";
+
+        #endregion
+
+        #region Text
+
+        public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
+
+        #endregion
+    }
+}

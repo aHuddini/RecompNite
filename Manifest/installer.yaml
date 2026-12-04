@@ -1,0 +1,8 @@
+AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
+Packages:
+  - Version: 0.1.0
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-03
+    PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.1.0/RecompNite-0_1_0.pext'
+    Changelog:
+      - '[New] First release: recomp and decomp ports as a Playnite library.'
