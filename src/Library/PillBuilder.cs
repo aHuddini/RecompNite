@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using RecompNite.Catalog;
+using RecompNite.Common;
+using RecompNite.Install;
+
+namespace RecompNite.Library
+{
+    public enum PillKind { Neutral, Good, Info, Warn, Bad }
+
+    public class Pill
+    {
+        public string Text { get; set; }
+        public PillKind Kind { get; set; }
+        public string Tooltip { get; set; }
+    }
+
+    public static class PillBuilder
+    {
+        private static readonly string[] StatusWarnings = { "ended", "abandoned", "paused" };
+
+        public static IReadOnlyList<Pill> For(LibraryEntry e, RlApp project, InstallRecord installed, string latestTag)
+        {
+            var pills = new List<Pill>();
+            void Add(string text, PillKind kind, string tip = null) => pills.Add(new Pill { Text = text, Kind = kind, Tooltip = tip });
+
+            Add(e.IsCurated ? "Curated" : Constants.FullListSourceName, e.IsCurated ? PillKind.Good : PillKind.Neutral,
+                e.IsCurated ? "Picked by RecompNite" : "From the RecompLauncher catalog");
+
+            if (project.Id == e.DefaultProjectId) Add("Recommended", PillKind.Good, "The project RecompNite suggests for this game");
+
+            if (!string.IsNullOrWhiteSpace(e.Curated?.Rating)) Add(e.Curated.Rating.Trim(), PillKind.Info, "Rated by RecompNite");
+
+            var score = PlayerScore.Parse(e.Title?.Why);
+            if (score != null) Add(score + "% players", PillKind.Info, "Player rating from RecompLauncher");
+
+            var ai = AiUsageFormatter.Describe(project, e.Curated);
+            Add(ai.PillText, ai.Source == AiSource.NotStated ? PillKind.Neutral : ai.Uses.Count == 0 ? PillKind.Good : PillKind.Info, ai.Sentence);
+
+            var multiplayer = MultiplayerText(MultiplayerClassifier.Classify(project, e.Curated));
+            if (multiplayer != null) Add(multiplayer, PillKind.Info);
+
+            var scan = ScanPolicy.Evaluate(project);
+            var file = Installability.Windows(project.Files);
+            if (scan == ScanVerdict.Clear && !string.IsNullOrEmpty(file?.Sha256))
+                Add("Checked", PillKind.Good, "The download is checked against the catalog checksum");
+            if (scan == ScanVerdict.Block) Add("Scan: red", PillKind.Bad, "The malware scan flagged this download");
+            else if (scan == ScanVerdict.Warn) Add("Scan: not clear", PillKind.Warn, "This download has no clear malware scan result");
+
+            var status = (project.Status ?? "").Trim();
+            foreach (var s in StatusWarnings)
+                if (string.Equals(status, s, StringComparison.OrdinalIgnoreCase))
+                    Add(char.ToUpperInvariant(s[0]) + s.Substring(1), PillKind.Warn, project.StatusNote);
+            if (project.Archived == true) Add("Archived", PillKind.Warn, "The project's repository is archived");
+
+            if (installed != null && !string.IsNullOrEmpty(latestTag) && !string.Equals(installed.Tag, latestTag, StringComparison.Ordinal))
+                Add("Update " + installed.Tag + " → " + latestTag, PillKind.Info, "A newer release is available");
+
+            return pills;
+        }
+
+        internal static string MultiplayerText(Multiplayer m)
+        {
+            switch (m)
+            {
+                case Multiplayer.Online: return "Online";
+                case Multiplayer.Local: return "Local";
+                case Multiplayer.Both: return "Online + Local";
+                case Multiplayer.Unspecified: return "Multiplayer";
+                default: return null;
+            }
+        }
+    }
+}

@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Text;
+using Playnite.SDK.Models;
+using RecompNite.Catalog;
+using RecompNite.Common;
+using RecompNite.Install;
+
+namespace RecompNite.Library
+{
+    public static class GameMetadataMapper
+    {
+        private const string RecompLauncherSite = "https://recomplauncher.com";
+
+        public static GameMetadata Map(LibraryEntry e, RlApp project, InstallRecord installed)
+        {
+            var about = e.SubGame?.About ?? project.About;
+            var multiplayer = MultiplayerClassifier.Classify(project, e.Curated);
+            var ai = AiUsageFormatter.Describe(project, e.Curated);
+
+            var meta = new GameMetadata
+            {
+                GameId = e.GameId,
+                Name = e.Name,
+                Source = new MetadataNameProperty(e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
+                IsInstalled = installed != null,
+                InstallDirectory = installed?.Folder,
+                Icon = File(e.SubGame?.Icon ?? project.Icon),
+                CoverImage = File(e.SubGame?.Cover ?? project.Cover),
+                BackgroundImage = File(e.SubGame?.Hero ?? project.Hero),
+                CommunityScore = PlayerScore.Parse(e.Title?.Why),
+                Links = Links(project, about),
+                Features = new HashSet<MetadataProperty>(),
+                Tags = new HashSet<MetadataProperty>(),
+                Description = Description(e, project, multiplayer, ai)
+            };
+
+            var spec = PlatformMap.ToSpecId(e.Origin);
+            if (spec != null) meta.Platforms = new HashSet<MetadataProperty> { new MetadataSpecProperty(spec) };
+
+            if (multiplayer == Multiplayer.Online || multiplayer == Multiplayer.Both) meta.Features.Add(new MetadataNameProperty("Online Multiplayer"));
+            if (multiplayer == Multiplayer.Local || multiplayer == Multiplayer.Both) meta.Features.Add(new MetadataNameProperty("Local Multiplayer"));
+
+            foreach (var tag in AiTags(ai)) meta.Tags.Add(new MetadataNameProperty(tag));
+            if (!string.IsNullOrWhiteSpace(e.Curated?.Rating)) meta.Tags.Add(new MetadataNameProperty("RecompNite: " + e.Curated.Rating.Trim()));
+
+            if (DateTime.TryParse(about?.Released, CultureInfo.InvariantCulture, DateTimeStyles.None, out var released))
+                meta.ReleaseDate = new ReleaseDate(released);
+
+            return meta;
+        }
+
+        private static MetadataFile File(string url)
+        {
+            return string.IsNullOrWhiteSpace(url) ? null : new MetadataFile(url);
+        }
+
+        private static List<Link> Links(RlApp project, RlAbout about)
+        {
+            var links = new List<Link>();
+            if (!string.IsNullOrWhiteSpace(project.Repo)) links.Add(new Link("Project", "https://github.com/" + project.Repo.Trim()));
+            links.Add(new Link("RecompLauncher", RecompLauncherSite));
+            if (!string.IsNullOrWhiteSpace(about?.Url)) links.Add(new Link("IGDB", about.Url));
+            return links;
+        }
+
+        private static IEnumerable<string> AiTags(AiUsage ai)
+        {
+            if (ai.Source == AiSource.NotStated) return new[] { "AI: not stated" };
+            return ai.Uses.Count == 0 ? new[] { "AI: none" } : ai.Uses.Select(u => "AI: " + u);
+        }
+
+        private static string Description(LibraryEntry e, RlApp project, Multiplayer multiplayer, AiUsage ai)
+        {
+            var html = new StringBuilder();
+            void Paragraph(string text)
+            {
+                if (!string.IsNullOrWhiteSpace(text)) html.Append("<p>").Append(Enc(text)).Append("</p>");
+            }
+            void Section(string heading, string text)
+            {
+                if (string.IsNullOrWhiteSpace(text)) return;
+                html.Append("<h3>").Append(heading).Append("</h3>");
+                Paragraph(text);
+            }
+
+            Paragraph(project.Blurb);
+            Section("What you need", !string.IsNullOrWhiteSpace(project.Needs) ? project.Needs : project.Boot?.Files?.What);
+            Section("First run", project.Boot?.PlayerNote);
+            Section("AI use", ai.Sentence);
+            var mp = PillBuilder.MultiplayerText(multiplayer);
+            Section("Multiplayer", multiplayer == Multiplayer.None ? "None" : mp == null ? "Not stated" : mp == "Multiplayer" ? "Multiplayer (type not stated)" : mp);
+
+            var rating = string.IsNullOrWhiteSpace(e.Curated?.Rating) ? null : "RecompNite rating: " + e.Curated.Rating.Trim();
+            var evidence = string.IsNullOrWhiteSpace(e.Title?.Why) ? null : "RecompLauncher: " + e.Title.Why.Trim();
+            Section("Rating", rating);
+            if (rating == null) Section("Rating", evidence);
+            else Paragraph(evidence);
+            if (!e.IsCurated) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
+            return html.ToString();
+        }
+
+        private static string Enc(string text)
+        {
+            return WebUtility.HtmlEncode(text.Trim());
+        }
+    }
+}

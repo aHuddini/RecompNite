@@ -1,0 +1,24 @@
+<UserControl x:Class="RecompNite.Settings.RecompNiteSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="20" MaxWidth="640" HorizontalAlignment="Left">
+        <CheckBox IsChecked="{Binding Settings.IncludeFullList}" Content="Show every game RecompLauncher lists"
+                  Foreground="{DynamicResource TextBrush}"/>
+        <TextBlock Margin="22,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"
+                   Text="Off shows only the games RecompNite picked. Applies the next time the library updates."/>
+
+        <TextBlock Margin="0,20,0,4" Foreground="{DynamicResource TextBrush}" Text="Install folder"/>
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,2" Content="Browse..." Command="{Binding BrowseCommand}"/>
+            <TextBox Text="{Binding Settings.InstallRoot, UpdateSourceTrigger=PropertyChanged}"/>
+        </DockPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+            <Button Padding="12,2" Content="Refresh catalog" Command="{Binding RefreshCommand}"/>
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrushDarker}"
+                       Text="{Binding RefreshStatus}"/>
+        </StackPanel>
+
+        <TextBlock Margin="0,28,0,0" Foreground="{DynamicResource TextBrushDarker}" Text="{Binding Attribution}"/>
+    </StackPanel>
+</UserControl>

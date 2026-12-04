@@ -1,0 +1,107 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using RecompNite.Catalog;
+using RecompNite.Curated;
+using RecompNite.Install;
+using RecompNite.Library;
+
+namespace RecompNite.Tests.Library
+{
+    [TestFixture]
+    public class PillBuilderTests
+    {
+        private static RlCatalog Sample()
+        {
+            var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "catalog-sample.json");
+            return CatalogParser.Parse(File.ReadAllText(path));
+        }
+
+        private static RlApp App(string scan, string sha) => new RlApp
+        {
+            Id = "p", Game = "G", Origin = "n64", Systems = new List<string> { "windows" },
+            Assets = new Dictionary<string, string> { ["windows"] = "p.zip" },
+            Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = scan, Sha256 = sha } }
+        };
+
+        private static LibraryEntry EntryFor(RlApp app, CuratedEntry curated = null) => new LibraryEntry
+        {
+            GameId = "g", Name = "G", IsCurated = curated != null, Curated = curated,
+            Projects = new[] { app }, DefaultProjectId = app.Id
+        };
+
+        [Test]
+        public void Pills_RedProject_HasScanRed_NoChecked()
+        {
+            var app = App("red", "abc");
+
+            var pills = PillBuilder.For(EntryFor(app), app, null, null);
+
+            Assert.That(pills.Single(p => p.Text == "Scan: red").Kind, Is.EqualTo(PillKind.Bad));
+            Assert.That(pills.Any(p => p.Text == "Checked"), Is.False);
+        }
+
+        [Test]
+        public void Pills_ClearWithChecksum_IsChecked_AndYellowIsNotClear()
+        {
+            var clear = App("green", "abc");
+            var yellow = App("yellow", "abc");
+
+            Assert.That(PillBuilder.For(EntryFor(clear), clear, null, null).Any(p => p.Text == "Checked"), Is.True);
+            var pills = PillBuilder.For(EntryFor(yellow), yellow, null, null);
+            Assert.That(pills.Single(p => p.Text == "Scan: not clear").Kind, Is.EqualTo(PillKind.Warn));
+            Assert.That(pills.Any(p => p.Text == "Checked"), Is.False);
+        }
+
+        [Test]
+        public void Pills_Ghostship_Recommended_And97Players()
+        {
+            var entry = LibraryBuilder.Build(Sample(), new CuratedList { Titles = { new CuratedEntry { Title = "super-mario-64", Rating = "Great" } } }, false).Single();
+            var ghostship = entry.Projects.Single(p => p.Id == "ghostship");
+
+            var pills = PillBuilder.For(entry, ghostship, null, null);
+
+            Assert.That(pills.Select(p => p.Text).Take(4), Is.EqualTo(new[] { "Curated", "Recommended", "Great", "97% players" }));
+        }
+
+        [Test]
+        public void Pills_NonDefaultProject_NotRecommended()
+        {
+            var app = App("green", null);
+            var other = App("green", null);
+            other.Id = "other";
+            var entry = EntryFor(app);
+            entry.Projects = new[] { app, other };
+
+            Assert.That(PillBuilder.For(entry, other, null, null).Any(p => p.Text == "Recommended"), Is.False);
+        }
+
+        [Test]
+        public void Pills_UpdateAndStatus()
+        {
+            var app = App("green", null);
+            app.Status = "ended";
+            app.Archived = true;
+            var installed = new InstallRecord { AppId = "p", Tag = "v1.2" };
+
+            var pills = PillBuilder.For(EntryFor(app), app, installed, "v1.3");
+
+            Assert.That(pills.Select(p => p.Text), Does.Contain("Ended").And.Contain("Archived").And.Contain("Update v1.2 \u2192 v1.3"));
+            Assert.That(PillBuilder.For(EntryFor(app), app, installed, "v1.2").Any(p => p.Text.StartsWith("Update")), Is.False);
+        }
+
+        [Test]
+        public void Pills_AiAndMultiplayer()
+        {
+            var app = App("green", null);
+            app.Ai = new RlAi { Uses = new List<string> { "code" }, By = "developer" };
+            app.Tags = new List<string> { "Online", "Split Screen" };
+
+            var pills = PillBuilder.For(EntryFor(app), app, null, null);
+
+            Assert.That(pills.Select(p => p.Text), Does.Contain("AI: code").And.Contain("Online + Local"));
+            Assert.That(PillBuilder.For(EntryFor(App("green", null)), App("green", null), null, null).Any(p => p.Text == "Online" || p.Text == "Local"), Is.False);
+        }
+    }
+}
