@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using RecompNite.Common;
 
 namespace RecompNite.Net
 {
@@ -173,14 +174,7 @@ namespace RecompNite.Net
 
         private static void WriteFile(string path, string text)
         {
-            // temp file then swap, so a crash never leaves a half-written file at the real path
-            var temp = path + ".tmp";
-            try
-            {
-                File.WriteAllText(temp, text);
-                if (File.Exists(path)) File.Replace(temp, path, null);
-                else File.Move(temp, path);
-            }
+            try { AtomicFile.WriteAllText(path, text); }
             catch (IOException) { /* caching is best effort */ }
         }
 
