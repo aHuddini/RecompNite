@@ -1,3 +1,5 @@
+using System;
+
 namespace RecompNite.Common
 {
     public static class Constants
@@ -7,6 +9,12 @@ namespace RecompNite.Common
         public const string CatalogUrl = "https://recomplauncher.com/pc-catalog.json";
         public const string CuratedUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/main/catalog/curated.json";
         public const string GitHubApiBase = "https://api.github.com";
+
+        #endregion
+
+        #region Network
+
+        public static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(6);
 
         #endregion
 
