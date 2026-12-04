@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Windows;
+using Playnite.SDK;
+using Playnite.SDK.Models;
+using Playnite.SDK.Plugins;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Library;
+using RecompNite.Net;
+using RecompNite.UI;
+
+namespace RecompNite.Playnite
+{
+    public class RecompNiteInstallController : InstallController
+    {
+        private static readonly ILogger _logger = LogManager.GetLogger();
+
+        private readonly PortHost _host;
+        private readonly bool _delisted;
+
+        public RecompNiteInstallController(Game game, PortHost host, bool delisted) : base(game)
+        {
+            Name = "Install with RecompNite";
+            _host = host;
+            _delisted = delisted;
+        }
+
+        public override void Install(InstallActionArgs args)
+        {
+            InstallRecord record = null;
+            try
+            {
+                var entry = _host.FindEntry(Game.GameId);
+                if (entry == null)
+                {
+                    _host.Dialogs.ShowErrorMessage("RecompNite cannot find " + Game.Name + " in the catalog right now.", Game.Name);
+                }
+                else
+                {
+                    var app = ProjectPickerWindow.Pick(_host.Dialogs, Game.Name, entry, _host.CurrentProject(entry), _host.Installs.Get, _delisted, "Install");
+                    if (app != null) record = InstallProject(_host, entry, app, Game.Name);
+                    if (record != null) _host.Installs.SelectProject(Game.GameId, app.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Install of " + Game.GameId + " failed.");
+                _host.Dialogs.ShowErrorMessage("Could not install " + Game.Name + ". " + ex.Message, Game.Name);
+                record = null;
+            }
+
+            if (record != null) InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData { InstallDirectory = record.Folder }));
+            else InvokeOnInstallationCancelled(new GameInstallationCancelledEventArgs());
+        }
+
+        // Installs one project and records it; null when the player cancelled or it failed (the reason already shown).
+        // Shared with "Choose project…", which installs a second project alongside the first.
+        public static InstallRecord InstallProject(PortHost host, LibraryEntry entry, RlApp app, string gameName)
+        {
+            var dialogs = host.Dialogs;
+            var existing = host.Installs.Get(app.Id);
+            if (existing?.Program != null && existing.Folder != null && File.Exists(Path.Combine(existing.Folder, existing.Program))) return existing;
+
+            if (ScanPolicy.Evaluate(app) == ScanVerdict.Block)
+            {
+                var anyway = new MessageBoxOption("Install anyway");
+                var choice = dialogs.ShowMessage("The malware scan flagged the download for " + ProjectName(app) + ".", gameName,
+                    MessageBoxImage.Warning, new List<MessageBoxOption> { anyway, new MessageBoxOption("Cancel", true, true) });
+                if (choice != anyway) return null;
+            }
+
+            var root = host.InstallRoot();
+            if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root))
+            {
+                dialogs.ShowErrorMessage("Choose an install folder in RecompNite's settings first.", gameName);
+                return null;
+            }
+            if (!InstallPaths.TryProjectFolder(root, app.Id, out var target))
+            {
+                dialogs.ShowErrorMessage(ProjectName(app) + " cannot be installed: its name cannot be used as a folder name.", gameName);
+                return null;
+            }
+
+            var created = !Directory.Exists(target);
+            var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
+            GhRelease release = null;
+            InstallResult download = null;
+            var kind = DownloadKind.Unsupported;
+            string folder = null;
+            try
+            {
+                var result = dialogs.ActivateGlobalProgress(async a =>
+                {
+                    a.Text = "Downloading " + ProjectName(app) + "…";
+                    release = GitHubReleasesClient.Latest(await host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false))
+                        ?? throw new InvalidOperationException("The project has no release to download.");
+                    a.ProgressMaxValue = 100;
+                    a.IsIndeterminate = false;
+                    download = await host.Installer.DownloadAsync(app, release, new Reporter(f => a.CurrentProgressValue = f * 100), a.CancelToken).ConfigureAwait(false);
+
+                    kind = DownloadKindResolver.Resolve(app, download.Asset.Name, curatedKind);
+                    if (kind == DownloadKind.Installer) return;
+                    if (kind == DownloadKind.Unsupported) throw new InvalidOperationException("RecompNite cannot install this kind of download.");
+
+                    // past this point the files are placed in full; a cancel now would only leave a half-written folder
+                    a.CancelToken.ThrowIfCancellationRequested();
+                    a.IsIndeterminate = true;
+                    a.Text = "Unpacking " + ProjectName(app) + "…";
+                    if (kind == DownloadKind.Archive) ArchiveExtractor.ExtractOver(download.FilePath, target, null);
+                    else host.Installer.PlaceSingleProgram(download.FilePath, target, Path.GetFileName(download.FilePath));
+                    folder = target;
+                }, new GlobalProgressOptions("Downloading " + ProjectName(app) + "…", true));
+
+                if (result.Error != null)
+                {
+                    if (!(result.Error is OperationCanceledException)) ShowFailure(dialogs, gameName, result.Error);
+                    return Undo();
+                }
+
+                if (kind == DownloadKind.Installer)
+                {
+                    folder = RunInstaller(dialogs, app, download.FilePath, gameName);
+                    if (folder == null) return null;
+                }
+
+                var program = (kind == DownloadKind.SingleProgram ? Path.GetFileName(download.FilePath) : null)
+                    ?? ProgramResolver.Resolve(app, folder)
+                    ?? AskForProgram(dialogs, folder, app, gameName);
+                if (program == null) return kind == DownloadKind.Installer ? null : Undo();
+
+                var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind };
+                host.Installs.Put(record);
+                host.Notify(gameName + ": installed " + ProjectName(app) + " " + release.TagName + ". "
+                    + (download.Checked ? "Checked by RecompLauncher." : "Not checked."));
+                return record;
+            }
+            finally
+            {
+                if (download != null) TryDeleteFolder(Path.GetDirectoryName(download.FilePath));
+            }
+
+            // only a folder this install created, and only inside the install root
+            InstallRecord Undo()
+            {
+                if (created && InstallPaths.CanDeleteFolder(root, target)) TryDeleteFolder(target);
+                return null;
+            }
+        }
+
+        // returns the folder the player confirms the installer used, or null
+        private static string RunInstaller(IDialogsFactory dialogs, RlApp app, string path, string gameName)
+        {
+            var exitCode = 0;
+            var result = dialogs.ActivateGlobalProgress(async a =>
+            {
+                exitCode = await InstallerRunner.RunAsync(path).ConfigureAwait(false);
+            }, new GlobalProgressOptions("Waiting for the " + ProjectName(app) + " installer to finish…", false));
+
+            if (result.Error != null)
+            {
+                ShowFailure(dialogs, gameName, result.Error);
+                return null;
+            }
+            if (!InstallerRunner.Succeeded(exitCode))
+            {
+                dialogs.ShowErrorMessage("The " + ProjectName(app) + " installer closed without finishing.", gameName);
+                return null;
+            }
+
+            // the installer chose the folder, so the player confirms it; then_start, when given, proves it is the right one
+            var expected = app.Boot?.Installer?.ThenStart;
+            dialogs.ShowMessage("Choose the folder " + ProjectName(app) + " was installed to.", gameName);
+            while (true)
+            {
+                var folder = dialogs.SelectFolder();
+                if (string.IsNullOrEmpty(folder)) return null;
+                folder = Path.GetFullPath(folder);
+                if (string.IsNullOrWhiteSpace(expected) || ProgramResolver.Find(folder, expected) != null)
+                    return folder;
+                dialogs.ShowErrorMessage("That folder does not hold " + expected + ".", gameName);
+            }
+        }
+
+        // the program must sit inside the folder; it is recorded relative to it
+        private static string AskForProgram(IDialogsFactory dialogs, string folder, RlApp app, string gameName)
+        {
+            dialogs.ShowMessage("Choose the program that starts " + ProjectName(app) + ".", gameName);
+            while (true)
+            {
+                var file = dialogs.SelectFile("Program|*.exe");
+                if (string.IsNullOrEmpty(file)) return null;
+                var relative = InstallPaths.RelativeInside(folder, file);
+                if (relative != null) return relative;
+                dialogs.ShowErrorMessage("Choose a program inside " + folder + ".", gameName);
+            }
+        }
+
+        private static void ShowFailure(IDialogsFactory dialogs, string gameName, Exception error)
+        {
+            _logger.Error(error, "Install of " + gameName + " failed.");
+            var reason = error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
+                : error is HttpRequestException ? "The download failed. Check the connection and try again."
+                : error.Message;
+            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + reason, gameName);
+        }
+
+        private static void TryDeleteFolder(string folder)
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.Warn(ex, "Could not delete " + folder + ".");
+            }
+        }
+
+        internal static string ProjectName(RlApp app) => string.IsNullOrWhiteSpace(app.Name) ? app.Id : app.Name;
+
+        // reports on the calling thread; Playnite's progress setters marshal to the UI themselves
+        private class Reporter : IProgress<double>
+        {
+            private readonly Action<double> _report;
+            public Reporter(Action<double> report) { _report = report; }
+            public void Report(double value) => _report(value);
+        }
+    }
+}

@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Playnite.SDK;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Library;
+
+namespace RecompNite.UI
+{
+    public class ProjectRow
+    {
+        public RlApp App { get; }
+        public string Name => string.IsNullOrWhiteSpace(App.Name) ? App.Id : App.Name;
+        public IReadOnlyList<Pill> Pills { get; }
+        public string Facts { get; }
+        public string Needs { get; }
+
+        public ProjectRow(LibraryEntry entry, RlApp app, InstallRecord installed, bool delisted)
+        {
+            App = app;
+            var pills = PillBuilder.For(entry, app, installed, null, delisted).ToList();
+            if (installed != null) pills.Insert(0, new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = installed.Folder });
+            Pills = pills;
+
+            var released = DateTime.TryParse(app.Released, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? "Last release " + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : "Last release not stated";
+            Facts = app.Stars.ToString("N0", CultureInfo.CurrentCulture) + " stars · " + released + " · "
+                + app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases");
+            Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
+        }
+    }
+
+    // the content of the picker; Pick shows it in a Playnite window so it takes the current theme
+    public partial class ProjectPickerWindow : UserControl
+    {
+        private ProjectPickerWindow(IReadOnlyList<ProjectRow> rows, ProjectRow selected, string actionText)
+        {
+            InitializeComponent();
+            AcceptButton.Content = actionText;
+            Rows.ItemsSource = rows;
+            Rows.SelectedItem = selected;
+            Loaded += (s, e) => Rows.ScrollIntoView(selected);
+        }
+
+        // the recommended project first, then by stars; null when the player cancels
+        public static RlApp Pick(IDialogsFactory dialogs, string gameName, LibraryEntry entry, RlApp current,
+            Func<string, InstallRecord> installed, bool delisted, string actionText)
+        {
+            var rows = entry.Projects
+                .OrderByDescending(p => p.Id == entry.DefaultProjectId).ThenByDescending(p => p.Stars)
+                .Select(p => new ProjectRow(entry, p, installed(p.Id), delisted)).ToList();
+            var view = new ProjectPickerWindow(rows, rows.FirstOrDefault(r => r.App.Id == current?.Id) ?? rows[0], actionText);
+
+            var window = dialogs.CreateWindow(new WindowCreationOptions { ShowMinimizeButton = false, ShowMaximizeButton = false });
+            window.Title = gameName;
+            window.Content = view;
+            window.Width = 720;
+            window.Height = 560;
+            window.Owner = dialogs.GetCurrentAppWindow();
+            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            return window.ShowDialog() == true ? (view.Rows.SelectedItem as ProjectRow)?.App : null;
+        }
+
+        private void Accept()
+        {
+            if (Rows.SelectedItem != null) Window.GetWindow(this).DialogResult = true;
+        }
+
+        private void Accept_Click(object sender, RoutedEventArgs e) => Accept();
+
+        private void Row_MouseDoubleClick(object sender, MouseButtonEventArgs e) => Accept();
+    }
+}

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -13,7 +15,9 @@ using RecompNite.Catalog;
 using RecompNite.Install;
 using RecompNite.Library;
 using RecompNite.Net;
+using RecompNite.Playnite;
 using RecompNite.Settings;
+using RecompNite.UI;
 
 namespace RecompNite
 {
@@ -24,6 +28,9 @@ namespace RecompNite
         private readonly RecompNiteSettingsViewModel _settingsViewModel;
         private readonly CatalogService _catalog;
         private readonly InstallStore _installs;
+        private readonly PortHost _host;
+        // every entry of the last library update, full list included, by game id
+        private volatile Dictionary<string, LibraryEntry> _entries;
 
         public override Guid Id { get; } = Guid.Parse("6fd4556b-d593-4b98-b932-c8c149fcb888");
 
@@ -35,16 +42,35 @@ namespace RecompNite
 
             var dataPath = GetPluginUserDataPath();
             var version = typeof(RecompNitePlugin).Assembly.GetName().Version.ToString(3);
-            var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/" + version);
+            var userAgent = "RecompNite/" + version;
+            var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"), new HttpClientHandler(), () => DateTime.UtcNow, userAgent);
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), "catalog", "curated.json");
             _catalog = new CatalogService(fetcher, bundled);
             _installs = OpenInstallStore(dataPath);
+            // no automatic decompression: the download's length check compares the bytes received with Content-Length
+            var installer = new PortInstaller(new GitHubReleasesClient(fetcher),
+                new HttpClientHandler { AutomaticDecompression = DecompressionMethods.None },
+                Path.Combine(Path.GetTempPath(), "RecompNite"), userAgent);
 
             _settingsViewModel = new RecompNiteSettingsViewModel(
                 () => LoadPluginSettings<RecompNiteSettings>(),
                 s => SavePluginSettings(s),
                 () => PlayniteApi.Dialogs.SelectFolder(),
                 RefreshCatalogAsync);
+
+            _host = new PortHost
+            {
+                Dialogs = api.Dialogs,
+                Installs = _installs,
+                Installer = installer,
+                InstallRoot = () => _settingsViewModel.Settings.InstallRoot,
+                FindEntry = FindEntry,
+                CurrentProject = e => ProjectFor(e, out _),
+                Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
+                // Task 12 backs up saves here
+                BackUpSaves = record => { },
+                UninstallCancelled = ClearUninstalling
+            };
         }
 
         public override ISettings GetSettings(bool firstRunSettings) => _settingsViewModel;
@@ -75,7 +101,9 @@ namespace RecompNite
 
             var includeFull = _settingsViewModel.Settings.IncludeFullList;
             var entries = LibraryBuilder.Build(catalog, curated, includeFull);
-            var fullIds = includeFull ? entries.Select(e => e.GameId) : LibraryBuilder.Build(catalog, curated, true).Select(e => e.GameId);
+            var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
+            var fullIds = full.Select(e => e.GameId);
+            _entries = full.GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
             var unmapped = new SortedSet<string>();
             foreach (var entry in entries)
             {
@@ -106,6 +134,118 @@ namespace RecompNite
                 ?? entry.Projects[0];
             record = _installs.Get(chosen.Id);
             return chosen;
+        }
+
+        public override IEnumerable<InstallController> GetInstallActions(GetInstallActionsArgs args)
+        {
+            if (args.Game.PluginId == Id) yield return new RecompNiteInstallController(args.Game, _host, HasDelistedTag(args.Game));
+        }
+
+        public override IEnumerable<UninstallController> GetUninstallActions(GetUninstallActionsArgs args)
+        {
+            if (args.Game.PluginId == Id) yield return new RecompNiteUninstallController(args.Game, _host);
+        }
+
+        public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
+        {
+            if (args.Games.Count != 1 || args.Games[0].PluginId != Id) yield break;
+            var game = args.Games[0];
+            yield return new GameMenuItem { MenuSection = Name, Description = "Choose project…", Action = _ => Guarded(game, ChooseProject) };
+            if (!game.IsInstalled)
+                yield return new GameMenuItem { MenuSection = Name, Description = "Locate existing install…", Action = _ => Guarded(game, LocateInstall) };
+        }
+
+        private void Guarded(Game game, Action<Game, LibraryEntry> action)
+        {
+            try
+            {
+                var entry = FindEntry(game.GameId);
+                if (entry == null) PlayniteApi.Dialogs.ShowErrorMessage("RecompNite cannot find " + game.Name + " in the catalog right now.", game.Name);
+                else action(PlayniteApi.Database.Games.Get(game.Id) ?? game, entry);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Game menu action for " + game.GameId + " failed.");
+                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, game.Name);
+            }
+        }
+
+        // Play and the library entry follow the selected project; an installed game offers to install the new one alongside
+        private void ChooseProject(Game game, LibraryEntry entry)
+        {
+            var current = ProjectFor(entry, out _);
+            var app = ProjectPickerWindow.Pick(PlayniteApi.Dialogs, game.Name, entry, current, _installs.Get, HasDelistedTag(game), "Choose");
+            if (app == null || app.Id == current.Id) return;
+
+            var record = _installs.Get(app.Id);
+            if (game.IsInstalled && record == null)
+            {
+                if (PlayniteApi.Dialogs.ShowMessage("Install " + RecompNiteInstallController.ProjectName(app) + " alongside " + RecompNiteInstallController.ProjectName(current) + "?", game.Name,
+                        MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                record = RecompNiteInstallController.InstallProject(_host, entry, app, game.Name);
+                if (record == null) return;
+            }
+
+            _installs.SelectProject(game.GameId, app.Id);
+            SetInstalled(game, record);
+        }
+
+        // a folder installed before RecompNite; accepted only when the project's program is inside
+        private void LocateInstall(Game game, LibraryEntry entry)
+        {
+            var app = ProjectFor(entry, out _);
+            var folder = PlayniteApi.Dialogs.SelectFolder();
+            if (string.IsNullOrEmpty(folder)) return;
+            folder = Path.GetFullPath(folder);
+
+            var program = ProgramResolver.Resolve(app, folder);
+            if (program == null)
+            {
+                PlayniteApi.Dialogs.ShowErrorMessage(RecompNiteInstallController.ProjectName(app) + " was not found in " + folder + ".", game.Name);
+                return;
+            }
+
+            var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
+            var record = new InstallRecord
+            {
+                AppId = app.Id, Folder = folder, Program = program,
+                Kind = DownloadKindResolver.Resolve(app, Installability.Windows(app.Assets), curatedKind)
+            };
+            _installs.Put(record);
+            _installs.SelectProject(game.GameId, app.Id);
+            SetInstalled(game, record);
+        }
+
+        private void SetInstalled(Game game, InstallRecord record)
+        {
+            game.IsInstalled = record != null;
+            game.InstallDirectory = record?.Folder;
+            PlayniteApi.Database.Games.Update(game);
+        }
+
+        private void ClearUninstalling(Guid id)
+        {
+            var game = PlayniteApi.Database.Games.Get(id);
+            if (game == null) return;
+            game.IsUninstalling = false;
+            PlayniteApi.Database.Games.Update(game);
+        }
+
+        // the last library update's entries; loaded on demand when there has been none this session
+        private LibraryEntry FindEntry(string gameId)
+        {
+            var entries = _entries;
+            if (entries == null)
+            {
+                PlayniteApi.Dialogs.ActivateGlobalProgress(async a =>
+                {
+                    var (catalog, curated) = await _catalog.LoadAsync(false, a.CancelToken).ConfigureAwait(false);
+                    if (catalog != null)
+                        _entries = LibraryBuilder.Build(catalog, curated, true).GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
+                }, new GlobalProgressOptions("Loading the catalog…", false));
+                entries = _entries;
+            }
+            return entries != null && entries.TryGetValue(gameId, out var entry) ? entry : null;
         }
 
         // an installed game is never removed; a game the catalog dropped stays, tagged
