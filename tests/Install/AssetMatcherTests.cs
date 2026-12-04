@@ -1,3 +1,6 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
 using NUnit.Framework;
 using RecompNite.Install;
 using RecompNite.Net;
@@ -32,6 +35,25 @@ namespace RecompNite.Tests.Install
             Assert.That(AssetMatcher.Match("GAME-*.ZIP", new[] { A("game-1.zip") }), Is.Not.Null, "case");
             Assert.That(AssetMatcher.Match("a.b+c", new[] { A("aXb+c") }), Is.Null, "dot is literal");
             Assert.That(AssetMatcher.Match("a.b+c", new[] { A("a.b+c") }), Is.Not.Null);
+        }
+
+        [Test]
+        public void Match_TrailingLiteralMustMatchTheEnd()
+        {
+            Assert.That(AssetMatcher.Match("x*.zip", new[] { A("x.zip.bak") }), Is.Null);
+            Assert.That(AssetMatcher.Match("x*.zip", new[] { A("x.zip") }), Is.Not.Null);
+        }
+
+        [Test]
+        public void Match_PathologicalGlob_IsFast()
+        {
+            var glob = string.Concat(Enumerable.Repeat("a*", 30)) + "b";
+            var sw = Stopwatch.StartNew();
+
+            var hit = AssetMatcher.Match(glob, new[] { A(new string('a', 200)) });
+
+            Assert.That(hit, Is.Null);
+            Assert.That(sw.Elapsed, Is.LessThan(TimeSpan.FromSeconds(1)));
         }
     }
 }

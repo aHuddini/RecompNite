@@ -20,7 +20,10 @@ namespace RecompNite.Library
 
         public static string GitHubRepo(string repo)
         {
-            return repo != null && Repo.IsMatch(repo.Trim()) ? "https://github.com/" + repo.Trim() : null;
+            var r = repo?.Trim();
+            // a segment of only dots ("." or "..") would climb out of /repos/{owner}/{name} once the URL is normalised
+            if (r == null || !Repo.IsMatch(r) || r.Split('/').Any(seg => seg.Trim('.').Length == 0)) return null;
+            return "https://github.com/" + r;
         }
     }
 }

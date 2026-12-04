@@ -85,6 +85,15 @@ namespace RecompNite.Tests.Net
         }
 
         [Test]
+        public void GetReleases_DotDotRepo_NoRequest()
+        {
+            var rs = _client.GetReleasesAsync("o/..", false, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(rs, Is.Empty);
+            Assert.That(_handler.Requests, Is.Empty);
+        }
+
+        [Test]
         public void GetReleases_NotAnArray_IsAFailedFetch()
         {
             _handler.Reply(HttpStatusCode.OK, @"{""message"":""API rate limit exceeded""}");

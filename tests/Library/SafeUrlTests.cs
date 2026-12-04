@@ -33,6 +33,9 @@ namespace RecompNite.Tests.Library
         [TestCase("a/b/../c", null)]
         [TestCase("evil.com/../x", null)]
         [TestCase("https://evil.com/x/y", null)]
+        [TestCase("o/..", null)]
+        [TestCase("../x", null)]
+        [TestCase("./x", null)]
         public void GitHubRepo_OnlyOwnerSlashName(string repo, string expected)
         {
             Assert.That(SafeUrl.GitHubRepo(repo), Is.EqualTo(expected));
