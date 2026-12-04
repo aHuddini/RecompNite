@@ -173,7 +173,14 @@ namespace RecompNite.Net
 
         private static void WriteFile(string path, string text)
         {
-            try { File.WriteAllText(path, text); }
+            // temp file then swap, so a crash never leaves a half-written file at the real path
+            var temp = path + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, text);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
             catch (IOException) { /* caching is best effort */ }
         }
 

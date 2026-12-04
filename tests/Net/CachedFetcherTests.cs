@@ -199,5 +199,18 @@ namespace RecompNite.Tests.Net
 
             Assert.Throws<FetchFailedException>(() => Get(isValid: b => false));
         }
+
+        [Test]
+        public void Get_LeftoverTempFiles_AreIgnoredAndReplaced()
+        {
+            _handler.Reply(HttpStatusCode.OK, "one").Reply(HttpStatusCode.OK, "two");
+            Get();
+            foreach (var f in Directory.GetFiles(_dir)) File.WriteAllText(f + ".tmp", "half-writ");
+
+            Assert.That(Get().Body, Is.EqualTo("one"));
+            Assert.That(Get(force: true).Body, Is.EqualTo("two"));
+            Assert.That(Get().Body, Is.EqualTo("two"));
+            Assert.That(Directory.GetFiles(_dir, "*.tmp"), Is.Empty);
+        }
     }
 }
