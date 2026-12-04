@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -30,14 +31,35 @@ namespace RecompNite.Catalog
             if (!(root["apps"] is JArray))
                 throw new CatalogFormatException("The catalog has no apps list.");
 
-            try
+            // one bad entry must not take the other ~2300 apps down with it
+            var serializer = JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+            var catalog = new RlCatalog { CatalogVersion = SupportedVersion };
+            catalog.Apps = ReadEntries<RlApp>(root["apps"], serializer, catalog);
+            catalog.Titles = ReadEntries<RlTitle>(root["titles"], serializer, catalog);
+            catalog.Origins = ReadEntries<RlOrigin>(root["origins"], serializer, catalog);
+            if (root["replaced"] is JObject replaced)
+                foreach (var p in replaced.Properties())
+                    if (p.Value is JValue v && v.Value != null) catalog.Replaced[p.Name] = v.ToString();
+            return catalog;
+        }
+
+        private static List<T> ReadEntries<T>(JToken array, JsonSerializer serializer, RlCatalog catalog)
+        {
+            var list = new List<T>();
+            if (!(array is JArray items)) return list;
+            foreach (var item in items)
             {
-                return root.ToObject<RlCatalog>();
+                try
+                {
+                    var entry = item.ToObject<T>(serializer);
+                    if (entry != null) list.Add(entry);
+                }
+                catch (Exception ex) when (ex is JsonException || ex is FormatException)
+                {
+                    catalog.SkippedEntries++;
+                }
             }
-            catch (JsonException ex)
-            {
-                throw new CatalogFormatException("The catalog could not be read.", ex);
-            }
+            return list;
         }
     }
 }

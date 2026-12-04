@@ -10,6 +10,8 @@ namespace RecompNite.Catalog
         [JsonProperty("titles")] public List<RlTitle> Titles { get; set; } = new List<RlTitle>();
         [JsonProperty("origins")] public List<RlOrigin> Origins { get; set; } = new List<RlOrigin>();
         [JsonProperty("replaced")] public Dictionary<string, string> Replaced { get; set; } = new Dictionary<string, string>();
+        // entries that did not fit the expected shape and were left out
+        [JsonIgnore] public int SkippedEntries { get; set; }
     }
 
     public class RlOrigin
@@ -26,7 +28,7 @@ namespace RecompNite.Catalog
         // "pc:<appId>"
         [JsonProperty("pick")] public string Pick { get; set; }
         [JsonProperty("why")] public string Why { get; set; }
-        [JsonProperty("pc")] public List<string> Pc { get; set; } = new List<string>();
+        [JsonProperty("pc"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Pc { get; set; } = new List<string>();
     }
 
     public class RlApp
@@ -54,11 +56,11 @@ namespace RecompNite.Catalog
         [JsonProperty("archived")] public bool? Archived { get; set; }
         [JsonProperty("soon")] public bool Soon { get; set; }
         [JsonProperty("installer")] public bool Installer { get; set; }
-        [JsonProperty("systems")] public List<string> Systems { get; set; }
+        [JsonProperty("systems"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Systems { get; set; }
         [JsonProperty("assets"), JsonConverter(typeof(LenientStringMapConverter))] public Dictionary<string, string> Assets { get; set; }
         [JsonProperty("files")] public Dictionary<string, RlFile> Files { get; set; }
-        [JsonProperty("tags")] public List<string> Tags { get; set; }
-        [JsonProperty("features")] public List<string> Features { get; set; }
+        [JsonProperty("tags"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Tags { get; set; }
+        [JsonProperty("features"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Features { get; set; }
         [JsonProperty("ai")] public RlAi Ai { get; set; }
         [JsonProperty("about")] public RlAbout About { get; set; }
         [JsonProperty("icon")] public string Icon { get; set; }
@@ -79,7 +81,7 @@ namespace RecompNite.Catalog
 
     public class RlAi
     {
-        [JsonProperty("uses")] public List<string> Uses { get; set; }
+        [JsonProperty("uses"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Uses { get; set; }
         [JsonProperty("by")] public string By { get; set; }
         [JsonProperty("note")] public string Note { get; set; }
     }
@@ -120,7 +122,7 @@ namespace RecompNite.Catalog
         [JsonProperty("start")] public RlStart Start { get; set; }
         [JsonProperty("prepare")] public RlPrepare Prepare { get; set; }
         [JsonProperty("game")] public RlGameInput Game { get; set; }
-        [JsonProperty("saves")] public List<string> Saves { get; set; }
+        [JsonProperty("saves"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Saves { get; set; }
     }
 
     public class RlStart

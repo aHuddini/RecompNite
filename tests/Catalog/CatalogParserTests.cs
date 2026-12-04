@@ -57,7 +57,25 @@ namespace RecompNite.Tests.Catalog
 
             // assets published as an empty array, start.program published as a bare string
             Assert.That(apps.Single(a => a.Id == "brawl").Assets, Is.Empty);
-            Assert.That(apps.Any(a => a.Launcher?.Start?.Program?.Count == 1), Is.True);
+            Assert.That(apps.Single(a => a.Id == "rac-its-how-you-use-it").Launcher.Start.Program,
+                Is.EqualTo(new[] { "RaC Its How You Use It/RaC Its How You Use It.exe" }));
+        }
+
+        [Test]
+        public void Parse_OneMalformedApp_DoesNotLoseTheOthers()
+        {
+            const string json = @"{""catalogVersion"":1,""apps"":[
+                {""id"":""a"",""name"":""A"",""stars"":null,""saves"":""x"",""tags"":""solo"",""soon"":null},
+                {""id"":""b"",""name"":""B"",""boot"":7},
+                {""id"":""c"",""name"":""C"",""stars"":5}]}";
+
+            var catalog = CatalogParser.Parse(json);
+
+            Assert.That(catalog.Apps.Select(a => a.Id), Is.EqualTo(new[] { "a", "c" }));
+            Assert.That(catalog.Apps[0].Stars, Is.EqualTo(0));
+            Assert.That(catalog.Apps[0].Tags, Is.EqualTo(new[] { "solo" }));
+            Assert.That(catalog.Apps[1].Stars, Is.EqualTo(5));
+            Assert.That(catalog.SkippedEntries, Is.EqualTo(1));
         }
 
         [Test]

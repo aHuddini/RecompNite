@@ -5,7 +5,7 @@ import sys
 
 KEEP = [
     "zelda64recomp", "2ship2harkinian", "ghostship", "super-mario-64-recomp", "sm64coopdx",
-    "sm64coopdx-2", "skate3recomp", "opentricky", "gen1recomp", "athelas", "projectcane", "dbz1",
+    "skate3recomp", "opentricky", "gen1recomp", "athelas", "projectcane", "dbz1",
     "crashott-pc", "xerenge", "rerac-launcher", "razdor",
     # tolerance cases: assets as an empty list, launcher start.program as a bare string
     "brawl",
