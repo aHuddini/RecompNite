@@ -126,5 +126,83 @@ namespace RecompNite.Tests.Install
 
             Assert.That(Directory.GetFileSystemEntries(_folder), Is.Empty);
         }
+
+        [TestCase("game.tar.xz")]
+        [TestCase("game.tar.bz2")]
+        public void Extract_TarXzAndBz2_Work(string fixture)
+        {
+            var archive = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+
+            ArchiveExtractor.ExtractOver(archive, _folder, null);
+
+            Assert.That(Read("Game.exe"), Is.EqualTo("exe"));
+        }
+
+        [Test]
+        public void Extract_TarPathTraversal_Rejected_NothingWritten()
+        {
+            var tar = Build("evil.tar.gz", ArchiveType.Tar, CompressionType.GZip, E("Game/ok.txt"), E("Game/../../evil.txt"));
+
+            Assert.Throws<UnsafeArchiveException>(() => ArchiveExtractor.ExtractOver(tar, _folder, null));
+
+            Assert.That(Directory.GetFileSystemEntries(_folder), Is.Empty);
+            Assert.That(File.Exists(Path.Combine(_dir, "evil.txt")), Is.False);
+        }
+
+        [TestCase("Game/.. /evil.txt")]
+        [TestCase("Game/...")]
+        [TestCase("Game/... ")]
+        public void Extract_WindowsStrippedNames_Rejected_NothingWritten(string entry)
+        {
+            var zip = BuildRawZip("Game/ok.txt", entry);
+
+            Assert.Throws<UnsafeArchiveException>(() => ArchiveExtractor.ExtractOver(zip, _folder, null));
+
+            Assert.That(Directory.GetFileSystemEntries(_folder), Is.Empty);
+        }
+
+        [Test]
+        public void Extract_MacOsMetadataFolder_IsIgnored()
+        {
+            var zip = Build("a.zip", ArchiveType.Zip, CompressionType.Deflate, E("Game-1.0/Game.exe", "exe"), E("__MACOSX/Game-1.0/._Game.exe", "junk"));
+
+            var written = ArchiveExtractor.ExtractOver(zip, _folder, null);
+
+            Assert.That(Read("Game.exe"), Is.EqualTo("exe"));
+            Assert.That(Directory.Exists(Path.Combine(_folder, "__MACOSX")), Is.False);
+            Assert.That(written, Is.EqualTo(new[] { "Game.exe" }));
+        }
+
+        [Test]
+        public void ExtractOver_ExistingBackup_NotOverwritten()
+        {
+            File.WriteAllText(Path.Combine(_folder, "Game.exe"), "updated once");
+            var backup = Path.Combine(_dir, "backup");
+            Directory.CreateDirectory(backup);
+            File.WriteAllText(Path.Combine(backup, "Game.exe"), "original");
+            var zip = Build("a.zip", ArchiveType.Zip, CompressionType.Deflate, E("Game.exe", "new"));
+
+            ArchiveExtractor.ExtractOver(zip, _folder, backup);
+
+            Assert.That(File.ReadAllText(Path.Combine(backup, "Game.exe")), Is.EqualTo("original"));
+            Assert.That(Read("Game.exe"), Is.EqualTo("new"));
+        }
+
+        [Test]
+        public void ExtractOver_FailureMidway_RollsBack()
+        {
+            File.WriteAllText(Path.Combine(_folder, "a.txt"), "old a");
+            File.WriteAllText(Path.Combine(_folder, "c.txt"), "old c");
+            var backup = Path.Combine(_dir, "backup");
+            var zip = Build("a.zip", ArchiveType.Zip, CompressionType.Deflate, E("Game/a.txt", "new a"), E("Game/b.txt", "new b"), E("Game/c.txt", "new c"));
+
+            // an exclusive lock stands in for the running game or a scanner holding a file
+            using (new FileStream(Path.Combine(_folder, "c.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Catch<IOException>(() => ArchiveExtractor.ExtractOver(zip, _folder, backup));
+
+            Assert.That(Read("a.txt"), Is.EqualTo("old a"));
+            Assert.That(Read("c.txt"), Is.EqualTo("old c"));
+            Assert.That(File.Exists(Path.Combine(_folder, "b.txt")), Is.False);
+        }
     }
 }

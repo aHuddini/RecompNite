@@ -33,6 +33,8 @@ namespace RecompNite.Install
         // the download itself has no overall timeout (ports are large); this only covers waiting for the response to start
         private static readonly TimeSpan _responseStartTimeout = TimeSpan.FromSeconds(30);
         private const int CopyBufferSize = 81920;
+        // progress is reported per whole percent so a fast download does not flood the UI thread
+        private const double ProgressStep = 0.01;
 
         private readonly HttpClient _http;
         private readonly string _tempDir;
@@ -49,9 +51,14 @@ namespace RecompNite.Install
 
         public async Task<InstallResult> DownloadAsync(RlApp app, GhRelease release, IProgress<double> progress, CancellationToken ct)
         {
+            RlFile published = null;
+            app?.Files?.TryGetValue("windows", out published);
             string glob = null;
             app?.Assets?.TryGetValue("windows", out glob);
-            var asset = AssetMatcher.Match(glob, release?.Assets);
+            // the file the catalog vouches for wins over whatever else the glob would also pick in this release
+            var asset = published?.Name == null ? null
+                : release?.Assets?.FirstOrDefault(a => a != null && string.Equals(a.Name, published.Name, StringComparison.Ordinal));
+            asset = asset ?? AssetMatcher.Match(glob, release?.Assets);
             if (asset == null) throw new NoMatchingAssetException();
 
             var dir = Path.Combine(_tempDir, Guid.NewGuid().ToString("N"));
@@ -61,8 +68,6 @@ namespace RecompNite.Install
             {
                 await DownloadToAsync(asset.BrowserDownloadUrl, path, progress, ct).ConfigureAwait(false);
 
-                RlFile published = null;
-                app.Files?.TryGetValue("windows", out published);
                 var checkable = published != null && string.Equals(published.Name, asset.Name, StringComparison.Ordinal)
                     && !string.IsNullOrWhiteSpace(published.Sha256);
                 if (checkable && !await Task.Run(() => ChecksumVerifier.Verify(path, published.Sha256)).ConfigureAwait(false))
@@ -101,25 +106,35 @@ namespace RecompNite.Install
                         throw new InvalidOperationException("The download was redirected to an insecure address.");
 
                     var total = response.Content.Headers.ContentLength;
+                    // on .NET Framework a read blocked on a stalled socket ignores the token; disposing the response is what ends it
+                    using (ct.Register(() => response.Dispose()))
                     using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                     using (var output = File.Create(part))
                     {
                         var buffer = new byte[CopyBufferSize];
                         long done = 0;
+                        double reported = 0;
                         int n;
                         while ((n = await input.ReadAsync(buffer, 0, buffer.Length, ct).ConfigureAwait(false)) > 0)
                         {
                             await output.WriteAsync(buffer, 0, n, ct).ConfigureAwait(false);
                             done += n;
-                            if (total > 0) progress?.Report(Math.Min(1.0, (double)done / total.Value));
+                            if (total > 0)
+                            {
+                                var fraction = Math.Min(1.0, (double)done / total.Value);
+                                if (fraction - reported >= ProgressStep) { reported = fraction; progress?.Report(fraction); }
+                            }
                         }
+                        if (total > 0) progress?.Report(1.0);
                     }
                 }
                 File.Move(part, path);
             }
-            catch
+            catch (Exception ex)
             {
                 try { File.Delete(part); } catch (IOException) { }
+                // the disposed response surfaces as ObjectDisposed or IO errors; the caller asked for a cancel
+                if (ct.IsCancellationRequested && !(ex is OperationCanceledException)) throw new OperationCanceledException(ct);
                 throw;
             }
         }

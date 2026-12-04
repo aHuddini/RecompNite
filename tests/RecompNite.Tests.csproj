@@ -17,7 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="Fixtures\**\*.json">
+        <None Include="Fixtures\**\*">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>

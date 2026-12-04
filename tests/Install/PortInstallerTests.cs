@@ -132,6 +132,68 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public async Task Download_PrefersAssetNamedInCatalog()
+        {
+            var handler = new FakeHandler().Reply(HttpStatusCode.OK, Body);
+            var release = Release("Game-evil-win64.zip");
+            release.Assets.Add(new GhAsset { Name = "Game-1.0-win64.zip", BrowserDownloadUrl = "https://github.com/o/r/releases/download/v1/Game-1.0-win64.zip" });
+
+            var result = await Installer(handler).DownloadAsync(App("Game-1.0-win64.zip", Sha(Body)), release, null, CancellationToken.None);
+
+            Assert.That(result.Asset.Name, Is.EqualTo("Game-1.0-win64.zip"));
+            Assert.That(handler.Requests[0].RequestUri.AbsolutePath, Does.EndWith("/Game-1.0-win64.zip"));
+        }
+
+        // a stream that stalls inside Read and, like a real socket, ignores the token until it is disposed
+        private class StallingStream : Stream
+        {
+            public ManualResetEventSlim Reading { get; } = new ManualResetEventSlim();
+            private readonly ManualResetEventSlim _disposed = new ManualResetEventSlim();
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                Reading.Set();
+                _disposed.Wait();
+                throw new ObjectDisposedException("stream");
+            }
+
+            protected override void Dispose(bool disposing) { _disposed.Set(); base.Dispose(disposing); }
+
+            public override bool CanRead => true;
+            public override bool CanSeek => false;
+            public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
+
+        private class StallingHandler : HttpMessageHandler
+        {
+            public StallingStream Stream { get; } = new StallingStream();
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(Stream) });
+        }
+
+        [Test]
+        public async Task Download_CancelledMidRead_Throws_AndRemovesFolder()
+        {
+            var handler = new StallingHandler();
+            var cts = new CancellationTokenSource();
+            var task = Installer(handler).DownloadAsync(App(), Release(), null, cts.Token);
+
+            Assert.That(handler.Stream.Reading.Wait(TimeSpan.FromSeconds(10)), Is.True);
+            cts.Cancel();
+
+            Assert.CatchAsync<OperationCanceledException>(async () => await task);
+            Assert.That(Directory.GetDirectories(_temp), Is.Empty);
+            await Task.CompletedTask;
+        }
+
+        [Test]
         public void PlaceSingleProgram_CopiesFile_AndOverwrites()
         {
             var src = Path.Combine(_dir, "Game.exe");
