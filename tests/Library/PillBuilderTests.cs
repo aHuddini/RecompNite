@@ -103,5 +103,16 @@ namespace RecompNite.Tests.Library
             Assert.That(pills.Select(p => p.Text), Does.Contain("AI: code").And.Contain("Online + Local"));
             Assert.That(PillBuilder.For(EntryFor(App("green", null)), App("green", null), null, null).Any(p => p.Text == "Online" || p.Text == "Local"), Is.False);
         }
+
+        [Test]
+        public void Pills_Delisted_HasNoLongerListedWarn()
+        {
+            var app = App("green", null);
+
+            var pill = PillBuilder.For(EntryFor(app), app, null, null, true).Single(p => p.Text == "No longer listed");
+
+            Assert.That(pill.Kind, Is.EqualTo(PillKind.Warn));
+            Assert.That(PillBuilder.For(EntryFor(app), app, null, null).Any(p => p.Text == "No longer listed"), Is.False);
+        }
     }
 }

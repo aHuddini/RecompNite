@@ -27,6 +27,10 @@ namespace RecompNite.Common
 
         #region Text
 
+        public const string DelistedLabel = "No longer listed";
+        // the Playnite tag that marks a library game the catalog has dropped
+        public const string DelistedTag = "RecompNite: " + DelistedLabel;
+
         public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
 
         #endregion

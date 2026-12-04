@@ -55,22 +55,25 @@ namespace RecompNite.Library
 
         private static MetadataFile File(string url)
         {
-            return string.IsNullOrWhiteSpace(url) ? null : new MetadataFile(url);
+            var safe = SafeUrl.Https(url);
+            return safe == null ? null : new MetadataFile(safe);
         }
 
         private static List<Link> Links(RlApp project, RlAbout about)
         {
             var links = new List<Link>();
-            if (!string.IsNullOrWhiteSpace(project.Repo)) links.Add(new Link("Project", "https://github.com/" + project.Repo.Trim()));
+            var repo = SafeUrl.GitHubRepo(project.Repo);
+            if (repo != null) links.Add(new Link("Project", repo));
             links.Add(new Link("RecompLauncher", RecompLauncherSite));
-            if (!string.IsNullOrWhiteSpace(about?.Url)) links.Add(new Link("IGDB", about.Url));
+            var igdb = SafeUrl.Https(about?.Url, "igdb.com");
+            if (igdb != null) links.Add(new Link("IGDB", igdb));
             return links;
         }
 
         private static IEnumerable<string> AiTags(AiUsage ai)
         {
             if (ai.Source == AiSource.NotStated) return new[] { "AI: not stated" };
-            return ai.Uses.Count == 0 ? new[] { "AI: none" } : ai.Uses.Select(u => "AI: " + u);
+            return ai.Uses.Count == 0 ? new[] { "No AI" } : ai.Uses.Select(u => "AI: " + u);
         }
 
         private static string Description(LibraryEntry e, RlApp project, Multiplayer multiplayer, AiUsage ai)
@@ -99,6 +102,7 @@ namespace RecompNite.Library
             Section("Rating", rating);
             if (rating == null) Section("Rating", evidence);
             else Paragraph(evidence);
+            if (!string.IsNullOrWhiteSpace(e.Curated?.Note)) Paragraph("RecompNite's note: " + e.Curated.Note);
             if (!e.IsCurated) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
             return html.ToString();
         }

@@ -19,7 +19,7 @@ namespace RecompNite.Library
     {
         private static readonly string[] StatusWarnings = { "ended", "abandoned", "paused" };
 
-        public static IReadOnlyList<Pill> For(LibraryEntry e, RlApp project, InstallRecord installed, string latestTag)
+        public static IReadOnlyList<Pill> For(LibraryEntry e, RlApp project, InstallRecord installed, string latestTag, bool delisted = false)
         {
             var pills = new List<Pill>();
             void Add(string text, PillKind kind, string tip = null) => pills.Add(new Pill { Text = text, Kind = kind, Tooltip = tip });
@@ -52,6 +52,8 @@ namespace RecompNite.Library
                 if (string.Equals(status, s, StringComparison.OrdinalIgnoreCase))
                     Add(char.ToUpperInvariant(s[0]) + s.Substring(1), PillKind.Warn, project.StatusNote);
             if (project.Archived == true) Add("Archived", PillKind.Warn, "The project's repository is archived");
+
+            if (delisted) Add(Constants.DelistedLabel, PillKind.Warn, "RecompLauncher no longer lists this game");
 
             if (installed != null && !string.IsNullOrEmpty(latestTag) && !string.Equals(installed.Tag, latestTag, StringComparison.Ordinal))
                 Add("Update " + installed.Tag + " → " + latestTag, PillKind.Info, "A newer release is available");

@@ -79,5 +79,34 @@ namespace RecompNite.Tests.Library
             Assert.That(meta.IsInstalled, Is.True);
             Assert.That(meta.InstallDirectory, Is.EqualTo(@"C:\RecompNite\opentricky"));
         }
+
+        [Test]
+        public void Map_CuratedNote_IsLabelledAndEncoded_AndNoAiTagMatchesPill()
+        {
+            var (entry, project) = Tricky(true);
+            entry.Curated.Note = "Needs <b>USA</b> disc";
+            entry.Curated.Ai = new RlAi { Uses = new System.Collections.Generic.List<string>() };
+
+            var meta = GameMetadataMapper.Map(entry, project, null);
+
+            Assert.That(meta.Description, Does.Contain("RecompNite&#39;s note: Needs &lt;b&gt;USA&lt;/b&gt; disc").Or.Contain("RecompNite's note: Needs &lt;b&gt;USA&lt;/b&gt; disc"));
+            Assert.That(meta.Tags.OfType<MetadataNameProperty>().Select(t => t.Name), Does.Contain("No AI"));
+        }
+
+        [Test]
+        public void Map_UntrustedUrls_AreDropped()
+        {
+            var (entry, project) = Tricky(true);
+            project.Repo = "x/../../y";
+            project.Cover = "file:///C:/secret.png";
+            project.Icon = @"\\server\share\i.png";
+            project.About = new RlAbout { Url = "https://evil.com/games/x" };
+
+            var meta = GameMetadataMapper.Map(entry, project, null);
+
+            Assert.That(meta.Links.Select(l => l.Name), Is.EqualTo(new[] { "RecompLauncher" }));
+            Assert.That(meta.CoverImage, Is.Null);
+            Assert.That(meta.Icon, Is.Null);
+        }
     }
 }
