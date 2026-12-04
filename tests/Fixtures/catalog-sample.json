@@ -1,0 +1,4029 @@
+{
+  "catalogVersion": 1,
+  "platform": "pc",
+  "updated": "2026-12-04T04:09:56+00:00",
+  "apps": [
+    {
+      "id": "zelda64recomp",
+      "name": "Zelda 64: Recompiled",
+      "game": "The Legend of Zelda: Majora's Mask",
+      "origin": "n64",
+      "order": 0,
+      "repo": "Zelda64Recomp/Zelda64Recomp",
+      "version": "1.2.2",
+      "released": "2025-08-27",
+      "size": "28 MB",
+      "released_at": "2025-08-27T00:58:35Z",
+      "downloads": 418540,
+      "stars": 7789,
+      "blurb": "Majora's Mask as a native PC game: widescreen, high frame rates, mods and modern controls.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of The Legend of Zelda: Majora's Mask",
+      "credits": "",
+      "author": "Zelda64Recomp",
+      "icon": "https://recompstore.com/media/pc-zelda64recomp-icon-9515132a.png",
+      "cover": "https://recompstore.com/media/pc-zelda64recomp-cover-3c1c37be.jpg",
+      "hero": "https://recompstore.com/media/pc-zelda64recomp-hero_web-3ffc0b23.jpg",
+      "logo": "https://recompstore.com/media/pc-zelda64recomp-logo-3fbf28fa.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "Zelda64Recompiled-*-Windows.zip",
+        "linux": "Zelda64Recompiled-*-Linux-X64.zip",
+        "macos": "Zelda64Recompiled-*-macOS.zip"
+      },
+      "tags": [
+        "High FPS",
+        "Widescreen",
+        "Gyro",
+        "Mods",
+        "HD Textures"
+      ],
+      "added": "2026-10-26",
+      "features": [
+        "High frame rate support",
+        "Widescreen and ultrawide",
+        "Gyro aiming",
+        "Mods and texture packs",
+        "Original N64 effects intact"
+      ],
+      "license": "GPL-3.0",
+      "genre": "adventure",
+      "media": [],
+      "issues": 146,
+      "releases": 7,
+      "first": "2024-05-10",
+      "developer_avatar": "https://recompstore.com/media/pc-zelda64recomp-icon-8be094b6.png",
+      "players": 593,
+      "handheld": {
+        "ok": true,
+        "devices": [
+          "Steam Deck"
+        ],
+        "n": 5
+      },
+      "tag": "v1.2.2",
+      "files": {
+        "macos": {
+          "name": "Zelda64Recompiled-v1.2.2-macOS.zip",
+          "sha256": "f369815d7ba2a1139a6fab8a0aa51c52e5f064dcfcce649eb888fdef9f648689",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1030,
+        "url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+        "name": "The Legend of Zelda: Majora's Mask",
+        "released": "2000-04-27",
+        "developer": "Nintendo EAD Software Development Group No.3",
+        "publisher": "Nintendo, Gradiente",
+        "genres": [
+          "Puzzle",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "Wii",
+          "Nintendo 64",
+          "64DD",
+          "Wii U"
+        ],
+        "series": "The Legend of Zelda",
+        "rating": 88,
+        "summary": "The Legend of Zelda: Majora's Mask is a direct sequel to Ocarina of Time, it utilizes the same engine and visual style as its predecessor. The game retains the traditional elements of Zelda games as well as those introduced in Ocarina of Time, such as active blocking with a shield, various throwing items, and the usage of melodies played on the ocarina to solve puzzles. Compared to the previous Zelda games, this installment is more oriented towards interaction with NPCs and has a larger variety of items, optional quests, and mini-games. It also includes a time system that spans three days, and this cycle must be reset periodically to progress through the game."
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "Zelda64Recompiled.exe",
+        "start_is": "game",
+        "files": {
+          "how": "self",
+          "accepts": "file",
+          "what": "Your Majora's Mask ROM: the North American N64 version. Pick it in the game's main menu the first time."
+        },
+        "settings": {
+          "config": [
+            {
+              "id": "graphics",
+              "format": "json",
+              "file": [
+                {
+                  "path": "{install}/graphics.json",
+                  "if": "{install}/portable.txt"
+                },
+                {
+                  "path": "{local}/Zelda64Recompiled/graphics.json"
+                }
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "resolution",
+              "label": "Resolution",
+              "help": "How sharp the 3D picture is drawn.",
+              "choices": [
+                {
+                  "label": "Match the window",
+                  "set": {
+                    "res_option": "\"Auto\""
+                  }
+                },
+                {
+                  "label": "240p (original)",
+                  "set": {
+                    "res_option": "\"Original\""
+                  }
+                },
+                {
+                  "label": "480p",
+                  "set": {
+                    "res_option": "\"Original2x\""
+                  }
+                }
+              ],
+              "defaults": {
+                "res_option": "\"Auto\""
+              },
+              "in": "graphics"
+            },
+            {
+              "id": "window",
+              "label": "Window mode",
+              "help": "",
+              "choices": [
+                {
+                  "label": "Windowed",
+                  "set": {
+                    "wm_option": "\"Windowed\""
+                  }
+                },
+                {
+                  "label": "Full screen",
+                  "set": {
+                    "wm_option": "\"Fullscreen\""
+                  }
+                }
+              ],
+              "defaults": {
+                "wm_option": "\"Windowed\""
+              },
+              "in": "graphics"
+            },
+            {
+              "id": "aspect",
+              "label": "Screen shape",
+              "help": "Widescreen fills the window instead of the original 4:3 picture.",
+              "choices": [
+                {
+                  "label": "Widescreen",
+                  "set": {
+                    "ar_option": "\"Expand\""
+                  }
+                },
+                {
+                  "label": "Original (4:3)",
+                  "set": {
+                    "ar_option": "\"Original\""
+                  }
+                }
+              ],
+              "defaults": {
+                "ar_option": "\"Expand\""
+              },
+              "in": "graphics"
+            },
+            {
+              "id": "msaa",
+              "label": "Anti-aliasing",
+              "help": "Smoother edges, at some cost to speed.",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "msaa_option": "\"None\""
+                  }
+                },
+                {
+                  "label": "2x",
+                  "set": {
+                    "msaa_option": "\"MSAA2X\""
+                  }
+                },
+                {
+                  "label": "4x",
+                  "set": {
+                    "msaa_option": "\"MSAA4X\""
+                  }
+                }
+              ],
+              "defaults": {
+                "msaa_option": "\"MSAA2X\""
+              },
+              "in": "graphics"
+            },
+            {
+              "id": "fps",
+              "label": "Frame rate",
+              "help": "Match your monitor for smoother motion, or keep the console's own rate.",
+              "choices": [
+                {
+                  "label": "Monitor's refresh rate",
+                  "set": {
+                    "rr_option": "\"Display\""
+                  }
+                },
+                {
+                  "label": "Original",
+                  "set": {
+                    "rr_option": "\"Original\""
+                  }
+                }
+              ],
+              "defaults": {
+                "rr_option": "\"Display\""
+              },
+              "in": "graphics"
+            },
+            {
+              "id": "hud",
+              "label": "HUD placement",
+              "help": "Where the on-screen info sits on wide screens.",
+              "choices": [
+                {
+                  "label": "16:9",
+                  "set": {
+                    "hr_option": "\"Clamp16x9\""
+                  }
+                },
+                {
+                  "label": "Original (4:3)",
+                  "set": {
+                    "hr_option": "\"Original\""
+                  }
+                },
+                {
+                  "label": "Edges of the window",
+                  "set": {
+                    "hr_option": "\"Full\""
+                  }
+                }
+              ],
+              "defaults": {
+                "hr_option": "\"Clamp16x9\""
+              },
+              "in": "graphics"
+            }
+          ]
+        }
+      },
+      "support": {
+        "sdk": "none",
+        "settings": "launcher"
+      },
+      "title": "the-legend-of-zelda-majora-s-mask"
+    },
+    {
+      "id": "2ship2harkinian",
+      "name": "2 Ship 2 Harkinian",
+      "game": "The Legend of Zelda: Majora's Mask",
+      "origin": "n64",
+      "order": 5,
+      "repo": "2ship2harkinian/2ship2harkinian",
+      "version": "5.0.1",
+      "released": "2026-08-25",
+      "size": "43 MB",
+      "released_at": "2026-08-25T17:54:43Z",
+      "downloads": 781080,
+      "stars": 2552,
+      "blurb": "Majora's Mask as a native PC game, with high resolutions, widescreen and enhancements.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of The Legend of Zelda: Majora's Mask",
+      "credits": "",
+      "author": "2ship2harkinian",
+      "icon": "https://recompstore.com/media/pc-2ship2harkinian-icon-74627781.png",
+      "cover": "https://recompstore.com/media/pc-2ship2harkinian-cover-d5769dba.jpg",
+      "hero": "https://recompstore.com/media/pc-2ship2harkinian-hero_web-2d21c66f.jpg",
+      "logo": "https://recompstore.com/media/pc-2ship2harkinian-logo-e5ad15c3.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "2Ship-Battler-Bravo-Win64.zip",
+        "linux": "2Ship-Battler-Bravo-Linux.zip",
+        "macos": "2Ship-Battler-Bravo-Mac.zip"
+      },
+      "tags": [
+        "Mods"
+      ],
+      "added": "2026-10-26",
+      "features": [
+        "Custom asset mods",
+        "Alternate assets toggle",
+        "In-game menu bar"
+      ],
+      "license": "CC0-1.0",
+      "genre": "adventure",
+      "media": [],
+      "issues": 195,
+      "releases": 16,
+      "first": "2024-05-27",
+      "developer_avatar": "https://recompstore.com/media/pc-2ship2harkinian-icon-2a5ee1df.png",
+      "players": 1132,
+      "tag": "5.0.1",
+      "files": {
+        "windows": {
+          "name": "2Ship-Battler-Bravo-Win64.zip",
+          "sha256": "a46664a01623ad5d7cc82d29a9889699f6a98c9501c7a959a089f34380c1f078",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1030,
+        "url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+        "name": "The Legend of Zelda: Majora's Mask",
+        "released": "2000-04-27",
+        "developer": "Nintendo EAD Software Development Group No.3",
+        "publisher": "Nintendo, Gradiente",
+        "genres": [
+          "Puzzle",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "Wii",
+          "Nintendo 64",
+          "64DD",
+          "Wii U"
+        ],
+        "series": "The Legend of Zelda",
+        "rating": 88,
+        "summary": "The Legend of Zelda: Majora's Mask is a direct sequel to Ocarina of Time, it utilizes the same engine and visual style as its predecessor. The game retains the traditional elements of Zelda games as well as those introduced in Ocarina of Time, such as active blocking with a shield, various throwing items, and the usage of melodies played on the ocarina to solve puzzles. Compared to the previous Zelda games, this installment is more oriented towards interaction with NPCs and has a larger variety of items, optional quests, and mini-games. It also includes a time system that spans three days, and this cycle must be reset periodically to progress through the game."
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "2ship.exe",
+        "start_is": "game",
+        "files": {
+          "how": "folder",
+          "folder": ".",
+          "accepts": "file",
+          "what": "Your Majora's Mask ROM (.z64, .n64 or .v64): the US N64 version (1.0) or the US GameCube version"
+        },
+        "settings": {
+          "config": [
+            {
+              "id": "main",
+              "format": "json",
+              "file": [
+                {
+                  "path": "{install}/2ship2harkinian.json"
+                }
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "fullscreen",
+              "label": "Full screen",
+              "help": "",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "Window/Fullscreen/Enabled": "false"
+                  }
+                },
+                {
+                  "label": "On",
+                  "set": {
+                    "Window/Fullscreen/Enabled": "true"
+                  }
+                }
+              ],
+              "defaults": {
+                "Window/Fullscreen/Enabled": "false"
+              }
+            },
+            {
+              "id": "resolution",
+              "label": "Resolution",
+              "help": "How sharp the game draws, compared to the window.",
+              "choices": [
+                {
+                  "label": "50%",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "0.5"
+                  }
+                },
+                {
+                  "label": "100%",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "1.0"
+                  }
+                },
+                {
+                  "label": "150%",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "1.5"
+                  }
+                },
+                {
+                  "label": "200%",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "2.0"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/InternalResolution": "1.0"
+              }
+            },
+            {
+              "id": "msaa",
+              "label": "Anti-aliasing",
+              "help": "Smooths jagged edges.",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "1"
+                  }
+                },
+                {
+                  "label": "2x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "2"
+                  }
+                },
+                {
+                  "label": "4x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "4"
+                  }
+                },
+                {
+                  "label": "8x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "8"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/MSAAValue": "1"
+              }
+            },
+            {
+              "id": "fps",
+              "label": "Frame rate",
+              "help": "Adds in-between frames for smoother motion.",
+              "choices": [
+                {
+                  "label": "20 fps (original)",
+                  "set": {
+                    "CVars/gInterpolationFPS": "20"
+                  }
+                },
+                {
+                  "label": "30 fps",
+                  "set": {
+                    "CVars/gInterpolationFPS": "30"
+                  }
+                },
+                {
+                  "label": "60 fps",
+                  "set": {
+                    "CVars/gInterpolationFPS": "60"
+                  }
+                },
+                {
+                  "label": "120 fps",
+                  "set": {
+                    "CVars/gInterpolationFPS": "120"
+                  }
+                },
+                {
+                  "label": "144 fps",
+                  "set": {
+                    "CVars/gInterpolationFPS": "144"
+                  }
+                },
+                {
+                  "label": "240 fps",
+                  "set": {
+                    "CVars/gInterpolationFPS": "240"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gInterpolationFPS": "20"
+              }
+            },
+            {
+              "id": "vsync",
+              "label": "V-Sync",
+              "help": "Stops tearing; caps the frame rate at your screen's.",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "CVars/gSettings/VsyncEnabled": "0"
+                  }
+                },
+                {
+                  "label": "On",
+                  "set": {
+                    "CVars/gSettings/VsyncEnabled": "1"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/VsyncEnabled": "1"
+              }
+            },
+            {
+              "id": "filter",
+              "label": "Texture filter",
+              "help": "Takes effect after a restart.",
+              "choices": [
+                {
+                  "label": "Three-point (original)",
+                  "set": {
+                    "CVars/gSettings/TextureFilter": "0"
+                  }
+                },
+                {
+                  "label": "Smooth",
+                  "set": {
+                    "CVars/gSettings/TextureFilter": "1"
+                  }
+                },
+                {
+                  "label": "Sharp pixels",
+                  "set": {
+                    "CVars/gSettings/TextureFilter": "2"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/TextureFilter": "0"
+              }
+            }
+          ]
+        },
+        "player_note": "The first time it starts, it turns your ROM into the files it plays from (about a minute). Answer Yes to its questions: Generate one now, ROMs found, and Run 2Ship. After that it starts straight into the game."
+      },
+      "support": {
+        "sdk": "none",
+        "easy_setup": "launcher",
+        "settings": "launcher"
+      },
+      "title": "the-legend-of-zelda-majora-s-mask"
+    },
+    {
+      "id": "ghostship",
+      "name": "Ghostship",
+      "game": "Super Mario 64",
+      "origin": "n64",
+      "order": 8,
+      "repo": "HarbourMasters/Ghostship",
+      "version": "3.0.0",
+      "released": "2026-09-07",
+      "size": "19 MB",
+      "released_at": "2026-09-07T04:57:17Z",
+      "downloads": 169920,
+      "stars": 957,
+      "blurb": "Super Mario 64 as a native PC game, with widescreen, high frame rates and mods.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of Super Mario 64",
+      "credits": "",
+      "author": "HarbourMasters",
+      "icon": "https://recompstore.com/media/pc-ghostship-icon-b544e2b2.png",
+      "cover": "https://recompstore.com/media/pc-ghostship-cover-3b20034f.jpg",
+      "hero": "https://recompstore.com/media/pc-ghostship-hero_web-ad7a0c09.jpg",
+      "logo": "https://recompstore.com/media/pc-ghostship-logo-35131f2f.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "Nautilus-Alfa-Win64.zip",
+        "linux": "Nautilus-Alfa-Linux.zip",
+        "macos": "Nautilus-Alfa-Mac.zip"
+      },
+      "tags": [
+        "Mods"
+      ],
+      "added": "2026-10-26",
+      "features": [
+        "Custom asset mods",
+        "Alternate assets toggle",
+        "In-game mods manager"
+      ],
+      "license": "MIT",
+      "genre": "platformer",
+      "media": [],
+      "issues": 23,
+      "releases": 5,
+      "first": "2026-01-18",
+      "developer_avatar": "https://recompstore.com/media/pc-ghostship-icon-a738a551.png",
+      "players": 1473,
+      "handheld": {
+        "ok": true,
+        "devices": [
+          "Steam Deck"
+        ],
+        "n": 6
+      },
+      "tag": "3.0.0",
+      "files": {
+        "windows": {
+          "name": "Nautilus-Alfa-Win64.zip",
+          "sha256": "49a0ab6c6624ccb20d29bb433f391d017f638f2b7db0601eae7808574a62aa18",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1074,
+        "url": "https://www.igdb.com/games/super-mario-64",
+        "name": "Super Mario 64",
+        "released": "1996-06-23",
+        "developer": "Nintendo Entertainment Analysis & Development",
+        "publisher": "Nintendo, Playtronic, Gradiente",
+        "genres": [
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "Wii",
+          "Nintendo 64",
+          "Wii U"
+        ],
+        "series": "Mario Bros.",
+        "rating": 89,
+        "summary": "Mario is super in a whole new way! Combining the finest 3-D graphics ever developed for a video game and an explosive soundtrack, Super Mario 64 becomes a new standard for video games. It's packed with bruising battles, daunting obstacle courses, and underwater adventures. Retrieve the Power Stars from their hidden locations and confront your arch-nemesis— Bowser, King of the Koopas! • Run freely in a grassy meadow, tip-toe through a gloomy dungeon, climb to the top of a mountain, or take a swim in the moat! • Leap headfirst into a watery painting and soon you'll be searching for the surface in an underwater realm!"
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "Ghostship.exe",
+        "start_is": "game",
+        "files": {
+          "how": "folder",
+          "folder": ".",
+          "accepts": "file",
+          "contains": [
+            "sm64.z64"
+          ],
+          "what": "Your Super Mario 64 ROM: the US or Japanese N64 version (.z64, .n64 or .v64)"
+        },
+        "settings": {
+          "config": [
+            {
+              "id": "main",
+              "format": "json",
+              "file": [
+                {
+                  "path": "{install}/ghostship.cfg.json"
+                }
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "window",
+              "label": "Full screen",
+              "help": "",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "Window/Fullscreen/Enabled": "false"
+                  }
+                },
+                {
+                  "label": "On",
+                  "set": {
+                    "Window/Fullscreen/Enabled": "true"
+                  }
+                }
+              ],
+              "defaults": {
+                "Window/Fullscreen/Enabled": "false"
+              }
+            },
+            {
+              "id": "resolution",
+              "label": "Resolution",
+              "help": "Draws the picture sharper than the window size, at a cost in speed.",
+              "choices": [
+                {
+                  "label": "Window size",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "1.0"
+                  }
+                },
+                {
+                  "label": "1.5x",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "1.5"
+                  }
+                },
+                {
+                  "label": "2x",
+                  "set": {
+                    "CVars/gSettings/InternalResolution": "2.0"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/InternalResolution": "1.0"
+              }
+            },
+            {
+              "id": "msaa",
+              "label": "Anti-aliasing",
+              "help": "Smoother edges on models.",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "1"
+                  }
+                },
+                {
+                  "label": "2x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "2"
+                  }
+                },
+                {
+                  "label": "4x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "4"
+                  }
+                },
+                {
+                  "label": "8x",
+                  "set": {
+                    "CVars/gSettings/MSAAValue": "8"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/MSAAValue": "1"
+              }
+            },
+            {
+              "id": "fps",
+              "label": "Frame rate",
+              "help": "Adds in-between frames for smoother motion. Gameplay is unchanged.",
+              "choices": [
+                {
+                  "label": "30 fps (original)",
+                  "set": {
+                    "CVars/gSettings/InterpolationFPS": "30"
+                  }
+                },
+                {
+                  "label": "60 fps",
+                  "set": {
+                    "CVars/gSettings/InterpolationFPS": "60"
+                  }
+                },
+                {
+                  "label": "120 fps",
+                  "set": {
+                    "CVars/gSettings/InterpolationFPS": "120"
+                  }
+                },
+                {
+                  "label": "144 fps",
+                  "set": {
+                    "CVars/gSettings/InterpolationFPS": "144"
+                  }
+                },
+                {
+                  "label": "240 fps",
+                  "set": {
+                    "CVars/gSettings/InterpolationFPS": "240"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/InterpolationFPS": "30"
+              }
+            },
+            {
+              "id": "vsync",
+              "label": "V-Sync",
+              "help": "Removes tearing, but caps the frame rate at your monitor's.",
+              "choices": [
+                {
+                  "label": "Off",
+                  "set": {
+                    "CVars/gSettings/VsyncEnabled": "0"
+                  }
+                },
+                {
+                  "label": "On",
+                  "set": {
+                    "CVars/gSettings/VsyncEnabled": "1"
+                  }
+                }
+              ],
+              "defaults": {
+                "CVars/gSettings/VsyncEnabled": "1"
+              }
+            },
+            {
+              "id": "api",
+              "label": "Graphics API",
+              "help": "Try another one if the game crashes.",
+              "choices": [
+                {
+                  "label": "DirectX 11",
+                  "set": {
+                    "Window/Backend/Id": "1"
+                  }
+                },
+                {
+                  "label": "OpenGL",
+                  "set": {
+                    "Window/Backend/Id": "2"
+                  }
+                },
+                {
+                  "label": "Vulkan",
+                  "set": {
+                    "Window/Backend/Id": "4"
+                  }
+                }
+              ],
+              "defaults": {
+                "Window/Backend/Id": "1"
+              }
+            }
+          ]
+        },
+        "player_note": "The first time it starts, it finds your ROM and turns it into the files it plays from (about a minute). Answer Yes when it asks. After that it starts straight into the game."
+      },
+      "support": {
+        "sdk": "none",
+        "easy_setup": "launcher",
+        "settings": "launcher"
+      },
+      "title": "super-mario-64"
+    },
+    {
+      "id": "xerenge",
+      "name": "Xerenge",
+      "game": "Burnout Revenge",
+      "origin": "x360",
+      "order": 30,
+      "repo": "shipa-2/Xerenge",
+      "version": "0.4.19",
+      "released": "2026-11-23",
+      "size": "39 MB",
+      "released_at": "2026-11-23T17:48:22Z",
+      "downloads": 37159,
+      "stars": 381,
+      "blurb": "Burnout Revenge recompiled from the Xbox 360 version, with a new standalone renderer.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of Burnout Revenge (Xbox 360)",
+      "credits": "",
+      "author": "shipa-2",
+      "icon": "https://recompstore.com/media/pc-xerenge-icon-22beb3d2.png",
+      "cover": "https://recompstore.com/media/pc-xerenge-cover-44e7ac18.jpg",
+      "hero": "https://recompstore.com/media/pc-xerenge-hero_web-5cb5895a.jpg",
+      "logo": "https://recompstore.com/media/pc-xerenge-logo-c3caad1b.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos",
+        "android"
+      ],
+      "assets": {
+        "windows": "Burnout_Revenge_Installer-win-amd64.exe",
+        "linux": "Burnout_Revenge_Installer-x86_64.AppImage",
+        "macos": "Burnout_Revenge_Installer-macos-arm64.zip",
+        "android": "Burnout_Revenge-android-arm64.apk"
+      },
+      "tags": [],
+      "added": "2026-10-31T09:12:03Z",
+      "features": [],
+      "license": "GPL-3.0",
+      "genre": "racing",
+      "media": [],
+      "issues": 28,
+      "releases": 13,
+      "first": "2026-09-26",
+      "dev": "shipa-2",
+      "android_package": "com.xerenge.burnout",
+      "android_version_code": 1,
+      "android_version": "0.1",
+      "android_min_sdk": 29,
+      "android_abis": [
+        "arm64-v8a"
+      ],
+      "android_sig": "d4186e92285ae45037ac084bf587393e213baa744d9ef01aded80db76a892920",
+      "android_tag": "v0.4.19",
+      "android_size": "24 MB",
+      "developer_avatar": "https://recompstore.com/media/pc-xerenge-icon-4b1dc09a.png",
+      "players": 289,
+      "tag": "v0.4.19",
+      "files": {
+        "windows": {
+          "name": "Burnout_Revenge_Installer-win-amd64.exe",
+          "sha256": "f8f3fffb2b2fc8816d42ac68e71c6df9a9b234913ee29e1983833094d8792c0e",
+          "scan": "red"
+        }
+      },
+      "about": {
+        "igdb": 2626,
+        "url": "https://www.igdb.com/games/burnout-revenge",
+        "name": "Burnout Revenge",
+        "released": "2005-09-13",
+        "developer": "Criterion Games",
+        "publisher": "Electronic Arts",
+        "genres": [
+          "Racing"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "Xbox",
+          "Xbox 360",
+          "PlayStation 2"
+        ],
+        "rating": 84,
+        "summary": "In Burnout Revenge, players compete in a range of racing game types with different aims. These take place within rush-hour traffic, and include circuit racing, Road Rage (where players cause as many rivals to crash as possible within a time limit, or until the player's car is wrecked), Burning Lap (a single-lap, single-racer time attack mode), Eliminator (a circuit race where every thirty seconds, the last-placed racer's car is detonated; the race continues until only one racer is left), and Crash (where the player is placed at a junction with the aim of accumulating as many \"Crash Dollars\" as possible)."
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store"
+      },
+      "boot": {
+        "kind": "installer",
+        "player_note": "The installer asks for your Burnout Revenge files. Use folders whose path has only plain letters and numbers: no accents (like ç or ã) and no brackets, or it can’t find the game files."
+      },
+      "support": {
+        "sdk": "none"
+      },
+      "title_id": "454107DC",
+      "achievements_folder": "%DOCUMENTS%\\burnout",
+      "title": "burnout-revenge"
+    },
+    {
+      "id": "skate3recomp",
+      "name": "Skate 3 Recomp",
+      "game": "Skate 3",
+      "origin": "x360",
+      "order": 49,
+      "repo": "mchughalex/skate3recomp",
+      "version": "2.1.0",
+      "released": "2026-12-02",
+      "size": "29 MB",
+      "released_at": "2026-12-02T02:39:40Z",
+      "downloads": 160712,
+      "stars": 1857,
+      "blurb": "A native recompilation of Skate 3 for Windows, Linux, and macOS.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of Skate 3",
+      "credits": "",
+      "author": "mchughalex",
+      "icon": "https://recompstore.com/media/pc-skate3recomp-icon-6c94bd99.png",
+      "cover": "https://recompstore.com/media/pc-skate3recomp-cover-d2d6710a.jpg",
+      "hero": "https://recompstore.com/media/pc-skate3recomp-hero_web-8c167cc3.jpg",
+      "logo": "https://recompstore.com/media/pc-skate3recomp-logo-bef0458e.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "Skate3Recomp-Windows.zip",
+        "linux": "Skate3Recomp-Linux.zip",
+        "macos": "Skate3Recomp-macOS.zip"
+      },
+      "tags": [
+        "Widescreen",
+        "Keyboard & Mouse",
+        "Controller Support"
+      ],
+      "added": "2026-12-02T03:17:54Z",
+      "features": [
+        "Native D3D12 and Vulkan renderer",
+        "True ultrawide",
+        "MSAA up to 8x",
+        "Improved shadows and lighting",
+        "DLC support",
+        "Mouse and keyboard mode"
+      ],
+      "license": "BSD-3-Clause",
+      "genre": "sports",
+      "media": [],
+      "issues": 75,
+      "releases": 10,
+      "first": "2026-06-04",
+      "developer_avatar": "https://recompstore.com/media/pc-skate3recomp-icon-672a2e72.png",
+      "players": 519,
+      "tag": "v2.1.0",
+      "files": {
+        "linux": {
+          "name": "Skate3Recomp-Linux.zip",
+          "sha256": "d711e3aaf616d33a9e83ac00c41d75f092929670982b1cf631ec779c6c8262dd",
+          "scan": "green"
+        },
+        "macos": {
+          "name": "Skate3Recomp-macOS.zip",
+          "sha256": "acc37267baccf67fc798a39eb665b8715f9cd312750416bd88be31d2d7bdbefc",
+          "scan": "pending"
+        },
+        "windows": {
+          "name": "Skate3Recomp-Windows.zip",
+          "sha256": "18df3359fb14bec9f7ecef74f45516bf7ca46ef2ad8098479e6a5ca812d08790",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 2587,
+        "url": "https://www.igdb.com/games/skate-3",
+        "name": "Skate 3",
+        "released": "2010-05-11",
+        "developer": "EA Black Box",
+        "publisher": "Electronic Arts",
+        "genres": [
+          "Sport"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "PlayStation 3",
+          "Xbox 360",
+          "Xbox One"
+        ],
+        "rating": 82,
+        "summary": "Skate 3 features an all-new co-op mode where teammates can complete challenges together while advancing each other’s careers. From rewarding epic bails and fails with a beefed up Hall of Meat mode to honing your craft with the all-new skate.School, players of all skill levels have multiple ways to “kill it” in the game. The franchise also continues to raise the bar for user created content with the skate.Create feature suite, an innovative toolset that empowers gamers to truly express their skate style by creating their own graphics, videos, and skate parks."
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "skate3.exe",
+        "start_linux": "skate3",
+        "start_is": "game",
+        "files": {
+          "how": "folder",
+          "folder": "game",
+          "accepts": "folder or iso",
+          "extract": "xdvdfs",
+          "contains": [
+            "default.xex"
+          ],
+          "what": "Your Skate 3 Xbox 360 disc image (.iso) or its extracted files, with default.xex"
+        },
+        "settings": {
+          "config": [],
+          "settings": [
+            {
+              "id": "window",
+              "label": "Window mode",
+              "in": "args",
+              "help": "The game starts full screen unless told otherwise.",
+              "choices": [
+                {
+                  "label": "Game's choice",
+                  "args": []
+                },
+                {
+                  "label": "Windowed",
+                  "args": [
+                    "--fullscreen=false"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "launcher": {
+        "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+        "format": 1,
+        "repo": "mchughalex/skate3recomp",
+        "name": "Skate 3 Recomp",
+        "requires": [
+          "start",
+          "settings.args"
+        ],
+        "game": {
+          "kind": "iso",
+          "label": "Your Xbox 360 disc image (.iso) of Skate 3.",
+          "check": {
+            "xdvdfs": "default.xex"
+          }
+        },
+        "start": {
+          "program": [
+            "skate3.exe",
+            "skate3"
+          ],
+          "env": {
+            "SKATE3_INSTALL_ISO": "{game}"
+          }
+        },
+        "prepare": {
+          "program": [
+            "skate3.exe",
+            "skate3"
+          ],
+          "args": [
+            "--skate3_prepare_iso={game}"
+          ],
+          "label": "Game files from your disc",
+          "timeout": 1800
+        },
+        "saves": [
+          "{config}/skate3",
+          "{install}/saves"
+        ],
+        "folders": {
+          "saves": [
+            {
+              "path": "{install}/saves",
+              "if": "{install}/saves"
+            },
+            {
+              "path": "{install}",
+              "if": "{install}/portable.txt"
+            },
+            {
+              "path": "{config}/skate3"
+            }
+          ]
+        },
+        "settings": [
+          {
+            "id": "window",
+            "label": "Window mode",
+            "in": "args",
+            "help": "The game starts full screen unless told otherwise.",
+            "choices": [
+              {
+                "label": "Game's choice",
+                "args": []
+              },
+              {
+                "label": "Windowed",
+                "args": [
+                  "--fullscreen=false"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "launcher_from": "release",
+      "support": {
+        "sdk": "release",
+        "easy_setup": "dev",
+        "settings": "dev",
+        "prepare": "dev",
+        "saves": "dev"
+      },
+      "title_id": "454108E6",
+      "achievements_folder": "%DOCUMENTS%\\fifastreet",
+      "title": "skate-3"
+    },
+    {
+      "id": "dbz1",
+      "name": "Budokai HD Recompiled",
+      "game": "Dragon Ball Z: Budokai",
+      "origin": "x360",
+      "order": 85,
+      "repo": "WistfulHopes/DBZ1",
+      "version": "0.0.2",
+      "released": "2026-02-22",
+      "size": "20 MB",
+      "released_at": "2026-02-22T01:33:40Z",
+      "downloads": 9524,
+      "stars": 135,
+      "blurb": "Dragon Ball Z Budokai HD Recompiled",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of DBZ1",
+      "credits": "",
+      "author": "WistfulHopes",
+      "icon": "https://recompstore.com/media/pc-dbz1-icon-fdc40570.png",
+      "cover": "https://recompstore.com/media/pc-dbz1-cover-33f81522.jpg",
+      "hero": "https://recompstore.com/media/pc-dbz1-hero_web-ae665dc3.jpg",
+      "logo": "https://recompstore.com/media/pc-dbz1-logo-14c90b6d.png",
+      "systems": [
+        "windows"
+      ],
+      "assets": {
+        "windows": "dbz1.exe"
+      },
+      "tags": [],
+      "added": "2026-10-26",
+      "features": [],
+      "license": "BSD-3-Clause",
+      "genre": "fighting",
+      "media": [],
+      "issues": 9,
+      "releases": 2,
+      "first": "2026-02-20",
+      "developer_avatar": "https://recompstore.com/media/pc-dbz1-dev-icon-41a11fc9.png",
+      "players": 156,
+      "tag": "v0.0.2",
+      "files": {
+        "windows": {
+          "name": "dbz1.exe",
+          "sha256": "a2a5a42344b4da7b240911b12cdcba466c195f9f9579e9aba8017ee7772ef46e",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 2563,
+        "url": "https://www.igdb.com/games/dragon-ball-z-budokai",
+        "name": "Dragon Ball Z: Budokai",
+        "released": "2002-11-02",
+        "developer": "Dimps, Pyramid",
+        "publisher": "Bandai, Atari, Inc.",
+        "genres": [
+          "Fighting"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "Nintendo GameCube",
+          "PlayStation 2"
+        ],
+        "series": "Dragon Ball",
+        "rating": 76,
+        "summary": "Join us on a wild ride through the best action cartoon series on TV, Dragonball Z. The story begins after Goku defeats Piccolo at the World Marital Arts Tournament and he comes to visit Master Roshi, when all of a sudden, his brother Raditz appears and kidnaps his son, Gohan, after he saves him he is sent to Other World to train with King Kai for for two more powerful Saiyan arriving one year later. This wild ride story takes you from the Saiyan to the Cell Games Saga. There are also several options in the game: there is a world tournament mode where you could buy new moves and a practice mode where you can sharpen your skills before entering story mode."
+      },
+      "boot": {
+        "kind": "single-exe",
+        "start": "dbz1.exe",
+        "start_is": "game",
+        "files": {
+          "how": "flag",
+          "accepts": "folder or iso",
+          "contains": [
+            "default.xex"
+          ],
+          "extract": "xdvdfs",
+          "what": "Your Dragon Ball Z Budokai HD Xbox 360 disc image (.iso) or its extracted files"
+        }
+      },
+      "support": {
+        "sdk": "none",
+        "easy_setup": "launcher"
+      },
+      "title_id": "4E4D0856"
+    },
+    {
+      "id": "crashott-pc",
+      "name": "Crash of the Titans",
+      "game": "Crash of the Titans",
+      "origin": "x360",
+      "order": 104,
+      "repo": "VitoMiguelF/crashott-pc",
+      "version": "1.07",
+      "released": "2026-10-26",
+      "size": "207 MB",
+      "released_at": "2026-10-26T16:02:58Z",
+      "downloads": 32483,
+      "stars": 173,
+      "blurb": "Crash of the Titans (Xbox 360), recompiled to run natively on Windows and Linux, with DLSS and FSR.",
+      "adds": "",
+      "description": "Crash of the Titans: Definitive Edition\n\nA native PC port of Crash of the Titans (Xbox 360), statically recompiled with XenonRecomp. It runs the game’s own code, not an emulator. Windows, Linux and Steam Deck.\n\nMods and extras\n\n- HD AI Remaster: upscaled textures and smoothed models across the whole game (optional)\n- Lighting Remaster: ambient occlusion, indirect light, and contact and soft shadows\n- PS2 mojo colors\n- Local co-op: a second player joins at any time, Crunch-style on Crash’s back\n- Free third-person camera (experimental)\n- Subtitles for every cutscene and line, with colored speaker names, plus a full Brazilian Portuguese translation\n- Skippable cutscenes and intros\n- Dev console: unlock all, god mode, teleport, level select and live skin swaps, including the never-unlockable green Crash Hulk\n- Quality of life: on-screen keyboard for save names, save deletion, Exit Game, and a native-styled settings menu\n- PC controls: rebindable keyboard and mouse, mouse-driven menus, and Xbox and DualSense support with matching button prompts\n- Modding tools: export and rebuild sounds, videos, textures and models, plus HD texture packs\n\nNo game files included: you need your own Xbox 360 copy of Crash of the Titans.",
+      "needs": "Your own Xbox 360 copy of Crash of the Titans (a XEX dump)",
+      "credits": "",
+      "author": "VitoMiguelF",
+      "icon": "https://recompstore.com/media/pc-crashott-pc-icon-a2b3f91f.png",
+      "cover": "https://recompstore.com/media/pc-crashott-pc-cover-908c7f49.jpg",
+      "hero": "https://recompstore.com/media/pc-crashott-pc-hero_web-21e15b3a.jpg",
+      "logo": "https://recompstore.com/media/pc-crashott-pc-logo-c40e39ed.png",
+      "systems": [
+        "windows",
+        "linux",
+        "android"
+      ],
+      "assets": {
+        "windows": "CrashSetup-*.exe",
+        "linux": "CrashSetup-*-x86_64.AppImage",
+        "android": "CrashOTTDE-*.apk"
+      },
+      "tags": [
+        "High FPS",
+        "4K",
+        "Widescreen",
+        "Local Co-op",
+        "HD Textures",
+        "Mods"
+      ],
+      "added": "2026-10-26T18:47:47Z",
+      "features": [
+        "Unlocked frame rate",
+        "Up to 4K resolution",
+        "Ultrawide 21:9 and 32:9",
+        "Local co-op",
+        "HD texture packs and mods",
+        "DLSS and FSR 3.1"
+      ],
+      "license": "",
+      "genre": "action",
+      "media": [],
+      "issues": 26,
+      "releases": 9,
+      "first": "2026-10-22",
+      "dev": "vitomiguelf",
+      "android_package": "io.github.vitomiguelf.crashottde",
+      "android_version_code": 1,
+      "android_version": "0.1-android",
+      "android_min_sdk": 30,
+      "android_abis": [
+        "arm64-v8a"
+      ],
+      "android_sig": "e226340665f409a39bbac558ad31113282080d400e927e37e7e9acf69615057b",
+      "android_tag": "v1.10.1",
+      "android_size": "86 MB",
+      "developer_avatar": "https://recompstore.com/media/pc-crashott-pc-dev-icon-9434f62e.png",
+      "players": 310,
+      "tag": "v1.07",
+      "files": {
+        "windows": {
+          "name": "CrashSetup-v1.07.exe",
+          "sha256": "4d8c27a3ad0e69d8f6e11b43d3cbda3d0946e93f93cf233e590334ea8d0ccd5f",
+          "scan": "red"
+        }
+      },
+      "about": {
+        "igdb": 1190,
+        "url": "https://www.igdb.com/games/crash-of-the-titans",
+        "name": "Crash of the Titans",
+        "released": "2007-10-04",
+        "developer": "Radical Entertainment",
+        "publisher": "Sierra Entertainment",
+        "genres": [
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "Wii",
+          "PlayStation Portable",
+          "Xbox 360",
+          "PlayStation 2"
+        ],
+        "series": "Crash Bandicoot",
+        "rating": 66,
+        "summary": "Crash of the Titans is the sixth Crash Bandicoot series game. The gameplay has the player explore levels, picking up power-ups to use against enemies as well as for the first time, use fighting combos such as punches and kicks against enemies. When Crash defeats an enemy or destroys an object, a magical substance known as Mojo is released. If the player collects enough Mojo, he will earn either an ability upgrade or a new move."
+      },
+      "setup_required": true,
+      "setup_steps": [
+        "Press Set Up in RecompLauncher and run the installer.",
+        "Keep the install folder it suggests.",
+        "When the installer closes, RecompLauncher finds the game and it's ready to play."
+      ],
+      "installer": true,
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store"
+      },
+      "boot": {
+        "kind": "installer",
+        "start_is": "launcher",
+        "installer": {
+          "then_start": "CrashLauncher.exe"
+        },
+        "files": {
+          "how": "self",
+          "accepts": "folder or iso",
+          "what": "Your Crash of the Titans Xbox 360 copy (disc image or its folder with default.xex)"
+        },
+        "player_note": "Setup asks where to install and for your own Xbox 360 copy, then builds the game on your PC. After that it plays from CrashLauncher."
+      },
+      "support": {
+        "sdk": "none"
+      },
+      "title_id": "565507E4",
+      "title": "crash-of-the-titans"
+    },
+    {
+      "id": "projectcane",
+      "name": "Project Cane",
+      "game": "Sly Cooper and the Thievius Raccoonus",
+      "origin": "ps2",
+      "order": 115,
+      "repo": "theclub654/ProjectCane",
+      "version": "decompilation",
+      "released": "2026-10-21",
+      "size": "58 MB",
+      "released_at": "2026-10-21T07:59:36Z",
+      "downloads": 5674,
+      "stars": 413,
+      "blurb": "A playable PC port of Sly Cooper and the Thievius Raccoonus, rebuilt through reverse engineering.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of Sly Cooper and the Thievius Raccoonus",
+      "credits": "",
+      "author": "theclub654",
+      "icon": "https://recompstore.com/media/pc-projectcane-icon-ca1aa899.png",
+      "cover": "https://recompstore.com/media/pc-projectcane-cover-b75d5133.jpg",
+      "hero": "https://recompstore.com/media/pc-projectcane-hero_web-bc48a380.jpg",
+      "logo": "https://recompstore.com/media/pc-projectcane-logo-e349e3c8.png",
+      "systems": [
+        "windows",
+        "linux"
+      ],
+      "assets": {
+        "windows": "ProjectCane-Windows-x64.rar",
+        "linux": "ProjectCane-Linux-x64.rar"
+      },
+      "tags": [],
+      "added": "2026-10-31T09:12:04Z",
+      "features": [],
+      "license": "",
+      "genre": "platformer",
+      "media": [],
+      "issues": 46,
+      "releases": 1,
+      "first": "2026-10-21",
+      "developer_avatar": "https://recompstore.com/media/pc-projectcane-dev-icon-c3aa67fe.png",
+      "players": 156,
+      "tag": "decompilation",
+      "files": {
+        "windows": {
+          "name": "ProjectCane-Windows-x64.rar",
+          "sha256": "04329744b4aeb35dca35651e6dadec5972bfa023af4b48dfb026c018e7cb589d",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1798,
+        "url": "https://www.igdb.com/games/sly-cooper-and-the-thievius-raccoonus",
+        "name": "Sly Cooper and the Thievius Raccoonus",
+        "released": "2002-09-23",
+        "developer": "Sucker Punch Productions",
+        "publisher": "Sony Computer Entertainment",
+        "genres": [
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "PlayStation 2"
+        ],
+        "series": "Sly Cooper",
+        "rating": 81,
+        "summary": "Sly Cooper and the Thievius Raccoonus is a stealth-platformer developed by Sucker Punch Productions and published by Sony Computer Entertainment. Released in 2002 for the PlayStation 2, the game follows Sly Cooper, a skilled raccoon thief, as he and his gang attempt to recover the Thievius Raccoonus, a book containing the secrets of his family's thieving legacy. The gameplay combines stealth, platforming, puzzle-solving, and light combat, and is noted for its cel-shaded visuals and humorous narrative. This game is divided into five worlds, each themed around a particular part of the world and the villain headquartered there."
+      },
+      "support": {
+        "sdk": "none"
+      },
+      "title": "sly-cooper-and-the-thievius-raccoonus"
+    },
+    {
+      "id": "athelas",
+      "name": "Athelas",
+      "game": "The Lord of the Rings: The Fellowship of the Ring / The Two Towers / The Return of the King",
+      "origin": "xbox",
+      "order": 214,
+      "repo": "Shagg88/Athelas",
+      "version": "1.9.5",
+      "released": "2026-11-30",
+      "size": "130 MB",
+      "released_at": "2026-11-30T03:39:03Z",
+      "downloads": 19198,
+      "stars": 230,
+      "blurb": "The Lord of the Rings games from the original Xbox era, rebuilt as native PC ports in one launcher.",
+      "adds": "",
+      "description": "Athelas brings the Lord of the Rings games of the early 2000s back to modern PCs. The Xbox games run as native PC ports, rebuilt from the original game code rather than emulated, at up to 240 fps, in widescreen and ultrawide, with optional FSR and DLSS upscaling, anti-aliasing and sharper text. The PC version of The Return of the King gets ROTK Fix: a modern Vulkan renderer, proper widescreen, controller support and a mod system.\n\nIt adds achievements, chapter select, the hidden Combat Test arenas, play as any hero, text in nine languages and difficulty sliders, all optional. Point it at your own copies (a game folder or disc image) and it sets everything up, with one settings page per game, full controller support and one-click updates.\n\nPS - For any bugs, fixes, or concerns, please submit a issue to be fixed on GitHub.  Your contribution will help everyone enjoy this project.\n\nEnjoy!\nShagg",
+      "needs": "Your own copy of each game (Xbox disc image or folder, or the PC version)",
+      "credits": "Made by Shagg. Mod system and Valar Boons by Rodrigo Vieira. Built on XboxXBE-Recomp, DXVK, SDL3, Dear ImGui, DSOAL and OpenAL Soft; upscaling by AMD FSR and NVIDIA DLSS; box art from the libretro thumbnails project.",
+      "author": "Shagg",
+      "icon": "https://recompstore.com/media/pc-athelas-icon-7b04af7b.png",
+      "cover": "https://recompstore.com/media/pc-athelas-cover-7e6edfde.jpg",
+      "hero": "https://recompstore.com/media/pc-athelas-hero_web-4c0ce4e5.jpg",
+      "logo": "https://recompstore.com/media/pc-athelas-logo-044f572b.png",
+      "systems": [
+        "windows"
+      ],
+      "assets": {
+        "windows": "Athelas-*.7z"
+      },
+      "tags": [
+        "Widescreen",
+        "High FPS",
+        "Local Co-op",
+        "Mods",
+        "Achievements",
+        "Graphics",
+        "4k"
+      ],
+      "added": "2026-10-27T21:26:41Z",
+      "features": [
+        "Three Lord of the Rings games",
+        "Widescreen and ultrawide",
+        "60 to 240 fps",
+        "Two-player local co-op",
+        "Texture packs and mods",
+        "Achievements"
+      ],
+      "license": "MIT",
+      "genre": "action",
+      "media": [],
+      "issues": 24,
+      "releases": 30,
+      "first": "2026-10-20",
+      "dev": "shagg88",
+      "developer_avatar": "https://recompstore.com/media/pc-athelas-icon-fc3d5880.png",
+      "games": [
+        {
+          "id": "fotr",
+          "name": "The Lord of the Rings: The Fellowship of the Ring",
+          "about": {
+            "igdb": 2972,
+            "url": "https://www.igdb.com/games/the-lord-of-the-rings-the-fellowship-of-the-ring",
+            "name": "The Lord of the Rings: The Fellowship of the Ring",
+            "released": "2002-09-26",
+            "developer": "The Whole Experience, Surreal Software",
+            "publisher": "Black Label Games, Universal Interactive Studios",
+            "genres": [
+              "Adventure"
+            ],
+            "modes": [
+              "Single player"
+            ],
+            "platforms": [
+              "Xbox",
+              "PC (Microsoft Windows)",
+              "PlayStation 2"
+            ],
+            "series": "The Lord of the Rings",
+            "rating": 55,
+            "summary": "J.R.R. Tolkien's Middle-earth is a land of beauty, magic, and darkness. In The Lord of the Rings: The Fellowship of the Ring, you follow Tolkien's narrative from the Shire to the halls of Moria, and finally to the banks of the River Anduin. Gameplay alternates between melee, archery, sorcery, and stealth as you control Frodo, Gandalf, and Aragorn. Join this band of heroes in their quest to destroy the One Ring, which contains all the power of the dark lord Sauron."
+          },
+          "cover": "https://recompstore.com/media/pc-athelas-fotr-cover-5f2f91e3.jpg",
+          "hero": "https://recompstore.com/media/pc-athelas-fotr-hero_web-0efefc2d.jpg",
+          "logo": "https://recompstore.com/media/pc-athelas-fotr-logo-8da0b985.png"
+        },
+        {
+          "id": "ttt",
+          "name": "The Lord of the Rings: The Two Towers",
+          "about": {
+            "igdb": 2965,
+            "url": "https://www.igdb.com/games/the-lord-of-the-rings-the-two-towers",
+            "name": "The Lord of the Rings: The Two Towers",
+            "released": "2002-10-21",
+            "developer": "Hypnos Entertainment, Stormfront Studios",
+            "publisher": "Electronic Arts",
+            "genres": [
+              "Hack and slash/Beat 'em up",
+              "Adventure"
+            ],
+            "modes": [
+              "Single player"
+            ],
+            "platforms": [
+              "Xbox",
+              "Nintendo GameCube",
+              "PlayStation 2"
+            ],
+            "series": "The Lord of the Rings",
+            "rating": 69,
+            "summary": "The Lord of the Rings: The Two Towers is an action and adventure game based off of the first two movies of the popular Lord of the Rings series, The Fellowship of the Ring and The Two Towers. Players battle their way through some of the key events of these films as Aragorn, Legolas, and Gimli."
+          },
+          "icon": "https://recompstore.com/media/pc-athelas-ttt-icon-ae546606.png",
+          "cover": "https://recompstore.com/media/pc-athelas-ttt-cover-2e1c3e28.jpg",
+          "hero": "https://recompstore.com/media/pc-athelas-ttt-hero_web-1824b71a.jpg",
+          "logo": "https://recompstore.com/media/pc-athelas-ttt-logo-15f00829.png",
+          "title": "the-lord-of-the-rings-the-two-towers"
+        },
+        {
+          "id": "rotk",
+          "name": "The Lord of the Rings: The Return of the King",
+          "about": {
+            "igdb": 2973,
+            "url": "https://www.igdb.com/games/the-lord-of-the-rings-the-return-of-the-king",
+            "name": "The Lord of the Rings: The Return of the King",
+            "released": "2003-10-31",
+            "developer": "EA Redwood Shores",
+            "publisher": "Aspyr Media, Electronic Arts",
+            "genres": [
+              "Hack and slash/Beat 'em up",
+              "Adventure"
+            ],
+            "modes": [
+              "Single player",
+              "Multiplayer",
+              "Co-operative"
+            ],
+            "platforms": [
+              "Xbox",
+              "Nintendo GameCube",
+              "PC (Microsoft Windows)",
+              "Mac",
+              "Legacy Mobile Device",
+              "PlayStation 2"
+            ],
+            "series": "The Lord of the Rings",
+            "rating": 76,
+            "summary": "The video game adaption of the acclaimed film of the same name. The Lord of the Rings: The Return of the King is a follow up the well received adaption of the first two films in the trilogy. The game expands on what The Two Towers accomplished, with the action and adventure sequel introducing three separate story lines from the movie: one following Aragorn, Legolas, and Gimli, as The Two Towers did, another following Gandalf, and a third following Frodo and Sam, with Merry, Pippin, and Faramir serving as unlockable characters. Gameplay features were also expanded upon, including multiplayer."
+          },
+          "cover": "https://recompstore.com/media/pc-athelas-rotk-cover-d57ab88b.jpg",
+          "hero": "https://recompstore.com/media/pc-athelas-rotk-hero_web-96e97427.jpg",
+          "logo": "https://recompstore.com/media/pc-athelas-rotk-logo-fd8edd15.png"
+        }
+      ],
+      "players": 193,
+      "report_url": "https://github.com/Shagg88/Athelas",
+      "tag": "1.9.5",
+      "files": {
+        "windows": {
+          "name": "Athelas-1.9.5.7z",
+          "sha256": "40c75e971f715ad2fdcf6365c22cbc54ac0fb3bf71b76bdcd83f1b61e17cee11",
+          "scan": "yellow",
+          "reviewed": true
+        }
+      },
+      "about": {
+        "igdb": 2965,
+        "url": "https://www.igdb.com/games/the-lord-of-the-rings-the-two-towers",
+        "name": "The Lord of the Rings: The Two Towers",
+        "released": "2002-10-21",
+        "developer": "Hypnos Entertainment, Stormfront Studios",
+        "publisher": "Electronic Arts",
+        "genres": [
+          "Hack and slash/Beat 'em up",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "Xbox",
+          "Nintendo GameCube",
+          "PlayStation 2"
+        ],
+        "series": "The Lord of the Rings",
+        "rating": 69,
+        "summary": "The Lord of the Rings: The Two Towers is an action and adventure game based off of the first two movies of the popular Lord of the Rings series, The Fellowship of the Ring and The Two Towers. Players battle their way through some of the key events of these films as Aragorn, Legolas, and Gimli."
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store",
+        "note": "Claude helped me make this project come to life."
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "Athelas.exe",
+        "start_is": "launcher",
+        "files": {
+          "how": "self",
+          "accepts": "folder or iso",
+          "what": "Xbox LOTR games (Two Towers, Return of the King, Fellowship), US disc ISO or extracted; or ROTK PC install"
+        },
+        "multiplayer": "local"
+      },
+      "launcher": {
+        "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+        "format": 1,
+        "repo": "Shagg88/Athelas",
+        "name": "Athelas",
+        "inputs": [
+          {
+            "id": "tt",
+            "label": "Your copy of The Two Towers for Xbox (USA): its disc image (.iso), or its folder with default.xbe.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "iso",
+                  "xiso"
+                ]
+              },
+              {
+                "type": "folder"
+              }
+            ],
+            "check": {
+              "file": "default.xbe",
+              "xdvdfs": "default.xbe"
+            }
+          },
+          {
+            "id": "rotkxbox",
+            "label": "Your copy of The Return of the King for Xbox (USA): its disc image (.iso), or its folder with default.xbe.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "iso",
+                  "xiso"
+                ]
+              },
+              {
+                "type": "folder"
+              }
+            ],
+            "check": {
+              "file": "default.xbe",
+              "xdvdfs": "default.xbe"
+            }
+          },
+          {
+            "id": "fotr",
+            "label": "Your copy of The Fellowship of the Ring for Xbox (USA): its disc image (.iso), or its folder with default.xbe.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "iso",
+                  "xiso"
+                ]
+              },
+              {
+                "type": "folder"
+              }
+            ],
+            "check": {
+              "file": "default.xbe",
+              "xdvdfs": "default.xbe"
+            }
+          },
+          {
+            "id": "ta",
+            "label": "Your copy of The Third Age for Xbox (USA): its disc image (.iso), or its folder with default.xbe.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "iso",
+                  "xiso"
+                ]
+              },
+              {
+                "type": "folder"
+              }
+            ],
+            "check": {
+              "file": "default.xbe",
+              "xdvdfs": "default.xbe"
+            }
+          }
+        ],
+        "start": {
+          "program": [
+            "Athelas.exe"
+          ],
+          "args": []
+        },
+        "games": [
+          {
+            "id": "tt",
+            "name": "The Two Towers",
+            "args": [
+              "--play",
+              "tt",
+              "--game={input:tt}"
+            ],
+            "inputs": [
+              "tt"
+            ],
+            "saves": [
+              "{install}/Xbox saves/E/UDATA/45410010"
+            ]
+          },
+          {
+            "id": "rotkxbox",
+            "name": "The Return of the King (Xbox)",
+            "args": [
+              "--play",
+              "rotk-xbox",
+              "--game={input:rotkxbox}"
+            ],
+            "inputs": [
+              "rotkxbox"
+            ],
+            "saves": [
+              "{install}/Xbox saves/E/UDATA/4541003e"
+            ]
+          },
+          {
+            "id": "fotr",
+            "name": "The Fellowship of the Ring",
+            "args": [
+              "--play",
+              "fotr",
+              "--game={input:fotr}"
+            ],
+            "inputs": [
+              "fotr"
+            ],
+            "saves": [
+              "{install}/Xbox saves/E/UDATA/56550004"
+            ]
+          },
+          {
+            "id": "ta",
+            "name": "The Third Age",
+            "args": [
+              "--play",
+              "ta",
+              "--game={input:ta}"
+            ],
+            "inputs": [
+              "ta"
+            ],
+            "saves": [
+              "{install}/Xbox saves/E/UDATA/4541005f"
+            ]
+          }
+        ],
+        "saves": [
+          "{install}/Xbox saves/E"
+        ],
+        "system": {
+          "windows": {
+            "version": "10",
+            "graphics": {
+              "d3d12": "12_0"
+            }
+          }
+        },
+        "looks": {
+          "allowed": false,
+          "reason": "Athelas has its own colour looks and sharpening in each game's settings, and ReShade would load into Athelas' launcher rather than the games."
+        },
+        "folders": {
+          "logs": [
+            {
+              "path": "{install}/Logs"
+            }
+          ]
+        },
+        "exit_codes": [
+          "ok"
+        ]
+      },
+      "launcher_from": "release",
+      "support": {
+        "sdk": "release",
+        "saves": "dev",
+        "looks": "dev"
+      }
+    },
+    {
+      "id": "razdor",
+      "name": "Razdor",
+      "game": "Discord Times",
+      "origin": "pc",
+      "order": 225,
+      "repo": "indicozy/razdor",
+      "version": "1.6.2",
+      "released": "2026-11-26",
+      "size": "49 MB",
+      "released_at": "2026-11-26T18:06:08Z",
+      "downloads": 4968,
+      "stars": 30,
+      "blurb": "Open-source Rust engine for the tactical RPG Discord Times (2004). Native PC performance, gamepad support, advanced AI, and mod compatibility.",
+      "adds": "",
+      "description": "Razdor is a modern, open-source reimplementation written in Rust for the cult tactical RPG \"Discord Times\" (Aterdux Entertainment, 2004).\n\nRoam a medieval kingdom on a hex map, recruit warriors in castles and settlements, manage wages and resources, and fight in deep, turn-based tactical battles on a 2×6 grid.\n\nKey Features and Enhancements:\n• Native Execution: Runs smoothly on modern Windows, Linux, and macOS without emulation layers, crashes, or legacy rendering glitches.\n• Content & Mod Support: Fully compatible with the original game scenarios, the official Community Update 1.2, and major overhauls (including Evolution Mod).\n• Full Gamepad Support: Complete controller navigation (Xbox, PlayStation, etc.) featuring an integrated virtual cursor.\n• Custom Battle Mode: Build, test, and balance custom army setups outside the campaign. Share and import army codes via clipboard.\n• Instant & Spectator Combat: Skip battles instantly with deterministic resolution, or watch the AI play in real-time with speed multipliers (1x / 2x / 4x).\n• Advanced Tactical AI (\"Maximum\"): An intelligent combat AI evaluating multi-step branches ahead to optimize positioning and targets.\n• Quality of Life: Built-in item search/filtering in inventory and markets, resizable UI scaling, and auto-updating capabilities.\n• Map Editor & Localization Tools: Integrated scenario/map editor (.DTm) and translation utilities.\n\nNote: Razdor is a clean-room engine implementation and does not bundle copyrighted assets (graphics, audio, or maps). It directly loads files on the fly from your legally installed copy of Discord Times.",
+      "needs": "Your own legal copy of Discord Times (v1.8.1 / Community Update 1.2). For mods, an installation with the mod files applied.",
+      "credits": "Original game \"Discord Times\" (2004): Aterdux Entertainment (Nikolay Armonik, Denis Lomako, Dmitry Goncharov, Victor Armonik).Razdor engine development: indicozy (MIT License).Fonts: ParaType (SIL OFL 1.1), Becker Medium, Kurale.Community Update & Evolution Mod contributors.",
+      "author": "indicozy",
+      "icon": "https://recompstore.com/media/pc-razdor-icon-c94a7ab1.png",
+      "cover": "https://recompstore.com/media/pc-razdor-cover-4ad81f8b.jpg",
+      "hero": "https://recompstore.com/media/pc-razdor-hero_web-9c866ae8.jpg",
+      "logo": "https://recompstore.com/media/pc-razdor-logo-dc70c5e9.png",
+      "systems": [
+        "windows",
+        "linux",
+        "android"
+      ],
+      "assets": {
+        "windows": "Razdor.exe",
+        "linux": "razdor",
+        "android": "razdor-*.apk"
+      },
+      "tags": [
+        "Mods",
+        "Controller Support"
+      ],
+      "added": "2026-10-28T18:11:21Z",
+      "features": [
+        "Evolution mod support",
+        "English map translation tool",
+        "Gamepad support",
+        "Optional FPS counter"
+      ],
+      "license": "GPL-3.0",
+      "genre": "rpg",
+      "media": [],
+      "issues": 6,
+      "releases": 30,
+      "first": "2026-11-03",
+      "dev": "indicozy",
+      "android_package": "io.github.indicozy.razdor",
+      "android_version_code": 1,
+      "android_version": "1.6.2",
+      "android_min_sdk": 26,
+      "android_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+      ],
+      "android_sig": "db9165a72a3980809ce61ca0f9a3190372bcf7c475fdd6c6c585c9b81adcdb04",
+      "android_tag": "v1.6.2",
+      "android_size": "41 MB",
+      "developer_avatar": "https://recompstore.com/media/pc-razdor-dev-icon-3dcbbeb0.png",
+      "players": 3,
+      "tag": "v1.6.2",
+      "files": {
+        "windows": {
+          "name": "Razdor.exe",
+          "sha256": "f5c18382a08f9f2d3da6f0b856ff8e30cf7102518cde41a0c93ad0514e360b4e",
+          "scan": "green"
+        },
+        "android": {
+          "name": "razdor-1.6.2.apk",
+          "sha256": "99196a68dbe9d0c30a383ba813800f2edd4214720fdbc44b3bc60d74a11b815e",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 93112,
+        "url": "https://www.igdb.com/games/discord-times",
+        "name": "Discord Times",
+        "released": "2004-08-25",
+        "developer": "Aterdux Entertainment",
+        "publisher": "Aterdux Entertainment",
+        "genres": [
+          "Role-playing (RPG)",
+          "Strategy",
+          "Turn-based strategy (TBS)",
+          "Card & Board Game"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "PC (Microsoft Windows)"
+        ],
+        "summary": "Discord Times is a RPG-Strategy made in genre of medieval fantasy with elements of adventure. The events of the game take place in a small feudal kingdom. The kingdom is exhausted by the long train of persistent wars with the neighbors; the resources and power of the royal authority are considerably weakened. Royal vassals - feudal lords - exploit their status for their own mercenary ends. They establish their own laws on their lands and try to seize the lands of neighbors, till it can be done with a perfect impunity. The kingdom stands on the verge of a civil war, cities abandon to submit the lords, to whose domains they belong, and declare self-government."
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "developer",
+        "note": "Claude was used as an AI assistant for writing, refactoring, and unit-testing Rust engine code."
+      },
+      "boot": {
+        "kind": "single-exe",
+        "start": "Razdor.exe",
+        "start_is": "game",
+        "files": {
+          "how": "none",
+          "what": "Optional: your Discord Times 1.8.1 + Community Update 1.2 install"
+        },
+        "settings": {
+          "config": [
+            {
+              "id": "main",
+              "format": "json",
+              "file": [
+                {
+                  "path": "{config}/razdor/saves/audio.json"
+                }
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "display",
+              "label": "Window mode",
+              "help": "",
+              "choices": [
+                {
+                  "label": "Windowed",
+                  "set": {
+                    "display": "\"windowed\""
+                  }
+                },
+                {
+                  "label": "Borderless",
+                  "set": {
+                    "display": "\"borderless\""
+                  }
+                },
+                {
+                  "label": "Full screen",
+                  "set": {
+                    "display": "\"fullscreen\""
+                  }
+                }
+              ],
+              "defaults": {
+                "display": "\"windowed\""
+              }
+            }
+          ]
+        }
+      },
+      "support": {
+        "sdk": "none",
+        "settings": "launcher"
+      }
+    },
+    {
+      "id": "brawl",
+      "name": "Super Smash Decomp",
+      "game": "Super Smash Bros. Brawl",
+      "origin": "wii",
+      "order": 227,
+      "repo": "doldecomp/brawl",
+      "version": "",
+      "released": "",
+      "size": "",
+      "released_at": "",
+      "downloads": 0,
+      "stars": 109,
+      "blurb": "A work-in-progress matching decompilation of Super Smash Bros. Brawl",
+      "adds": "",
+      "description": "( !BETA! )\nA work-in-progress decompilation of Super Smash Bros. Brawl ( Only for windows,Linux and Mac for now )\n\nThis repository does not contain any game assets or assembly whatsoever. An existing copy of the game is required.\n\nSupported versions:\n\nRSBE01_02: USA Rev 2\n\nDownload Instructions\nOn Windows, it's highly recommended to use native tooling. WSL or msys2 are not required.\nWhen running under WSL, objdiff is unable to get filesystem notifications for automatic rebuilds.\n\nInstall Python and add it to %PATH%.\nAlso available from the Windows Store.\nDownload ninja and add it to %PATH%.\nQuick install via pip: pip install ninja\n\nmacOS\nInstall ninja:\n\nbrew install ninja\nInstall wine-crossover:\n\nbrew install --cask --no-quarantine gcenx/wine/wine-crossover\nAfter OS upgrades, if macOS complains about Wine Crossover.app being unverified, you can unquarantine it using:\n\nsudo xattr -rd com.apple.quarantine '/Applications/Wine Crossover.app'\n\nLinux\nInstall ninja.\nFor non-x86(_64) platforms: Install wine from your package manager.\nFor x86(_64), wibo, a minimal 32-bit Windows binary wrapper, will be automatically downloaded and used.",
+      "needs": "SSBB Image disc/Rom",
+      "credits": "",
+      "author": "doldecomp",
+      "icon": "https://recompstore.com/media/pc-brawl-icon-dff56477.png",
+      "cover": "https://recompstore.com/media/pc-brawl-cover-c7494c05.jpg",
+      "hero": "https://recompstore.com/media/pc-brawl-hero_web-75b5a2de.jpg",
+      "logo": "https://recompstore.com/media/pc-brawl-logo-3a64f9e3.png",
+      "systems": [],
+      "assets": [],
+      "tags": [],
+      "added": "2026-10-28",
+      "features": [],
+      "license": "CC0-1.0",
+      "genre": "fighting",
+      "media": [],
+      "issues": 0,
+      "releases": 0,
+      "first": "",
+      "developer_avatar": "https://recompstore.com/media/pc-brawl-dev-icon-4d97e636.png",
+      "soon": true,
+      "about": {
+        "igdb": 1628,
+        "url": "https://www.igdb.com/games/super-smash-bros-brawl",
+        "name": "Super Smash Bros. Brawl",
+        "released": "2008-01-31",
+        "developer": "Sora",
+        "publisher": "Nintendo",
+        "genres": [
+          "Fighting",
+          "Platform"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer",
+          "Co-operative",
+          "Split screen"
+        ],
+        "platforms": [
+          "Wii"
+        ],
+        "series": "Metroid",
+        "rating": 87,
+        "summary": "Super Smash Bros. Brawl is the third installment in the Super Smash Bros. series and the follow-up to Super Smash Bros. Melee. This edition introduces super attacks referred to as final smashes, as well as a brand-new adventure mode in The Subspace Emissary which is a side-scrolling adventure in the style of a platformer. It retains all basic mechanics of the Super Smash Bros. series, such as a damage meter, stocks, and Smash-style attacks."
+      },
+      "support": {
+        "sdk": "unknown"
+      },
+      "title": "super-smash-bros-brawl"
+    },
+    {
+      "id": "opentricky",
+      "name": "OpenTricky",
+      "game": "SSX Tricky",
+      "origin": "xbox",
+      "order": 369,
+      "repo": "GiZcesi/OpenTricky",
+      "version": "0.1.6",
+      "released": "2026-11-13",
+      "size": "70 MB",
+      "released_at": "2026-11-13T12:17:52Z",
+      "downloads": 8201,
+      "stars": 197,
+      "blurb": "SSX Tricky running natively on Windows, with its original features restored, ultrawide, high frame rates, remapping and optional HD touches.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own SSX Tricky for the original Xbox, USA release, as a disc image (.iso or .xiso). PS2, GameCube, PAL and Japanese versions won't work",
+      "credits": "",
+      "author": "GiZcesi",
+      "icon": "https://recompstore.com/media/pc-opentricky-icon-d6e0581f.png",
+      "cover": "https://recompstore.com/media/pc-opentricky-cover-bb39eda3.jpg",
+      "hero": "https://recompstore.com/media/pc-opentricky-hero_web-dba1cd30.jpg",
+      "logo": "https://recompstore.com/media/pc-opentricky-logo-7fb12def.png",
+      "systems": [
+        "windows"
+      ],
+      "assets": {
+        "windows": "OpenTricky-*-win64.zip"
+      },
+      "tags": [
+        "Widescreen",
+        "High FPS",
+        "HD Textures",
+        "Controller Support"
+      ],
+      "added": "2026-10-31T00:57:42Z",
+      "features": [
+        "Ultrawide and any resolution",
+        "High frame rates",
+        "Optional HD textures",
+        "Full controller and keyboard remapping",
+        "Restored fog and lens flares",
+        "5.1 sound"
+      ],
+      "license": "GPL-3.0",
+      "genre": "sports",
+      "media": [],
+      "issues": 6,
+      "releases": 7,
+      "first": "2026-10-04",
+      "developer_avatar": "https://recompstore.com/media/pc-opentricky-dev-icon-5d6b8c1e.png",
+      "players": 127,
+      "tag": "v0.1.6",
+      "files": {
+        "windows": {
+          "name": "OpenTricky-0.1.6-win64.zip",
+          "sha256": "4aa84e7a99d593c2c1db97e6b3126ba43e5b6d2dc11e5dc9188a4851e6917d9d",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 4176,
+        "url": "https://www.igdb.com/games/ssx-tricky",
+        "name": "SSX Tricky",
+        "released": "2001-11-05",
+        "developer": "EA Canada",
+        "publisher": "EA Sports BIG",
+        "genres": [
+          "Racing",
+          "Sport"
+        ],
+        "modes": [
+          "Single player",
+          "Split screen"
+        ],
+        "platforms": [
+          "Xbox",
+          "Nintendo GameCube",
+          "PlayStation 2"
+        ],
+        "rating": 87,
+        "summary": "SSX Tricky is a snowboarding video game, the second game in the SSX series published by EA Sports Big & developed by EA Canada. The game was developed under the working title SSX 2."
+      },
+      "boot": {
+        "kind": "portable",
+        "start": "OpenTricky.exe",
+        "start_is": "launcher",
+        "files": {
+          "how": "flag",
+          "accepts": "iso",
+          "check_image": "xdvdfs",
+          "what": "Your SSX Tricky Xbox disc image (.iso or .xiso), USA",
+          "flag": "--iso"
+        },
+        "player_note": "Your disc image is already chosen in the port's launcher. Pick a preset or your own settings, then press Play.",
+        "settings": {
+          "config": [],
+          "settings": []
+        }
+      },
+      "support": {
+        "sdk": "none",
+        "easy_setup": "launcher"
+      }
+    },
+    {
+      "id": "gen1recomp",
+      "name": "G1R Deluxe",
+      "game": "Pokemon Red",
+      "origin": "gb",
+      "order": 488,
+      "repo": "bryanthaboi/gen1recomp",
+      "version": "0.4.8",
+      "released": "2026-11-17",
+      "size": "38 MB",
+      "released_at": "2026-11-17T01:16:00Z",
+      "downloads": 755700,
+      "stars": 4233,
+      "blurb": "A hand-built recreation of the early Pokémon games that reads its data from your own ROM, for Linux and Mac.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own Pokémon Game Boy ROM (Red, Blue or Yellow)",
+      "credits": "",
+      "author": "bryanthaboi",
+      "icon": "https://recompstore.com/media/pc-gen1recomp-icon-ef064ca4.png",
+      "cover": "https://recompstore.com/media/pc-gen1recomp-cover-0649c428.jpg",
+      "hero": "https://recompstore.com/media/pc-gen1recomp-hero_web-c0e7b94a.jpg",
+      "logo": "https://recompstore.com/media/pc-gen1recomp-logo-be4c2b25.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos",
+        "android"
+      ],
+      "assets": {
+        "windows": "gen1recomp-*-windows.zip",
+        "linux": "gen1recomp-*-linux-x86_64.AppImage",
+        "macos": "gen1recomp-*-macos.zip",
+        "android": "gen1recomp-*-android.apk"
+      },
+      "tags": [
+        "Mods",
+        "Controller Support"
+      ],
+      "added": "2026-10-31T01:37:42Z",
+      "features": [
+        "3D voxel world view",
+        "Red through Emerald in one app",
+        "Built-in mod manager",
+        "Shader effects and camera tilt",
+        "Adjustable game speed"
+      ],
+      "license": "",
+      "genre": "rpg",
+      "media": [],
+      "issues": 15,
+      "releases": 30,
+      "first": "2026-10-11",
+      "dev": "bryanthaboi",
+      "android_package": "com.theboisclub.pokemonred",
+      "android_version_code": 4008,
+      "android_version": "0.4.8",
+      "android_min_sdk": 19,
+      "android_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "android_sig": "533ca935ab53dd87a1575dc53e744fdda8c8b68ede803d97d764ee4f3f01fa27",
+      "android_tag": "v0.4.8",
+      "android_size": "44 MB",
+      "developer_avatar": "https://recompstore.com/media/pc-gen1recomp-dev-icon-ee4788d1.png",
+      "games": [
+        {
+          "id": "red",
+          "name": "Pokemon Red",
+          "about": {
+            "igdb": 1561,
+            "url": "https://www.igdb.com/games/pokemon-red-version",
+            "name": "Pokémon Red Version",
+            "released": "1996-02-27",
+            "developer": "Game Freak",
+            "publisher": "Gradiente, Nintendo",
+            "genres": [
+              "Role-playing (RPG)",
+              "Turn-based strategy (TBS)",
+              "Adventure"
+            ],
+            "modes": [
+              "Single player",
+              "Multiplayer"
+            ],
+            "platforms": [
+              "Nintendo 3DS",
+              "Game Boy"
+            ],
+            "series": "Pokémon",
+            "rating": 80,
+            "summary": "Pokémon Red, along with Pokémon Green, are the first video games in the Pokémon series of games. They are the first paired versions of Generation I. Developed over the course of several years, Red and Green established several standards for later Pokémon games and sequels. They take place in the Kanto region, with the player having to collect eight Gym Badges to become the Pokémon Champion while also completing the Pokédex by collecting all 151 Pokémon."
+          },
+          "icon": "https://recompstore.com/media/pc-gen1recomp-red-icon-2d1dbbf0.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-red-cover-ed62a37e.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-red-hero_web-90564d48.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-red-logo-77f338bf.png"
+        },
+        {
+          "id": "blue",
+          "name": "Pokemon Blue",
+          "about": {
+            "igdb": 1511,
+            "url": "https://www.igdb.com/games/pokemon-blue-version",
+            "name": "Pokémon Blue Version",
+            "released": "1996-10-15",
+            "developer": "Game Freak",
+            "publisher": "Nintendo, Gradiente",
+            "genres": [
+              "Role-playing (RPG)",
+              "Turn-based strategy (TBS)",
+              "Adventure"
+            ],
+            "modes": [
+              "Single player",
+              "Multiplayer"
+            ],
+            "platforms": [
+              "Nintendo 3DS",
+              "Game Boy"
+            ],
+            "series": "Pokémon",
+            "rating": 86,
+            "summary": "Pokémon Blue is the third core series Pokémon game released as a minor revision of Pokémon Red and Green, which were released earlier that year. It was thus the first solitary version in the core series of Pokémon games. Various fixes in the game include a graphics and sound upgrade, as well as the removal of several known glitches that had been found in the original pair. Outside of Japan, its graphics, game engine and script formed the basis of Pokémon Red and Blue, while the wild Pokémon and game-exclusive Pokémon lists were changed to match Red and Green."
+          },
+          "icon": "https://recompstore.com/media/pc-gen1recomp-blue-icon-62f39429.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-blue-cover-83e2856d.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-blue-hero_web-c49a3195.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-blue-logo-cd755304.png"
+        },
+        {
+          "id": "yellow",
+          "name": "Pokemon Yellow",
+          "about": {
+            "igdb": 1512,
+            "url": "https://www.igdb.com/games/pokemon-yellow-version-special-pikachu-edition",
+            "name": "Pokémon Yellow Version: Special Pikachu Edition",
+            "released": "1998-09-12",
+            "developer": "Game Freak",
+            "publisher": "Gradiente, Nintendo",
+            "genres": [
+              "Role-playing (RPG)",
+              "Turn-based strategy (TBS)",
+              "Adventure"
+            ],
+            "modes": [
+              "Single player",
+              "Multiplayer"
+            ],
+            "platforms": [
+              "Nintendo 3DS",
+              "Game Boy"
+            ],
+            "series": "Pokémon",
+            "rating": 81,
+            "summary": "Pokémon Yellow is an enhanced version of Pokémon Red and Blue that allows you to start the game with your very own Pikachu following you around on-foot and collect the 3 other starters from strangers you meet around the region. However, your goal remains the same: catch them all and become the ultimate Pokémon Master."
+          },
+          "icon": "https://recompstore.com/media/pc-gen1recomp-yellow-icon-222f2cb1.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-yellow-cover-96e43ff8.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-yellow-hero_web-06c54626.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-yellow-logo-2171e0f4.png"
+        },
+        {
+          "id": "gold",
+          "name": "Pokemon Gold",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-gold-icon-529a5e2f.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-gold-cover-71bd5b7b.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-gold-hero_web-4cfca46d.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-gold-logo-7783d3f6.png"
+        },
+        {
+          "id": "silver",
+          "name": "Pokemon Silver",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-silver-icon-9980b919.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-silver-cover-7994e032.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-silver-hero_web-ad34fa5f.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-silver-logo-579311a1.png"
+        },
+        {
+          "id": "crystal",
+          "name": "Pokemon Crystal",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-crystal-icon-e639a297.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-crystal-cover-ae985c71.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-crystal-hero_web-8aa2ed76.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-crystal-logo-3bbf6e11.png"
+        },
+        {
+          "id": "firered",
+          "name": "Pokemon FireRed",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-firered-icon-afcb35c3.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-firered-cover-b286ec87.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-firered-hero_web-bcd8308c.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-firered-logo-7e06ed6e.png"
+        },
+        {
+          "id": "leafgreen",
+          "name": "Pokemon LeafGreen",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-leafgreen-icon-d26d973f.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-leafgreen-cover-0641c33a.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-leafgreen-hero_web-2f490076.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-leafgreen-logo-7da39286.png"
+        },
+        {
+          "id": "ruby",
+          "name": "Pokemon Ruby",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-ruby-icon-b3275aec.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-ruby-cover-5849eeee.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-ruby-hero_web-fc090cbb.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-ruby-logo-1aa36434.png"
+        },
+        {
+          "id": "sapphire",
+          "name": "Pokemon Sapphire",
+          "icon": "https://recompstore.com/media/pc-gen1recomp-sapphire-icon-35e80f4f.png",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-sapphire-cover-f98091a6.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-sapphire-hero_web-39238b82.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-sapphire-logo-b7ea2133.png"
+        },
+        {
+          "id": "emerald",
+          "name": "Pokemon Emerald",
+          "cover": "https://recompstore.com/media/pc-gen1recomp-emerald-cover-59c14681.jpg",
+          "hero": "https://recompstore.com/media/pc-gen1recomp-emerald-hero_web-cd0491d6.jpg",
+          "logo": "https://recompstore.com/media/pc-gen1recomp-emerald-logo-ccbc6ea9.png"
+        }
+      ],
+      "players": 279,
+      "handheld": {
+        "ok": true,
+        "devices": [
+          "Steam Deck"
+        ],
+        "n": 4
+      },
+      "tag": "v0.4.8",
+      "files": {
+        "windows": {
+          "name": "gen1recomp-0.4.8-windows.zip",
+          "sha256": "9021680fd82048c60d690b8a7967a94761ba538a37de7131d5ed97bb0a73685b",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1561,
+        "url": "https://www.igdb.com/games/pokemon-red-version",
+        "name": "Pokémon Red Version",
+        "released": "1996-02-27",
+        "developer": "Game Freak",
+        "publisher": "Gradiente, Nintendo",
+        "genres": [
+          "Role-playing (RPG)",
+          "Turn-based strategy (TBS)",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "Nintendo 3DS",
+          "Game Boy"
+        ],
+        "series": "Pokémon",
+        "rating": 80,
+        "summary": "Pokémon Red, along with Pokémon Green, are the first video games in the Pokémon series of games. They are the first paired versions of Generation I. Developed over the course of several years, Red and Green established several standards for later Pokémon games and sequels. They take place in the Kanto region, with the player having to collect eight Gym Badges to become the Pokémon Champion while also completing the Pokédex by collecting all 151 Pokémon."
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store"
+      },
+      "launcher": {
+        "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+        "format": 1,
+        "name": "Gen1Recomp",
+        "repo": "bryanthaboi/gen1recomp",
+        "inputs": [
+          {
+            "id": "rom-red",
+            "label": "Your Pokemon Red ROM (.gb, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gb",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-blue",
+            "label": "Your Pokemon Blue ROM (.gb, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gb",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-yellow",
+            "label": "Your Pokemon Yellow ROM (.gb, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gb",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-gold",
+            "label": "Your Pokemon Gold ROM (.gbc, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gbc",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-silver",
+            "label": "Your Pokemon Silver ROM (.gbc, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gbc",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-crystal",
+            "label": "Your Pokemon Crystal ROM (.gbc, or a .zip / .7z that holds it). The US English release, version 1.0 or 1.1.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gbc",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-firered",
+            "label": "Your Pokemon FireRed ROM (.gba, or a .zip / .7z that holds it). The US English release, version 1.0 or 1.1.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gba",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-leafgreen",
+            "label": "Your Pokemon LeafGreen ROM (.gba, or a .zip / .7z that holds it). The US English release, version 1.0 or 1.1.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gba",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-ruby",
+            "label": "Your Pokemon Ruby ROM (.gba, or a .zip / .7z that holds it). The US English release, version 1.0, 1.1 or 1.2.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gba",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-sapphire",
+            "label": "Your Pokemon Sapphire ROM (.gba, or a .zip / .7z that holds it). The US English release, version 1.0, 1.1 or 1.2.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gba",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rom-emerald",
+            "label": "Your Pokemon Emerald ROM (.gba, or a .zip / .7z that holds it). The US English release.",
+            "optional": true,
+            "formats": [
+              {
+                "type": "file",
+                "extensions": [
+                  "gba",
+                  "zip",
+                  "7z"
+                ]
+              }
+            ]
+          }
+        ],
+        "games": [
+          {
+            "id": "red",
+            "name": "Pokemon Red",
+            "args": [
+              "--game=red",
+              "--rom={input:rom-red}"
+            ],
+            "inputs": [
+              "rom-red"
+            ]
+          },
+          {
+            "id": "blue",
+            "name": "Pokemon Blue",
+            "args": [
+              "--game=blue",
+              "--rom={input:rom-blue}"
+            ],
+            "inputs": [
+              "rom-blue"
+            ]
+          },
+          {
+            "id": "yellow",
+            "name": "Pokemon Yellow",
+            "args": [
+              "--game=yellow",
+              "--rom={input:rom-yellow}"
+            ],
+            "inputs": [
+              "rom-yellow"
+            ]
+          },
+          {
+            "id": "gold",
+            "name": "Pokemon Gold",
+            "args": [
+              "--game=gold",
+              "--rom={input:rom-gold}"
+            ],
+            "inputs": [
+              "rom-gold"
+            ]
+          },
+          {
+            "id": "silver",
+            "name": "Pokemon Silver",
+            "args": [
+              "--game=silver",
+              "--rom={input:rom-silver}"
+            ],
+            "inputs": [
+              "rom-silver"
+            ]
+          },
+          {
+            "id": "crystal",
+            "name": "Pokemon Crystal",
+            "args": [
+              "--game=crystal",
+              "--rom={input:rom-crystal}"
+            ],
+            "inputs": [
+              "rom-crystal"
+            ]
+          },
+          {
+            "id": "firered",
+            "name": "Pokemon FireRed",
+            "args": [
+              "--game=firered",
+              "--rom={input:rom-firered}"
+            ],
+            "inputs": [
+              "rom-firered"
+            ]
+          },
+          {
+            "id": "leafgreen",
+            "name": "Pokemon LeafGreen",
+            "args": [
+              "--game=leafgreen",
+              "--rom={input:rom-leafgreen}"
+            ],
+            "inputs": [
+              "rom-leafgreen"
+            ]
+          },
+          {
+            "id": "ruby",
+            "name": "Pokemon Ruby",
+            "args": [
+              "--game=ruby",
+              "--rom={input:rom-ruby}"
+            ],
+            "inputs": [
+              "rom-ruby"
+            ]
+          },
+          {
+            "id": "sapphire",
+            "name": "Pokemon Sapphire",
+            "args": [
+              "--game=sapphire",
+              "--rom={input:rom-sapphire}"
+            ],
+            "inputs": [
+              "rom-sapphire"
+            ]
+          },
+          {
+            "id": "emerald",
+            "name": "Pokemon Emerald",
+            "args": [
+              "--game=emerald",
+              "--rom={input:rom-emerald}"
+            ],
+            "inputs": [
+              "rom-emerald"
+            ]
+          }
+        ],
+        "start": {
+          "program": [
+            "gen1recomp.exe",
+            "gen1recomp.AppImage"
+          ]
+        }
+      },
+      "launcher_from": "release",
+      "support": {
+        "sdk": "release"
+      }
+    },
+    {
+      "id": "super-mario-64-recomp",
+      "name": "Super Mario 64: Recompiled",
+      "game": "Super Mario 64",
+      "origin": "n64",
+      "order": 846,
+      "repo": "n64hub/super-mario-64-recomp",
+      "version": "0.1.16",
+      "released": "2026-11-20",
+      "size": "22 MB",
+      "released_at": "2026-11-20T08:38:31Z",
+      "downloads": 13770,
+      "stars": 23,
+      "blurb": "AI-written static recompilation of Super Mario 64 (N64, USA) for PC and the web. Bring your own ROM.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of Super Mario 64",
+      "credits": "",
+      "author": "n64hub",
+      "icon": "https://recompstore.com/media/pc-super-mario-64-recomp-icon-69868156.png",
+      "cover": "https://recompstore.com/media/pc-super-mario-64-recomp-cover-09b61cc5.jpg",
+      "hero": "https://recompstore.com/media/pc-super-mario-64-recomp-hero_web-cfafb3f0.jpg",
+      "logo": "https://recompstore.com/media/pc-super-mario-64-recomp-logo-dc811df7.png",
+      "systems": [
+        "windows",
+        "linux"
+      ],
+      "assets": {
+        "windows": "SuperMario64Recompiled-*-windows-x64.zip",
+        "linux": "SuperMario64Recompiled-*-linux-x64.tar.gz"
+      },
+      "tags": [],
+      "added": "2026-11-05T22:36:42Z",
+      "features": [
+        "High resolution: renders at the window's size, up to 4K and beyond, instead of 320×240, with 2× MSAA. The 3D,",
+        "Hi-res text, off by default (Hi-res Font On turns it on)",
+        "Smooth motion at the display's rate",
+        "Lower input lag: the game shows each frame at the first screen refresh after it has drawn it, instead of a frame",
+        "Widescreen: the view widens to the window's aspect ratio (the same height of the world, more of it at the",
+        "Model detail: models keep their detailed versions four times as far out",
+        "Draw distance: objects are drawn four times as far from Mario as the game draws them",
+        "No frame copies to RAM"
+      ],
+      "license": "GPL-3.0",
+      "genre": "other",
+      "media": [],
+      "issues": 0,
+      "releases": 17,
+      "first": "2026-10-23",
+      "developer_avatar": "https://recompstore.com/media/pc-super-mario-64-recomp-dev-icon-148a9d71.png",
+      "players": 134,
+      "tag": "v0.1.16",
+      "files": {
+        "windows": {
+          "name": "SuperMario64Recompiled-v0.1.16-windows-x64.zip",
+          "sha256": "64ebda8068aa236568ac887c631a475e0dea0dc833973618279395c5ede33860",
+          "scan": "yellow",
+          "reviewed": true
+        }
+      },
+      "about": {
+        "igdb": 1074,
+        "url": "https://www.igdb.com/games/super-mario-64",
+        "name": "Super Mario 64",
+        "released": "1996-06-23",
+        "developer": "Nintendo Entertainment Analysis & Development",
+        "publisher": "Nintendo, Playtronic, Gradiente",
+        "genres": [
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "Wii",
+          "Nintendo 64",
+          "Wii U"
+        ],
+        "series": "Mario Bros.",
+        "rating": 89,
+        "summary": "Mario is super in a whole new way! Combining the finest 3-D graphics ever developed for a video game and an explosive soundtrack, Super Mario 64 becomes a new standard for video games. It's packed with bruising battles, daunting obstacle courses, and underwater adventures. Retrieve the Power Stars from their hidden locations and confront your arch-nemesis— Bowser, King of the Koopas! • Run freely in a grassy meadow, tip-toe through a gloomy dungeon, climb to the top of a mountain, or take a swim in the moat! • Leap headfirst into a watery painting and soon you'll be searching for the surface in an underwater realm!"
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store"
+      },
+      "launcher": {
+        "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+        "format": 1,
+        "name": "Super Mario 64: Recompiled",
+        "start": {
+          "program": [
+            "SuperMario64Recompiled.exe",
+            "SuperMario64Recompiled"
+          ]
+        },
+        "config": [
+          {
+            "id": "general",
+            "format": "json",
+            "file": [
+              {
+                "path": "{install}/general.json",
+                "if": "{install}/portable.txt"
+              },
+              {
+                "path": "{config}/SuperMario64Recompiled/general.json",
+                "if": "{install}/SuperMario64Recompiled"
+              },
+              {
+                "path": "{local}/SuperMario64Recompiled/general.json"
+              }
+            ]
+          },
+          {
+            "id": "graphics",
+            "format": "json",
+            "file": [
+              {
+                "path": "{install}/graphics.json",
+                "if": "{install}/portable.txt"
+              },
+              {
+                "path": "{config}/SuperMario64Recompiled/graphics.json",
+                "if": "{install}/SuperMario64Recompiled"
+              },
+              {
+                "path": "{local}/SuperMario64Recompiled/graphics.json"
+              }
+            ]
+          },
+          {
+            "id": "sound",
+            "format": "json",
+            "file": [
+              {
+                "path": "{install}/sound.json",
+                "if": "{install}/portable.txt"
+              },
+              {
+                "path": "{config}/SuperMario64Recompiled/sound.json",
+                "if": "{install}/SuperMario64Recompiled"
+              },
+              {
+                "path": "{local}/SuperMario64Recompiled/sound.json"
+              }
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "rumble_strength",
+            "label": "Rumble Strength",
+            "help": "Controls the strength of rumble when using a controller that supports it. Setting this to zero will disable rumble.",
+            "in": "general",
+            "group": "General",
+            "slider": {
+              "key": "rumble_strength",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "rumble_strength": "25"
+            }
+          },
+          {
+            "id": "gyro_sensitivity",
+            "label": "Gyro Sensitivity",
+            "help": "Controls the sensitivity of gyro aiming when using items in first person for controllers that support it. Setting this to zero will disable gyro. Note: To recalibrate controller gyro, set the controller down on a still, flat surface for 5 seconds.",
+            "in": "general",
+            "group": "General",
+            "slider": {
+              "key": "gyro_sensitivity",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "gyro_sensitivity": "25"
+            }
+          },
+          {
+            "id": "mouse_sensitivity",
+            "label": "Mouse Sensitivity",
+            "help": "Controls the sensitivity of mouse aiming when using items in first person. Setting this to zero will disable mouse aiming. Note: This option does not allow mouse buttons to activate items. Mouse aiming is intended to be used with inputs that are mapped to mouse movement, such as gyro on Steam Deck.",
+            "in": "general",
+            "group": "General",
+            "slider": {
+              "key": "mouse_sensitivity",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "mouse_sensitivity": "0"
+            }
+          },
+          {
+            "id": "joystick_deadzone",
+            "label": "Joystick Deadzone",
+            "help": "Applies a deadzone to joystick inputs.",
+            "in": "general",
+            "group": "General",
+            "slider": {
+              "key": "joystick_deadzone",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "joystick_deadzone": "5"
+            }
+          },
+          {
+            "id": "background_input_mode",
+            "label": "Background Input Mode",
+            "help": "Allows the game to read controller input when out of focus. This setting does not affect keyboard input.",
+            "in": "general",
+            "group": "General",
+            "choices": [
+              {
+                "label": "Off",
+                "set": {
+                  "background_input_mode": "\"Off\""
+                }
+              },
+              {
+                "label": "On",
+                "set": {
+                  "background_input_mode": "\"On\""
+                }
+              }
+            ],
+            "defaults": {
+              "background_input_mode": "\"On\""
+            }
+          },
+          {
+            "id": "res_option",
+            "label": "Resolution",
+            "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "res_option": "\"Original\""
+                }
+              },
+              {
+                "label": "Original 2x",
+                "set": {
+                  "res_option": "\"Original2x\""
+                }
+              },
+              {
+                "label": "Auto",
+                "set": {
+                  "res_option": "\"Auto\""
+                }
+              }
+            ],
+            "defaults": {
+              "res_option": "\"Auto\""
+            }
+          },
+          {
+            "id": "ds_option",
+            "label": "Downsampling Quality",
+            "help": "Renders at a higher resolution and scales it down to the output resolution for increased quality. Only available in Original and Original 2x resolution. Note: 4x downsampling quality at Original 2x resolution may cause performance issues on low end devices, as it will cause the game to render at almost 4k internal resolution.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Off",
+                "set": {
+                  "ds_option": "0"
+                }
+              },
+              {
+                "label": "2x",
+                "set": {
+                  "ds_option": "2"
+                }
+              },
+              {
+                "label": "4x",
+                "set": {
+                  "ds_option": "4"
+                }
+              }
+            ],
+            "defaults": {
+              "ds_option": "0"
+            }
+          },
+          {
+            "id": "ar_option",
+            "label": "Aspect Ratio",
+            "help": "Sets the horizontal aspect ratio. Original uses the game's original 4:3 aspect ratio. Expand will adjust to match the game window's aspect ratio.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "ar_option": "\"Original\""
+                }
+              },
+              {
+                "label": "Expand",
+                "set": {
+                  "ar_option": "\"Expand\""
+                }
+              }
+            ],
+            "defaults": {
+              "ar_option": "\"Expand\""
+            }
+          },
+          {
+            "id": "wm_option",
+            "label": "Window Mode",
+            "help": "Sets whether the game should display Windowed or Fullscreen. You can also use F11 or Alt + Enter to toggle this option.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Windowed",
+                "set": {
+                  "wm_option": "\"Windowed\""
+                }
+              },
+              {
+                "label": "Fullscreen",
+                "set": {
+                  "wm_option": "\"Fullscreen\""
+                }
+              }
+            ],
+            "defaults": {
+              "wm_option": "\"Windowed\""
+            }
+          },
+          {
+            "id": "rr_option",
+            "label": "Framerate",
+            "help": "Sets the game's output framerate. This option does not affect gameplay. Note: If you have issues with Display mode while using an external frame limiter, use Manual mode instead and configure it to that same frame limit.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "rr_option": "\"Original\""
+                }
+              },
+              {
+                "label": "Display",
+                "set": {
+                  "rr_option": "\"Display\""
+                }
+              },
+              {
+                "label": "Manual",
+                "set": {
+                  "rr_option": "\"Manual\""
+                }
+              }
+            ],
+            "defaults": {
+              "rr_option": "\"Display\""
+            }
+          },
+          {
+            "id": "rr_manual_value",
+            "label": "Manual Framerate",
+            "help": "The framerate Manual draws the game at. This option does not affect gameplay.",
+            "in": "graphics",
+            "group": "Graphics",
+            "slider": {
+              "key": "rr_manual_value",
+              "min": 20,
+              "max": 240,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "rr_manual_value": "60"
+            },
+            "when": {
+              "rr_option": "\"Manual\""
+            }
+          },
+          {
+            "id": "msaa_option",
+            "label": "MS Anti-Aliasing",
+            "help": "Sets the multisample anti-aliasing (MSAA) quality level. This reduces jagged edges in the final image at the expense of rendering performance. Note: This option won't be available if your GPU does not support programmable MSAA sample positions, as it is currently required to avoid rendering glitches.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "None",
+                "set": {
+                  "msaa_option": "\"None\""
+                }
+              },
+              {
+                "label": "2X",
+                "set": {
+                  "msaa_option": "\"MSAA2X\""
+                }
+              },
+              {
+                "label": "4X",
+                "set": {
+                  "msaa_option": "\"MSAA4X\""
+                }
+              }
+            ],
+            "defaults": {
+              "msaa_option": "\"MSAA2X\""
+            }
+          },
+          {
+            "id": "hr_option",
+            "label": "HUD Placement",
+            "help": "Adjusts the placement of HUD elements to fit the selected aspect ratio. Expand will use the aspect ratio of the game's output window.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "hr_option": "\"Original\""
+                }
+              },
+              {
+                "label": "16:9",
+                "set": {
+                  "hr_option": "\"Clamp16x9\""
+                }
+              },
+              {
+                "label": "Expand",
+                "set": {
+                  "hr_option": "\"Expand\""
+                }
+              }
+            ],
+            "defaults": {
+              "hr_option": "\"Clamp16x9\""
+            }
+          },
+          {
+            "id": "input_lag",
+            "label": "Input Lag",
+            "help": "Reduced: each frame is shown at the first refresh after the game has drawn it, so what you press shows on screen one frame (33 ms) sooner. Original: each frame is shown a frame later, as on the console, which keeps one frame drawn ahead.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Reduced",
+                "set": {
+                  "input_lag": "\"Reduced\""
+                }
+              },
+              {
+                "label": "Original",
+                "set": {
+                  "input_lag": "\"Original\""
+                }
+              }
+            ],
+            "defaults": {
+              "input_lag": "\"Reduced\""
+            }
+          },
+          {
+            "id": "level_of_detail",
+            "label": "Level of Detail",
+            "help": "How far away Mario and the other models switch to their less detailed versions. High: 4 times as far as the game's own distances. Highest: always the most detailed. Original: the game's own distances.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "level_of_detail": "\"Original\""
+                }
+              },
+              {
+                "label": "High",
+                "set": {
+                  "level_of_detail": "\"High\""
+                }
+              },
+              {
+                "label": "Highest",
+                "set": {
+                  "level_of_detail": "\"Highest\""
+                }
+              }
+            ],
+            "defaults": {
+              "level_of_detail": "\"High\""
+            }
+          },
+          {
+            "id": "draw_distance",
+            "label": "Draw Distance",
+            "help": "How far from Mario objects are drawn. The game hides an object further away than its own distance, 4000 units for most; out there it still moves and acts as the game has it, and only what is drawn changes. High: 4 times as far as the game's own distances. Original: the game's own distances.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Original",
+                "set": {
+                  "draw_distance": "\"Original\""
+                }
+              },
+              {
+                "label": "High",
+                "set": {
+                  "draw_distance": "\"High\""
+                }
+              }
+            ],
+            "defaults": {
+              "draw_distance": "\"High\""
+            }
+          },
+          {
+            "id": "hires_font",
+            "label": "Hi-res Font",
+            "help": "The HUD, the power meter and the letters of the dialogs and menus, smoothed from the game's own pixel art (each upscaled four times when it is first drawn, and kept in the app folder). On: smooth at any resolution. Original: the game's own texels, as blocks at high resolution.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "On",
+                "set": {
+                  "hires_font": "\"On\""
+                }
+              },
+              {
+                "label": "Original",
+                "set": {
+                  "hires_font": "\"Original\""
+                }
+              }
+            ],
+            "defaults": {
+              "hires_font": "\"Original\""
+            }
+          },
+          {
+            "id": "copy_frames_to_ram",
+            "label": "Copy Frames to RAM",
+            "help": "Whether every frame is also copied back into the console's memory, as the N64 leaves it there for the game to read. The copy is a second draw of each frame at 320x240. Off: no copy. The game doesn't read its frames back. Original: every frame is copied, as on the console. Takes effect the next time the game is started.",
+            "in": "graphics",
+            "group": "Graphics",
+            "choices": [
+              {
+                "label": "Off",
+                "set": {
+                  "copy_frames_to_ram": "\"Off\""
+                }
+              },
+              {
+                "label": "Original",
+                "set": {
+                  "copy_frames_to_ram": "\"Original\""
+                }
+              }
+            ],
+            "defaults": {
+              "copy_frames_to_ram": "\"Off\""
+            }
+          },
+          {
+            "id": "main_volume",
+            "label": "Main Volume",
+            "help": "Controls the main volume of the game.",
+            "in": "sound",
+            "group": "Sound",
+            "slider": {
+              "key": "main_volume",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "format": "%d"
+            },
+            "defaults": {
+              "main_volume": "100"
+            }
+          }
+        ],
+        "saves": [
+          "{install}/saves",
+          "{config}/SuperMario64Recompiled/saves",
+          "{local}/SuperMario64Recompiled/saves"
+        ],
+        "system": {
+          "windows": {
+            "version": "10"
+          },
+          "linux": {
+            "glibc": "2.35"
+          }
+        }
+      },
+      "launcher_from": "store",
+      "support": {
+        "sdk": "repo",
+        "settings": "launcher"
+      },
+      "title": "super-mario-64"
+    },
+    {
+      "id": "rerac-launcher",
+      "name": "ReRAC Launcher",
+      "game": "Ratchet & Clank",
+      "origin": "ps2",
+      "order": 871,
+      "repo": "re-rac/rerac-launcher",
+      "version": "0.3.1-alpha",
+      "released": "2026-10-23",
+      "size": "5 MB",
+      "released_at": "2026-10-23T11:24:26Z",
+      "downloads": 25049,
+      "stars": 184,
+      "blurb": "ReRAC: The Ratchet & Clank Rewrite Launcher",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of rerac launcher",
+      "credits": "",
+      "author": "re-rac",
+      "icon": "https://recompstore.com/media/pc-rerac-launcher-icon-40a84f06.png",
+      "cover": "https://recompstore.com/media/pc-rerac-launcher-cover-9bfd8768.jpg",
+      "hero": "https://recompstore.com/media/pc-rerac-launcher-hero_web-8aef7f33.jpg",
+      "logo": "https://recompstore.com/media/pc-rerac-launcher-logo-ab862699.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "rerac-launcher-windows-x64.msi",
+        "linux": "rerac-launcher-linux-x86_64.AppImage",
+        "macos": "rerac-launcher-macos-arm64.dmg"
+      },
+      "tags": [],
+      "added": "2026-11-05T22:39:36Z",
+      "features": [],
+      "license": "ISC",
+      "genre": "other",
+      "media": [],
+      "issues": 19,
+      "releases": 4,
+      "first": "2026-10-05",
+      "developer_avatar": "https://recompstore.com/media/pc-rerac-launcher-dev-icon-4457515e.png",
+      "players": 69,
+      "tag": "v0.3.1-alpha",
+      "files": {
+        "windows": {
+          "name": "rerac-launcher-windows-x64.msi",
+          "sha256": "3c10da4f607d305660e31dd1c181241eb4119e3bd690a62f73fa3a2d324f2b74",
+          "scan": "green"
+        }
+      },
+      "about": {
+        "igdb": 1289,
+        "url": "https://www.igdb.com/games/ratchet-clank",
+        "name": "Ratchet & Clank",
+        "released": "2002-11-04",
+        "developer": "Insomniac Games",
+        "publisher": "Sony Computer Entertainment",
+        "genres": [
+          "Shooter",
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player"
+        ],
+        "platforms": [
+          "PlayStation 2"
+        ],
+        "series": "Ratchet & Clank",
+        "rating": 81,
+        "summary": "Ratchet & Clank is a 3D platform-adventure game featuring the protagonists Ratchet, a furry alien creature, and Clank, a small robot. The two travel across the galaxy in search of Captain Qwark and ultimately become involved in an effort to prevent a threat to the galaxy. The game follows conventions established by earlier 3D platform games such as Rayman, Sonic, and Mario while introducing its own mechanics and structure. Its levels consist of large environments with detailed buildings and distant areas that can often be reached and explored."
+      },
+      "ai": {
+        "uses": [
+          "code"
+        ],
+        "by": "store"
+      },
+      "support": {
+        "sdk": "none"
+      },
+      "title": "ratchet-clank"
+    },
+    {
+      "id": "sm64coopdx",
+      "name": "Super Mario 64 Co-op DX",
+      "game": "Super Mario 64 [Co-op DX]",
+      "origin": "n64",
+      "order": 910,
+      "repo": "coop-deluxe/sm64coopdx",
+      "version": "1.5.1",
+      "released": "2026-06-01",
+      "size": "40 MB",
+      "released_at": "2026-06-01T02:00:11Z",
+      "downloads": 1767024,
+      "stars": 1577,
+      "blurb": "An official continuation of https://github.com/djoslin0/sm64ex-coop on sm64coopdx for the enhancements and progress it already has.",
+      "adds": "",
+      "description": "",
+      "needs": "Your own copy of sm64coopdx",
+      "credits": "",
+      "author": "coop-deluxe",
+      "icon": "https://recompstore.com/media/pc-sm64coopdx-icon-560f2e30.png",
+      "cover": "https://recompstore.com/media/pc-sm64coopdx-cover-1c100008.jpg",
+      "hero": "https://recompstore.com/media/pc-sm64coopdx-hero_web-d488db4f.jpg",
+      "logo": "https://recompstore.com/media/pc-sm64coopdx-logo-ac786273.png",
+      "systems": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "assets": {
+        "windows": "sm64coopdx_Windows.zip",
+        "linux": "sm64coopdx_Linux.zip",
+        "macos": "sm64coopdx_macOS_ARM.zip"
+      },
+      "tags": [],
+      "added": "2026-11-05T22:43:43Z",
+      "features": [],
+      "license": "",
+      "genre": "other",
+      "media": [],
+      "issues": 140,
+      "releases": 16,
+      "first": "2024-07-02",
+      "developer_avatar": "https://recompstore.com/media/pc-sm64coopdx-icon-4930d390.png",
+      "players": 616,
+      "handheld": {
+        "ok": true,
+        "devices": [
+          "Steam Deck"
+        ],
+        "n": 8
+      },
+      "tag": "v1.5.1",
+      "files": {
+        "windows": {
+          "name": "sm64coopdx_Windows.zip",
+          "sha256": "2a98c40acb2a46d30cde89f3072c039b641dbdf977985f9e82a040615f1b2381",
+          "scan": "green"
+        }
+      },
+      "boot": {
+        "files": {
+          "how": "folder",
+          "folder": ".",
+          "accepts": "file",
+          "contains": [
+            "baserom.us.z64"
+          ],
+          "what": "Your Super Mario 64 ROM: the US N64 version (.z64, .n64 or .v64)"
+        },
+        "player_note": "It finds your ROM next to the game by itself the first time it starts. Only the US ROM works.",
+        "kind": "portable",
+        "start": "sm64coopdx.exe",
+        "start_is": "game"
+      },
+      "support": {
+        "sdk": "none",
+        "easy_setup": "launcher"
+      }
+    },
+    {
+      "id": "rac-its-how-you-use-it",
+      "name": "RaC: It's How You Use It",
+      "game": "Ratchet & Clank: Size Matters",
+      "origin": "psp",
+      "order": 1906,
+      "repo": "NeoGotYa/RaC-Its-How-You-Use-It",
+      "version": "1.3",
+      "released": "2026-11-27",
+      "size": "2 MB",
+      "released_at": "2026-11-27T15:50:42Z",
+      "downloads": 419,
+      "stars": 11,
+      "blurb": "Native Windows port of Ratchet & Clank: Size Matters for PSP, built from your own disc image with the included setup tool.",
+      "adds": "",
+      "description": "This is a native Windows version of Ratchet & Clank: Size Matters, the PSP game. You bring your own PSP disc image, and the included setup tool decompiles and recompiles it into a Windows program. Nothing from the game is in the download.\n\nOpen the launcher from the game's .exe, choose your disc image, click Install Game, and then Play Game. Once setup is done, the game can be played from start to finish. The port is Windows only.\n\nVersion 1.3 fixes stuttering water and the swing shot camera. It also adds open source code and mod support.",
+      "needs": "Your own PSP disc image of Ratchet & Clank: Size Matters (USA), and Windows.",
+      "credits": "",
+      "author": "NeoGotYa",
+      "icon": "https://recompstore.com/media/pc-rac-its-how-you-use-it-icon-60f35454.png",
+      "cover": "https://recompstore.com/media/pc-rac-its-how-you-use-it-cover-d700e687.jpg",
+      "hero": "https://recompstore.com/media/pc-rac-its-how-you-use-it-hero_web-106e8dea.jpg",
+      "logo": "https://recompstore.com/media/pc-rac-its-how-you-use-it-logo-1fdec340.png",
+      "systems": [
+        "windows"
+      ],
+      "assets": {
+        "windows": "RaC.Its.How.You.Use.It.v*.zip"
+      },
+      "tags": [
+        "Widescreen",
+        "60 FPS",
+        "High FPS",
+        "Mods",
+        "Controller"
+      ],
+      "added": "2026-11-28T11:13:07Z",
+      "features": [
+        "Native Windows port, no emulator",
+        "Built from your own PSP disc image",
+        "Fixed stuttering water",
+        "Fixed swing shot camera",
+        "Mod support",
+        "Widescreen",
+        "60 FPS and 120 FPS",
+        "Controller support"
+      ],
+      "license": "",
+      "genre": "platformer",
+      "media": [],
+      "issues": 0,
+      "releases": 4,
+      "first": "2026-11-20",
+      "dev": "neogotya",
+      "developer_avatar": "https://recompstore.com/media/pc-rac-its-how-you-use-it-dev-icon-2fe23371.png",
+      "players": 14,
+      "tag": "1.3",
+      "files": {
+        "windows": {
+          "name": "RaC.Its.How.You.Use.It.v1.3.zip",
+          "sha256": "c695b3bfa72b42a05ed66a4a4c4cd41b5a4f88240f910ab17221a3187ac0c809",
+          "scan": "yellow",
+          "reviewed": true
+        }
+      },
+      "about": {
+        "igdb": 1791,
+        "url": "https://www.igdb.com/games/ratchet-clank-size-matters",
+        "name": "Ratchet & Clank: Size Matters",
+        "released": "2007-02-13",
+        "developer": "High Impact Games",
+        "publisher": "Sony Computer Entertainment",
+        "genres": [
+          "Shooter",
+          "Platform",
+          "Adventure"
+        ],
+        "modes": [
+          "Single player",
+          "Multiplayer"
+        ],
+        "platforms": [
+          "PlayStation Portable",
+          "PlayStation 2"
+        ],
+        "series": "Ratchet & Clank",
+        "rating": 65,
+        "summary": "Ratchet & Clank: Size Matters (known as Ratchet & Clank 5 in Japan) is a 2007 platformer video game developed by High Impact Games and published by Sony Computer Entertainment for the PlayStation Portable and PlayStation 2. The game is the first Ratchet & Clank title on the PSP handheld. Development company High Impact Games was spawned from the original Ratchet & Clank developer, Insomniac Games. The story is about Ratchet and Clank as they are interrupted from their vacation to search for a kidnapped girl and encounter a forgotten race known as the Technomites."
+      },
+      "setup_required": true,
+      "setup_steps": [
+        "Click Open Folder and run the RaC Its How You Use It .exe file.",
+        "In the launcher window, choose your PSP disc image of Ratchet & Clank: Size Matters.",
+        "Click Install Game and wait while it builds the Windows version. This takes a while.",
+        "When it finishes, click Play Game."
+      ],
+      "launcher": {
+        "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+        "format": 1,
+        "start": {
+          "program": "RaC Its How You Use It/RaC Its How You Use It.exe"
+        }
+      },
+      "launcher_from": "store",
+      "support": {
+        "sdk": "none"
+      }
+    },
+    {
+      "id": "bare-app",
+      "name": "Bare App",
+      "game": "Bare Game",
+      "origin": "n64",
+      "repo": "example/bare-app",
+      "systems": [
+        "windows"
+      ],
+      "assets": {
+        "windows": "bare-*.zip"
+      }
+    }
+  ],
+  "origins": [
+    {
+      "id": "n64",
+      "name": "Nintendo 64"
+    },
+    {
+      "id": "x360",
+      "name": "Xbox 360"
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox"
+    },
+    {
+      "id": "xseries",
+      "name": "Xbox Series X|S"
+    },
+    {
+      "id": "xone",
+      "name": "Xbox One"
+    },
+    {
+      "id": "ps1",
+      "name": "PlayStation"
+    },
+    {
+      "id": "ps2",
+      "name": "PlayStation 2"
+    },
+    {
+      "id": "ps3",
+      "name": "PlayStation 3"
+    },
+    {
+      "id": "ps4",
+      "name": "PlayStation 4"
+    },
+    {
+      "id": "gc",
+      "name": "GameCube"
+    },
+    {
+      "id": "wii",
+      "name": "Wii"
+    },
+    {
+      "id": "wiiu",
+      "name": "Wii U"
+    },
+    {
+      "id": "snes",
+      "name": "Super Nintendo"
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance"
+    },
+    {
+      "id": "gb",
+      "name": "Game Boy"
+    },
+    {
+      "id": "ds",
+      "name": "Nintendo DS"
+    },
+    {
+      "id": "dc",
+      "name": "Dreamcast"
+    },
+    {
+      "id": "saturn",
+      "name": "Saturn"
+    },
+    {
+      "id": "psp",
+      "name": "PSP"
+    },
+    {
+      "id": "vita",
+      "name": "PS Vita"
+    },
+    {
+      "id": "switch",
+      "name": "Nintendo Switch"
+    },
+    {
+      "id": "switch2",
+      "name": "Nintendo Switch 2"
+    },
+    {
+      "id": "nes",
+      "name": "NES"
+    },
+    {
+      "id": "gbc",
+      "name": "Game Boy Color"
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS"
+    },
+    {
+      "id": "vb",
+      "name": "Virtual Boy"
+    },
+    {
+      "id": "ps5",
+      "name": "PlayStation 5"
+    },
+    {
+      "id": "genesis",
+      "name": "Genesis"
+    },
+    {
+      "id": "s32x",
+      "name": "32X"
+    },
+    {
+      "id": "gg",
+      "name": "Game Gear"
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade"
+    },
+    {
+      "id": "cdi",
+      "name": "CD-i"
+    },
+    {
+      "id": "amiga",
+      "name": "Amiga"
+    },
+    {
+      "id": "pce",
+      "name": "TurboGrafx-16"
+    },
+    {
+      "id": "mobile",
+      "name": "Mobile"
+    },
+    {
+      "id": "pc",
+      "name": "PC"
+    },
+    {
+      "id": "other",
+      "name": "Other"
+    }
+  ],
+  "titles": [
+    {
+      "id": "burnout-revenge",
+      "name": "Burnout Revenge",
+      "origin": "x360",
+      "pick": "pc:xerenge",
+      "why": "Most downloaded · 96% from players",
+      "pc": [
+        "xerenge",
+        "burnout-revenge"
+      ],
+      "ps5": [
+        {
+          "id": "PPSA92006",
+          "name": "Burnout Revenge",
+          "author": "bystritskiy (PS5 port of Xerenge by Shipa Snake)",
+          "version": "01.000.000",
+          "released": "",
+          "icon": "https://recompstore.com/media/PPSA92006-icon-ec5acd10.png"
+        }
+      ]
+    },
+    {
+      "id": "crash-of-the-titans",
+      "name": "Crash of the Titans",
+      "origin": "x360",
+      "pick": "pc:crashott-pc",
+      "why": "Most downloaded · 94% from players",
+      "pc": [
+        "crashott-pc",
+        "crashofthetitans-wiicomp",
+        "mojorecomp"
+      ],
+      "ps5": []
+    },
+    {
+      "id": "ratchet-clank",
+      "name": "Ratchet & Clank",
+      "origin": "ps2",
+      "pick": "pc:rac-rs",
+      "why": "Settings in the launcher · 98% from players",
+      "pc": [
+        "rac-rs",
+        "openrac",
+        "ratchet-and-clank-recomp",
+        "rac1-native-game",
+        "rerac-launcher",
+        "rac-rs-multiplayer"
+      ],
+      "ps5": []
+    },
+    {
+      "id": "skate-3",
+      "name": "Skate 3",
+      "origin": "x360",
+      "pick": "pc:skate3recomp",
+      "why": "Easy Setup · Settings in the launcher · Most downloaded · 77% from players",
+      "pc": [
+        "skate3recomp",
+        "skate3recomp-plus",
+        "skate3recomp-2"
+      ],
+      "ps5": [
+        {
+          "id": "PPSA93003",
+          "name": "Skate 3",
+          "author": "elripalda",
+          "version": "1.0",
+          "released": "2026-10-14",
+          "icon": "https://recompstore.com/media/PPSA93003-icon-465ab99f.png"
+        }
+      ]
+    },
+    {
+      "id": "sly-cooper-and-the-thievius-raccoonus",
+      "name": "Sly Cooper and the Thievius Raccoonus",
+      "origin": "ps2",
+      "pick": "pc:projectcane",
+      "why": "Most downloaded · 82% from players",
+      "pc": [
+        "projectcane",
+        "projectcane-android"
+      ],
+      "ps5": []
+    },
+    {
+      "id": "super-mario-64",
+      "name": "Super Mario 64",
+      "origin": "n64",
+      "pick": "pc:ghostship",
+      "why": "Easy Setup · Settings in the launcher · 97% from players",
+      "pc": [
+        "ghostship",
+        "super-mario-64-recomp",
+        "sm64coopdx-2"
+      ],
+      "ps5": [
+        {
+          "id": "PPSA99310",
+          "name": "Super Mario 64",
+          "author": "griches",
+          "version": "1.0",
+          "released": "2026-10-12",
+          "icon": "https://recompstore.com/media/PPSA99310-icon-9b11bebd.png"
+        }
+      ]
+    },
+    {
+      "id": "super-smash-bros-brawl",
+      "name": "Super Smash Bros. Brawl",
+      "origin": "wii",
+      "pick": "pc:brawlrecompiled",
+      "why": "Settings in the launcher · Most downloaded · 87% from players",
+      "pc": [
+        "brawl",
+        "brawlrecompiled",
+        "project-nexus"
+      ],
+      "ps5": []
+    },
+    {
+      "id": "the-legend-of-zelda-majora-s-mask",
+      "name": "The Legend of Zelda: Majora's Mask",
+      "origin": "n64",
+      "pick": "pc:2ship2harkinian",
+      "why": "Easy Setup · Settings in the launcher · Most downloaded · 96% from players",
+      "pc": [
+        "zelda64recomp",
+        "2ship2harkinian",
+        "2ship2harkinian-ports",
+        "zelda64recomp-android"
+      ],
+      "ps5": []
+    }
+  ],
+  "replaced": {}
+}
