@@ -78,6 +78,22 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Recommended_ReasonIsCuratedNoteElseTitleWhy()
+        {
+            var app = App("green", null);
+            var entry = EntryFor(app, new CuratedEntry { Note = "Most complete port" });
+            entry.Title = new RlTitle { Why = "Picked by the catalog" };
+            Assert.AreEqual("Most complete port", PillBuilder.RecommendedReason(entry));
+            Assert.AreEqual("Most complete port", PillBuilder.For(entry, app, null, null).Single(p => p.Text == "Recommended").Tooltip);
+
+            entry.Curated.Note = " ";
+            Assert.AreEqual("Picked by the catalog", PillBuilder.RecommendedReason(entry));
+
+            entry.Title = null;
+            Assert.IsNull(PillBuilder.RecommendedReason(entry));
+        }
+
+        [Test]
         public void Pills_UpdateAndStatus()
         {
             var app = App("green", null);

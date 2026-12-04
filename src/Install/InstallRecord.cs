@@ -12,5 +12,7 @@ namespace RecompNite.Install
         public string GameFilePath { get; set; }
         public string PrepareDoneForTag { get; set; }
         public bool FirstRunNoteShown { get; set; }
+        // pointed at by the player with "Locate existing install…"; RecompNite never deletes such a folder
+        public bool Located { get; set; }
     }
 }

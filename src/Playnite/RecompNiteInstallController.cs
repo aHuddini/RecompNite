@@ -103,11 +103,12 @@ namespace RecompNite.Playnite
                     download = await host.Installer.DownloadAsync(app, release, new Reporter(f => a.CurrentProgressValue = f * 100), a.CancelToken).ConfigureAwait(false);
 
                     kind = DownloadKindResolver.Resolve(app, download.Asset.Name, curatedKind);
+                    // Playnite's Cancel only cancels the token; nothing may launch or be placed once it is pressed
+                    a.CancelToken.ThrowIfCancellationRequested();
                     if (kind == DownloadKind.Installer) return;
                     if (kind == DownloadKind.Unsupported) throw new InvalidOperationException("RecompNite cannot install this kind of download.");
 
-                    // past this point the files are placed in full; a cancel now would only leave a half-written folder
-                    a.CancelToken.ThrowIfCancellationRequested();
+                    // an unpack is not cut off half-way; a cancel during it is honoured below, and undoes it
                     a.IsIndeterminate = true;
                     a.Text = "Unpacking " + ProjectName(app) + "…";
                     if (kind == DownloadKind.Archive) ArchiveExtractor.ExtractOver(download.FilePath, target, null);
@@ -115,9 +116,10 @@ namespace RecompNite.Playnite
                     folder = target;
                 }, new GlobalProgressOptions("Downloading " + ProjectName(app) + "…", true));
 
+                if (result.Canceled || result.Error is OperationCanceledException) return Undo();
                 if (result.Error != null)
                 {
-                    if (!(result.Error is OperationCanceledException)) ShowFailure(dialogs, gameName, result.Error);
+                    ShowFailure(dialogs, gameName, result.Error);
                     return Undo();
                 }
 

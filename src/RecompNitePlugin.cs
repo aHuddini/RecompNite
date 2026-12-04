@@ -69,7 +69,12 @@ namespace RecompNite
                 Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
                 // Task 12 backs up saves here
                 BackUpSaves = record => { },
-                UninstallCancelled = ClearUninstalling
+                UninstallCancelled = ClearUninstalling,
+                MarkInstalled = (id, record) =>
+                {
+                    var game = PlayniteApi.Database.Games.Get(id);
+                    if (game != null) SetInstalled(game, record);
+                }
             };
         }
 
@@ -208,7 +213,7 @@ namespace RecompNite
             var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
             var record = new InstallRecord
             {
-                AppId = app.Id, Folder = folder, Program = program,
+                AppId = app.Id, Folder = folder, Program = program, Located = true,
                 Kind = DownloadKindResolver.Resolve(app, Installability.Windows(app.Assets), curatedKind)
             };
             _installs.Put(record);

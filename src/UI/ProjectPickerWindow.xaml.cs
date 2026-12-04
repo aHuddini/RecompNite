@@ -19,6 +19,8 @@ namespace RecompNite.UI
         public IReadOnlyList<Pill> Pills { get; }
         public string Facts { get; }
         public string Needs { get; }
+        // only on the recommended row
+        public string Reason { get; }
 
         public ProjectRow(LibraryEntry entry, RlApp app, InstallRecord installed, bool delisted)
         {
@@ -33,6 +35,7 @@ namespace RecompNite.UI
             Facts = app.Stars.ToString("N0", CultureInfo.CurrentCulture) + " stars · " + released + " · "
                 + app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases");
             Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
+            Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
         }
     }
 

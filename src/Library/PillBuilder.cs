@@ -27,7 +27,7 @@ namespace RecompNite.Library
             Add(e.IsCurated ? "Curated" : Constants.FullListSourceName, e.IsCurated ? PillKind.Good : PillKind.Neutral,
                 e.IsCurated ? "Picked by RecompNite" : "From the RecompLauncher catalog");
 
-            if (project.Id == e.DefaultProjectId) Add("Recommended", PillKind.Good, "The project RecompNite suggests for this game");
+            if (project.Id == e.DefaultProjectId) Add("Recommended", PillKind.Good, RecommendedReason(e) ?? "The project RecompNite suggests for this game");
 
             if (!string.IsNullOrWhiteSpace(e.Curated?.Rating)) Add(e.Curated.Rating.Trim(), PillKind.Info, "Rated by RecompNite");
 
@@ -59,6 +59,13 @@ namespace RecompNite.Library
                 Add("Update " + installed.Tag + " → " + latestTag, PillKind.Info, "A newer release is available");
 
             return pills;
+        }
+
+        // why the default project is recommended: RecompNite's note, else RecompLauncher's reason; null when neither says
+        public static string RecommendedReason(LibraryEntry e)
+        {
+            if (!string.IsNullOrWhiteSpace(e.Curated?.Note)) return e.Curated.Note.Trim();
+            return string.IsNullOrWhiteSpace(e.Title?.Why) ? null : e.Title.Why.Trim();
         }
 
         internal static string MultiplayerText(Multiplayer m)

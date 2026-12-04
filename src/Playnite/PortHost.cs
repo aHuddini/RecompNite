@@ -21,5 +21,7 @@ namespace RecompNite.Playnite
         public Action<InstallRecord> BackUpSaves { get; set; }
         // Playnite has no cancel event for an uninstall; this clears the game's "uninstalling" state instead
         public Action<Guid> UninstallCancelled { get; set; }
+        // sets a game installed from a record, after Playnite has handled an uninstall
+        public Action<Guid, InstallRecord> MarkInstalled { get; set; }
     }
 }

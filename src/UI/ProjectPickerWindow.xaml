@@ -19,6 +19,17 @@
                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"
                                    Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
                         <ui:PillsControl Pills="{Binding Pills}"/>
+                        <TextBlock Text="{Binding Reason}" Margin="0,2,0,0" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Reason}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <TextBlock Text="{Binding Facts}" Margin="0,2,0,0" Foreground="{DynamicResource TextBrushDarker}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Needs}" Margin="0,2,0,0" Foreground="{DynamicResource TextBrushDarker}" TextWrapping="Wrap"/>
                     </StackPanel>
