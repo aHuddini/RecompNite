@@ -125,6 +125,10 @@ namespace RecompNite.Install
                                 if (fraction - reported >= ProgressStep) { reported = fraction; progress?.Report(fraction); }
                             }
                         }
+                        // a disposed response can end the read as plain end-of-data, which must not pass as a finished download
+                        ct.ThrowIfCancellationRequested();
+                        if (total.HasValue && done != total.Value)
+                            throw new InvalidDataException("The download ended before the whole file arrived.");
                         if (total > 0) progress?.Report(1.0);
                     }
                 }

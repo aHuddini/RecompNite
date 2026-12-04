@@ -43,9 +43,11 @@ namespace RecompNite.Install
         {
             var root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var writer = new EntryWriter(overwriteBackupDir);
+            var backupRoot = overwriteBackupDir == null ? null
+                : Path.GetFullPath(overwriteBackupDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             try
             {
-                Extract(archivePath, root, writer);
+                Extract(archivePath, root, backupRoot, writer);
                 return writer.Written;
             }
             catch
@@ -55,7 +57,7 @@ namespace RecompNite.Install
             }
         }
 
-        private static void Extract(string archivePath, string root, EntryWriter writer)
+        private static void Extract(string archivePath, string root, string backupRoot, EntryWriter writer)
         {
             IArchive archive = null;
             // tar.xz and tar.bz2 are not recognised as archives at all; they are read as a stream below
@@ -70,15 +72,15 @@ namespace RecompNite.Install
                 if (asArchive)
                 {
                     var entries = archive.Entries.Where(IsFile).ToList();
-                    plan = Plan(root, entries.Cast<IEntry>().ToList());
-                    if (archive.Type == ArchiveType.Zip)
+                    plan = Plan(root, backupRoot, entries.Cast<IEntry>().ToList());
+                    if (archive.Type == ArchiveType.Zip || (archive.Type == ArchiveType.Rar && !archive.IsSolid))
                     {
                         for (int i = 0; i < plan.Count; i++)
                             if (plan[i].Segments.Length > 0)
                                 using (var input = entries[i].OpenEntryStream()) writer.Write(plan[i], input);
                         return;
                     }
-                    // solid formats cost a re-read per entry when opened one at a time, so they are read in order
+                    // 7z and solid rar cost a re-read per entry when opened one at a time, so they are read in order (and ExtractAllEntries refuses anything else)
                     open = archive.ExtractAllEntries;
                 }
                 else
@@ -87,7 +89,7 @@ namespace RecompNite.Install
                     {
                         var entries = new List<IEntry>();
                         while (reader.MoveToNextEntry()) if (IsFile(reader.Entry)) entries.Add(reader.Entry);
-                        plan = Plan(root, entries);
+                        plan = Plan(root, backupRoot, entries);
                     }
                     open = () => ReaderFactory.Open(archivePath);
                 }
@@ -112,7 +114,7 @@ namespace RecompNite.Install
         // symlinks and hard links are never created
         private static bool IsFile(IEntry e) => !e.IsDirectory && string.IsNullOrEmpty(e.LinkTarget);
 
-        private static List<Item> Plan(string root, List<IEntry> entries)
+        private static List<Item> Plan(string root, string backupRoot, List<IEntry> entries)
         {
             var items = entries.Select(e => new Item { Key = e.Key, IsEncrypted = e.IsEncrypted, Segments = Split(e.Key) }).ToList();
             if (items.Any(i => i.IsEncrypted)) throw new EncryptedArchiveException();
@@ -130,6 +132,9 @@ namespace RecompNite.Install
                 i.Target = ResolveInside(root, string.Join(Path.DirectorySeparatorChar.ToString(), i.Segments.Skip(strip)), i.Key);
                 // taken from the resolved path, so the list, the duplicate check and the backup path match what lands on disk
                 i.Relative = i.Target.Substring(root.Length);
+                // the backup folder may sit inside the install folder; an entry must not be able to pre-fill it
+                if (backupRoot != null && i.Target.StartsWith(backupRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new UnsafeArchiveException("The download holds a file inside the backup folder: " + i.Key);
             }
             return items;
         }
@@ -228,8 +233,9 @@ namespace RecompNite.Install
             {
                 foreach (var target in _created)
                     try { File.Delete(target); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+                // a restored file's backup is removed, or the next attempt would find it and skip saving the original again
                 foreach (var pair in _backedUp)
-                    try { File.Copy(pair.Value, pair.Key, true); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+                    try { File.Copy(pair.Value, pair.Key, true); File.Delete(pair.Value); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
             }
         }
     }

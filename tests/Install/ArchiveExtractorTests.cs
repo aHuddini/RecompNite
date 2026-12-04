@@ -204,5 +204,47 @@ namespace RecompNite.Tests.Install
             Assert.That(Read("c.txt"), Is.EqualTo("old c"));
             Assert.That(File.Exists(Path.Combine(_folder, "b.txt")), Is.False);
         }
+
+        [TestCase("game-nonsolid.rar")]
+        [TestCase("game-solid.rar")]
+        public void Extract_Rar_Works(string fixture)
+        {
+            var archive = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", fixture);
+
+            ArchiveExtractor.ExtractOver(archive, _folder, null);
+
+            Assert.That(Read("Game.exe"), Is.EqualTo("exe"));
+            Assert.That(Read("data", "x.bin"), Is.EqualTo("bin"));
+        }
+
+        [Test]
+        public void ExtractOver_FailsTwice_SameBackupDir_RollsBackBothTimes()
+        {
+            File.WriteAllText(Path.Combine(_folder, "a.txt"), "old a");
+            File.WriteAllText(Path.Combine(_folder, "c.txt"), "old c");
+            var backup = Path.Combine(_dir, "backup");
+            var zip = Build("a.zip", ArchiveType.Zip, CompressionType.Deflate, E("Game/a.txt", "new a"), E("Game/b.txt", "new b"), E("Game/c.txt", "new c"));
+
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                using (new FileStream(Path.Combine(_folder, "c.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+                    Assert.Catch<IOException>(() => ArchiveExtractor.ExtractOver(zip, _folder, backup));
+
+                Assert.That(Read("a.txt"), Is.EqualTo("old a"), "attempt " + attempt);
+                Assert.That(Read("c.txt"), Is.EqualTo("old c"), "attempt " + attempt);
+                Assert.That(File.Exists(Path.Combine(_folder, "b.txt")), Is.False, "attempt " + attempt);
+            }
+        }
+
+        [Test]
+        public void Extract_EntryInsideBackupFolder_Rejected_NothingWritten()
+        {
+            var backup = Path.Combine(_folder, ".recompnite-backup", "v1");
+            var zip = Build("a.zip", ArchiveType.Zip, CompressionType.Deflate, E("Game/ok.txt"), E("Game/.recompnite-backup/v1/Game.exe"));
+
+            Assert.Throws<UnsafeArchiveException>(() => ArchiveExtractor.ExtractOver(zip, _folder, backup));
+
+            Assert.That(Directory.GetFileSystemEntries(_folder), Is.Empty);
+        }
     }
 }

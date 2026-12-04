@@ -149,11 +149,14 @@ namespace RecompNite.Tests.Install
         {
             public ManualResetEventSlim Reading { get; } = new ManualResetEventSlim();
             private readonly ManualResetEventSlim _disposed = new ManualResetEventSlim();
+            // some stacks report the disposed connection as end of data instead of an error
+            public bool EndsOnDispose { get; set; }
 
             public override int Read(byte[] buffer, int offset, int count)
             {
                 Reading.Set();
                 _disposed.Wait();
+                if (EndsOnDispose) return 0;
                 throw new ObjectDisposedException("stream");
             }
 
@@ -191,6 +194,41 @@ namespace RecompNite.Tests.Install
             Assert.CatchAsync<OperationCanceledException>(async () => await task);
             Assert.That(Directory.GetDirectories(_temp), Is.Empty);
             await Task.CompletedTask;
+        }
+
+        [Test]
+        public async Task Download_CancelledAndReadEndsEarly_Throws_AndRemovesFolder()
+        {
+            var handler = new StallingHandler();
+            handler.Stream.EndsOnDispose = true;
+            var cts = new CancellationTokenSource();
+            var task = Installer(handler).DownloadAsync(App(), Release(), null, cts.Token);
+
+            Assert.That(handler.Stream.Reading.Wait(TimeSpan.FromSeconds(10)), Is.True);
+            cts.Cancel();
+
+            Assert.CatchAsync<OperationCanceledException>(async () => await task);
+            Assert.That(Directory.GetDirectories(_temp), Is.Empty);
+            await Task.CompletedTask;
+        }
+
+        private class ShortBodyHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            {
+                var content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes("abc")));
+                content.Headers.ContentLength = 100;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+            }
+        }
+
+        [Test]
+        public void Download_BodyShorterThanContentLength_Throws_AndRemovesFolder()
+        {
+            var installer = Installer(new ShortBodyHandler());
+
+            Assert.ThrowsAsync<InvalidDataException>(() => installer.DownloadAsync(App(), Release(), null, CancellationToken.None));
+            Assert.That(Directory.GetDirectories(_temp), Is.Empty);
         }
 
         [Test]
