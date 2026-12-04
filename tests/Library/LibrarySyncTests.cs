@@ -43,5 +43,14 @@ namespace RecompNite.Tests.Library
             Assert.That(plan.Unmark, Is.EqualTo(new[] { "back" }));
             Assert.That(plan.MarkDelisted, Is.Empty);
         }
+
+        [Test]
+        public void Plan_TaggedGameBackOnlyInFullList_IsRemoved_NotUnmarked()
+        {
+            var plan = LibrarySync.Plan(new[] { ("x", false, true) }, Ids(), Ids("x"));
+
+            Assert.That(plan.Remove, Is.EqualTo(new[] { "x" }));
+            Assert.That(plan.Unmark, Is.Empty);
+        }
     }
 }

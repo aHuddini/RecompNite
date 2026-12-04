@@ -14,9 +14,10 @@ namespace RecompNite.Library
             // the full list is off: the game is still listed, just not wanted here
             var remove = list.Where(g => !g.IsInstalled && full.Contains(g.GameId) && !current.Contains(g.GameId)).Select(g => g.GameId).ToList();
             var delisted = list.Where(g => !current.Contains(g.GameId) && !full.Contains(g.GameId));
+            // a game that is about to be removed has no tag left to take off
             return (remove,
                 delisted.Where(g => !g.HasDelistedTag).Select(g => g.GameId).ToList(),
-                list.Where(g => g.HasDelistedTag && (current.Contains(g.GameId) || full.Contains(g.GameId))).Select(g => g.GameId).ToList());
+                list.Where(g => g.HasDelistedTag && (current.Contains(g.GameId) || full.Contains(g.GameId)) && !remove.Contains(g.GameId)).Select(g => g.GameId).ToList());
         }
     }
 }
