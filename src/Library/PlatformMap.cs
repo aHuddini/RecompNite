@@ -5,7 +5,7 @@ namespace RecompNite.Library
     // RecompLauncher origin id to the Playnite platform specification id
     public static class PlatformMap
     {
-        private static readonly Dictionary<string, string> Map = new Dictionary<string, string>
+        private static readonly Dictionary<string, string> Map = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
         {
             ["xbox"] = "xbox", ["x360"] = "xbox360", ["xone"] = "xbox_one", ["xseries"] = "xbox_series",
             ["n64"] = "nintendo_64", ["ps1"] = "sony_playstation", ["ps2"] = "sony_playstation2",

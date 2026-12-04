@@ -8,9 +8,8 @@ namespace RecompNite.Library
     {
         public static ScanVerdict Evaluate(RlApp a)
         {
-            RlFile file = null;
-            if (a?.Files == null || !a.Files.TryGetValue("windows", out file) || file == null)
-                return ScanVerdict.Warn;
+            var file = Installability.Windows(a?.Files);
+            if (file == null) return ScanVerdict.Warn;
 
             switch ((file.Scan ?? "").ToLowerInvariant())
             {

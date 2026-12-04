@@ -1,5 +1,6 @@
-using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using RecompNite.Catalog;
 using RecompNite.Curated;
 
@@ -9,35 +10,40 @@ namespace RecompNite.Library
 
     public static class MultiplayerClassifier
     {
-        private static readonly string[] OnlineWords = { "online", "netplay", "net play" };
-        private static readonly string[] LocalWords = { "local", "split", "couch" };
+        private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        private static readonly Regex OnlineWords = new Regex(@"\b(online|netplay|net play)\b", Opts);
+        private static readonly Regex LocalWords = new Regex(@"\b(local|couch|split[- ]?screen)\b", Opts);
+        private static readonly Regex GenericWords = new Regex(@"\b(multi-?player|co-?op)\b", Opts);
 
         public static Multiplayer Classify(RlApp a, CuratedEntry c)
         {
-            var fromCurated = FromText(c?.Multiplayer);
+            var fromCurated = FromTexts(new[] { c?.Multiplayer });
             if (fromCurated != Multiplayer.NotStated) return fromCurated;
 
-            var fromBoot = FromText(a?.Boot?.Multiplayer);
+            var fromBoot = FromTexts(new[] { a?.Boot?.Multiplayer });
             if (fromBoot != Multiplayer.NotStated) return fromBoot;
 
-            var tags = a?.Tags ?? new System.Collections.Generic.List<string>();
-            return FromText(string.Join(" ", tags));
+            return FromTexts(a?.Tags ?? new List<string>());
         }
 
-        // free text from a tag list or a stated value; anything that only says "multiplayer" stays unspecified
-        private static Multiplayer FromText(string text)
+        // each tag is read on its own, whole words only, so "Localization" is not "local"
+        private static Multiplayer FromTexts(IEnumerable<string> texts)
         {
-            if (string.IsNullOrWhiteSpace(text)) return Multiplayer.NotStated;
-            var t = text.ToLowerInvariant();
-            if (t.Trim() == "none") return Multiplayer.None;
-            if (t.Trim() == "both") return Multiplayer.Both;
+            bool online = false, local = false, generic = false;
+            foreach (var text in texts.Where(t => !string.IsNullOrWhiteSpace(t)))
+            {
+                var t = text.Trim();
+                if (t.Equals("none", System.StringComparison.OrdinalIgnoreCase)) return Multiplayer.None;
+                if (t.Equals("both", System.StringComparison.OrdinalIgnoreCase)) return Multiplayer.Both;
+                online |= OnlineWords.IsMatch(t);
+                local |= LocalWords.IsMatch(t);
+                generic |= GenericWords.IsMatch(t);
+            }
 
-            var online = OnlineWords.Any(t.Contains);
-            var local = LocalWords.Any(t.Contains);
             if (online && local) return Multiplayer.Both;
             if (online) return Multiplayer.Online;
             if (local) return Multiplayer.Local;
-            return t.Contains("multi") || t.Contains("co-op") || t.Contains("coop") ? Multiplayer.Unspecified : Multiplayer.NotStated;
+            return generic ? Multiplayer.Unspecified : Multiplayer.NotStated;
         }
     }
 }

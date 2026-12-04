@@ -31,7 +31,7 @@ namespace RecompNite.Library
             if (ai?.Uses == null || ai.Uses.Count == 0)
                 return new AiUsage { Source = AiSource.NotStated, PillText = "AI: not stated", Sentence = "AI use not stated" };
 
-            return ai.By == "developer"
+            return string.Equals(ai.By, "developer", System.StringComparison.OrdinalIgnoreCase)
                 ? Build(ai.Uses, AiSource.Developer, ai.Note, "stated by the developer")
                 : Build(ai.Uses, AiSource.RecompLauncher, ai.Note, "flagged by RecompLauncher");
         }

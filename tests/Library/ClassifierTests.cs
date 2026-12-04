@@ -88,6 +88,21 @@ namespace RecompNite.Tests.Library
             Assert.That(MultiplayerClassifier.Classify(boot, new CuratedEntry { Multiplayer = "none" }), Is.EqualTo(Multiplayer.None));
         }
 
+        [TestCase("Localization")]
+        [TestCase("Multilingual")]
+        [TestCase("Multi-platform")]
+        public void Multiplayer_FeatureTagsAreNotClaims(string tag)
+        {
+            Assert.That(MultiplayerClassifier.Classify(WithTags(tag), null), Is.EqualTo(Multiplayer.NotStated));
+        }
+
+        [Test]
+        public void Ai_DeveloperIsCaseInsensitive()
+        {
+            var app = new RlApp { Ai = new RlAi { Uses = new List<string> { "art" }, By = "Developer" } };
+            Assert.That(AiUsageFormatter.Describe(app, null).Source, Is.EqualTo(AiSource.Developer));
+        }
+
         [Test]
         public void Ai_SourcesAndPills()
         {

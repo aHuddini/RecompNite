@@ -20,7 +20,7 @@ namespace RecompNite.Library
                 case null: return DownloadKind.Unsupported;
                 case ".msi": return DownloadKind.Installer;
                 case ".exe":
-                    return a != null && (a.Boot?.Kind == "installer" || a.Installer)
+                    return a != null && (Installability.Is(a.Boot?.Kind, "installer") || a.Installer)
                         ? DownloadKind.Installer
                         : DownloadKind.SingleProgram;
                 default: return DownloadKind.Archive;
