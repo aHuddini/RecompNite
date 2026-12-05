@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -70,8 +71,9 @@ namespace RecompNite.Playnite
                     done = DeleteFolder(record);
                     break;
                 default:
-                    done = Confirm("Remove " + Game.Name + " from RecompNite? Its folder stays where it is:\n" + record.Folder);
-                    if (done) _host.BackUpSaves(record);
+                    var saves = _host.Saves.Of(Game.GameId, record);
+                    done = Confirm("Remove " + Game.Name + " from RecompNite? Its folder stays where it is:\n" + record.Folder + SaveNote(saves))
+                        && BackedUpOrGoOn(saves);
                     break;
             }
 
@@ -83,10 +85,22 @@ namespace RecompNite.Playnite
 
         private bool DeleteFolder(InstallRecord record)
         {
-            if (!Confirm("Uninstall " + Game.Name + "? This deletes:\n" + record.Folder)) return false;
-            _host.BackUpSaves(record);
-            var result = _host.Dialogs.ActivateGlobalProgress(a => FolderRemover.Delete(record.Folder),
-                new GlobalProgressOptions("Uninstalling " + Game.Name + "…", false));
+            var saves = _host.Saves.Of(Game.GameId, record);
+            if (!Confirm("Uninstall " + Game.Name + "? This deletes:\n" + record.Folder + SaveNote(saves))) return false;
+
+            // the backup runs under the same progress; nothing is deleted unless it worked or the player says to go on
+            string failure = null;
+            var options = new GlobalProgressOptions("Uninstalling " + Game.Name + "…", false);
+            var result = _host.Dialogs.ActivateGlobalProgress(a =>
+            {
+                failure = saves.BackUp();
+                if (failure == null) FolderRemover.Delete(record.Folder);
+            }, options);
+            if (failure != null)
+            {
+                if (!GoOnWithoutBackup(failure)) return false;
+                result = _host.Dialogs.ActivateGlobalProgress(a => FolderRemover.Delete(record.Folder), options);
+            }
             if (result.Error == null) return true;
 
             _logger.Error(result.Error, "Could not delete " + record.Folder + ".");
@@ -108,8 +122,8 @@ namespace RecompNite.Playnite
                 return false;
             }
 
-            if (!Confirm("Uninstall " + Game.Name + "? Its uninstaller runs from:\n" + record.Folder)) return false;
-            _host.BackUpSaves(record);
+            var saves = _host.Saves.Of(Game.GameId, record);
+            if (!Confirm("Uninstall " + Game.Name + "? Its uninstaller runs from:\n" + record.Folder + SaveNote(saves)) || !BackedUpOrGoOn(saves)) return false;
             // Inno's uninstaller hands over to a copy of itself and exits at once, so the wait ends when the program is gone
             var result = _host.Dialogs.ActivateGlobalProgress(async a =>
             {
@@ -146,6 +160,27 @@ namespace RecompNite.Playnite
                 _logger.Error(ex, "Could not look for another installed project of " + Game.GameId + ".");
                 return null;
             }
+        }
+
+        private static string SaveNote(GameSaves saves) => saves.Known
+            ? "\n\nYour saves are backed up first, and the backup is kept."
+            : "\n\nRecompNite does not know where this game keeps its saves, so none are backed up.";
+
+        // true when the saves are backed up (or there are none to back up), or the player goes on without
+        private bool BackedUpOrGoOn(GameSaves saves)
+        {
+            string failure = null;
+            _host.Dialogs.ActivateGlobalProgress(a => failure = saves.BackUp(), new GlobalProgressOptions("Backing up the saves of " + Game.Name + "…", false));
+            return failure == null || GoOnWithoutBackup(failure);
+        }
+
+        // the default is to stop
+        private bool GoOnWithoutBackup(string failure)
+        {
+            var anyway = new MessageBoxOption("Uninstall anyway");
+            var choice = _host.Dialogs.ShowMessage(failure + "\n\nUninstall anyway?", Game.Name, MessageBoxImage.Warning,
+                new List<MessageBoxOption> { anyway, new MessageBoxOption("Cancel", true, true) });
+            return choice == anyway;
         }
 
         private bool Confirm(string text) =>

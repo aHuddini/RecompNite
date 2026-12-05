@@ -17,8 +17,12 @@ namespace RecompNite.Playnite
         public Func<string, LibraryEntry> FindEntry { get; set; }
         // the project the game follows now
         public Func<LibraryEntry, RlApp> CurrentProject { get; set; }
+        // like FindEntry but never loads the catalog, so it is safe off the UI thread and when a menu opens
+        public Func<string, LibraryEntry> PeekEntry { get; set; }
         public Action<string> Notify { get; set; }
-        public Action<InstallRecord> BackUpSaves { get; set; }
+        public Action<string> NotifyError { get; set; }
+        // save backups; before an update, `Saves.Of(gameId, record).BackUp()`
+        public SaveActions Saves { get; set; }
         // Playnite has no cancel event for an uninstall; this clears the game's "uninstalling" state instead
         public Action<Guid> UninstallCancelled { get; set; }
         // sets a game installed from a record, after Playnite has handled an uninstall

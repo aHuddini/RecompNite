@@ -14,5 +14,7 @@ namespace RecompNite.Install
         public bool FirstRunNoteShown { get; set; }
         // pointed at by the player with "Locate existing install…"; RecompNite never deletes such a folder
         public bool Located { get; set; }
+        // where the player says the game keeps its saves, used only when the catalog has no usable location
+        public string SaveFolder { get; set; }
     }
 }

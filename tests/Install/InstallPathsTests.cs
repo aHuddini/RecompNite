@@ -20,6 +20,8 @@ namespace RecompNite.Tests.Install
         [TestCase("NUL.txt")]
         [TestCase("")]
         [TestCase(null)]
+        [TestCase("_saves")]
+        [TestCase("_SAVES")]
         public void ProjectFolder_RejectsUnsafeAppIds(string appId)
         {
             Assert.IsFalse(InstallPaths.TryProjectFolder(Root, appId, out var folder));

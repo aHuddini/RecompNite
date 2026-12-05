@@ -18,6 +18,13 @@ namespace RecompNite.Common
 
         #endregion
 
+        #region Folders
+
+        // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
+        public const string SavesFolder = "_saves";
+
+        #endregion
+
         #region Sources
 
         public const string CuratedSourceName = "RecompNite";

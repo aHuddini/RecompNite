@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Playnite.SDK;
+using Playnite.SDK.Events;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
@@ -66,9 +67,9 @@ namespace RecompNite
                 InstallRoot = () => _settingsViewModel.Settings.InstallRoot,
                 FindEntry = FindEntry,
                 CurrentProject = e => ProjectFor(e, out _),
+                PeekEntry = PeekEntry,
                 Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
-                // Task 12 backs up saves here
-                BackUpSaves = record => { },
+                NotifyError = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Error)),
                 UninstallCancelled = ClearUninstalling,
                 MarkInstalled = (id, record) =>
                 {
@@ -76,6 +77,7 @@ namespace RecompNite
                     if (game != null) SetInstalled(game, record);
                 }
             };
+            _host.Saves = new SaveActions(_host);
         }
 
         public override ISettings GetSettings(bool firstRunSettings) => _settingsViewModel;
@@ -167,6 +169,28 @@ namespace RecompNite
             var selected = _installs.SelectedProject(game.GameId);
             if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
                 yield return new GameMenuItem { MenuSection = Name, Description = "Change game file…", Action = _ => Guarded(game, ChangeGameFile) };
+
+            var record = game.IsInstalled ? _host.Saves.Selected(game.GameId) : null;
+            if (record == null) yield break;
+            // asking the catalog here could load it while the menu opens, so before the first library update the items just show
+            var known = PeekEntry(game.GameId) == null || _host.Saves.Of(game.GameId, record, true).Known;
+            if (known)
+            {
+                yield return new GameMenuItem { MenuSection = Name, Description = "Back up saves now", Action = _ => _host.Saves.BackUpNow(game) };
+                yield return new GameMenuItem { MenuSection = Name, Description = "Restore saves…", Action = _ => _host.Saves.RestoreChoice(game) };
+            }
+            else
+            {
+                // no action: Playnite adds the item without a click handler
+                yield return new GameMenuItem { MenuSection = Name, Description = "Save location unknown" };
+            }
+            if (!known || record.SaveFolder != null)
+                yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
+        }
+
+        public override void OnGameStopped(OnGameStoppedEventArgs args)
+        {
+            if (args.Game.PluginId == Id) _host.Saves.AfterSession(args.Game);
         }
 
         private void Guarded(Game game, Action<Game, LibraryEntry> action)
@@ -262,6 +286,13 @@ namespace RecompNite
                 }, new GlobalProgressOptions("Loading the catalog…", false));
                 entries = _entries;
             }
+            return entries != null && entries.TryGetValue(gameId, out var entry) ? entry : null;
+        }
+
+        // like FindEntry, without loading anything
+        private LibraryEntry PeekEntry(string gameId)
+        {
+            var entries = _entries;
             return entries != null && entries.TryGetValue(gameId, out var entry) ? entry : null;
         }
 

@@ -138,6 +138,7 @@ namespace RecompNite.Playnite
                 host.Installs.Put(record);
                 host.Notify(gameName + ": installed " + ProjectName(app) + " " + release.TagName + ". "
                     + (download.Checked ? "Checked by RecompLauncher." : "Not checked."));
+                host.Saves.OfferRestore(entry.GameId, gameName, record);
                 return record;
             }
             finally
