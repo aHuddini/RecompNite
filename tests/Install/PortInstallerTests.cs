@@ -52,15 +52,16 @@ namespace RecompNite.Tests.Install
         private static string Sha(string text) =>
             BitConverter.ToString(SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "");
 
-        private static RlApp App(string fileName = "Game-win64.zip", string sha = null) => new RlApp
+        private static RlApp App(string fileName = "Game-win64.zip", string sha = null, string tag = "v1") => new RlApp
         {
+            Tag = tag,
             Assets = new Dictionary<string, string> { { "windows", "Game-*win64.zip" } },
             Files = new Dictionary<string, RlFile> { { "windows", new RlFile { Name = fileName, Sha256 = sha } } }
         };
 
-        private static GhRelease Release(string assetName = "Game-win64.zip") => new GhRelease
+        private static GhRelease Release(string assetName = "Game-win64.zip", string tag = "v1") => new GhRelease
         {
-            TagName = "v1",
+            TagName = tag,
             Assets = new List<GhAsset> { new GhAsset { Name = assetName, BrowserDownloadUrl = "https://github.com/o/r/releases/download/v1/" + assetName, Size = Body.Length } }
         };
 
@@ -98,6 +99,26 @@ namespace RecompNite.Tests.Install
 
             Assert.That(result.Checked, Is.False);
             Assert.That(File.Exists(result.FilePath), Is.True);
+        }
+
+        [Test]
+        public async Task Download_SameNameNewerRelease_NotChecked_NoThrow()
+        {
+            // the catalog's hash belongs to its own release; a later release reuses the asset name
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body))
+                .DownloadAsync(App(sha: new string('0', 64), tag: "v1"), Release(tag: "v2"), null, CancellationToken.None);
+
+            Assert.That(result.Checked, Is.False);
+            Assert.That(File.Exists(result.FilePath), Is.True);
+        }
+
+        [Test]
+        public void Download_SameNameSameTagIgnoringV_WrongHash_Throws()
+        {
+            var installer = Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body));
+
+            Assert.ThrowsAsync<ChecksumMismatchException>(() =>
+                installer.DownloadAsync(App(sha: new string('0', 64), tag: "1"), Release(tag: "V1"), null, CancellationToken.None));
         }
 
         [Test]

@@ -65,13 +65,7 @@ namespace RecompNite.Playnite
             var existing = host.Installs.Get(app.Id);
             if (existing?.Program != null && existing.Folder != null && File.Exists(Path.Combine(existing.Folder, existing.Program))) return existing;
 
-            if (ScanPolicy.Evaluate(app) == ScanVerdict.Block)
-            {
-                var anyway = new MessageBoxOption("Install anyway");
-                var choice = dialogs.ShowMessage("The malware scan flagged the download for " + ProjectName(app) + ".", gameName,
-                    MessageBoxImage.Warning, new List<MessageBoxOption> { anyway, new MessageBoxOption("Cancel", true, true) });
-                if (choice != anyway) return null;
-            }
+            if (!ConfirmScan(dialogs, app, gameName, "Install anyway")) return null;
 
             var root = host.InstallRoot();
             if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root))
@@ -152,6 +146,16 @@ namespace RecompNite.Playnite
                 if (created && InstallPaths.CanDeleteFolder(root, target)) TryDeleteFolder(target);
                 return null;
             }
+        }
+
+        // false when the malware scan flagged the download and the player chose not to go on
+        internal static bool ConfirmScan(IDialogsFactory dialogs, RlApp app, string gameName, string goOnText)
+        {
+            if (ScanPolicy.Evaluate(app) != ScanVerdict.Block) return true;
+            var anyway = new MessageBoxOption(goOnText);
+            var choice = dialogs.ShowMessage("The malware scan flagged the download for " + ProjectName(app) + ".", gameName,
+                MessageBoxImage.Warning, new List<MessageBoxOption> { anyway, new MessageBoxOption("Cancel", true, true) });
+            return choice == anyway;
         }
 
         // returns the folder the player confirms the installer used, or null

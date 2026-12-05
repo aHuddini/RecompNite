@@ -150,6 +150,57 @@ namespace RecompNite.Tests.Install
             Assert.AreEqual(3, Directory.GetDirectories(outside).Length);
         }
 
+        [Test]
+        public void PruneBackups_EmptyFolders_DoNotCountTowardKeep()
+        {
+            // a rolled-back update leaves its backup folder empty
+            Backup("v1", 3);
+            Directory.CreateDirectory(Path.Combine(Backups, "v2", "sub"));
+            Directory.CreateDirectory(Path.Combine(Backups, "unknown-1"));
+            Directory.SetCreationTime(Path.Combine(Backups, "v2"), Now);
+            Directory.SetCreationTime(Path.Combine(Backups, "unknown-1"), Now);
+
+            UpdateService.PruneBackups(_folder, 2);
+
+            Assert.IsTrue(File.Exists(Path.Combine(Backups, "v1", "x.bin")));
+            Assert.IsFalse(Directory.Exists(Path.Combine(Backups, "v2")));
+            Assert.IsFalse(Directory.Exists(Path.Combine(Backups, "unknown-1")));
+        }
+
+        [Test]
+        public void BackupRefusal_NullForPlainFolders_SentenceForLinks()
+        {
+            Assert.IsNull(UpdateService.BackupRefusal(_folder, UpdateService.BackupDir(_folder, "v1", Now)));
+            Backup("v0", 1);
+            Assert.IsNull(UpdateService.BackupRefusal(_folder, Path.Combine(Backups, "v0")));
+
+            var outside = Path.Combine(_dir, "outside");
+            Directory.CreateDirectory(outside);
+            UninstallPlanTests.Junction(Path.Combine(Backups, "v1"), outside);
+            StringAssert.Contains("link", UpdateService.BackupRefusal(_folder, Path.Combine(Backups, "v1")));
+            FolderRemover.Delete(Backups);
+
+            UninstallPlanTests.Junction(Backups, outside);
+            StringAssert.Contains("link", UpdateService.BackupRefusal(_folder, UpdateService.BackupDir(_folder, "v2", Now)));
+        }
+
+        [Test]
+        public void ApplyFiles_BackupFolderIsAJunction_WritesNothing()
+        {
+            var outside = Path.Combine(_dir, "outside");
+            Directory.CreateDirectory(outside);
+            UninstallPlanTests.Junction(Backups, outside);
+            File.WriteAllText(Path.Combine(_folder, "Game.exe"), "old");
+            var download = Path.Combine(_dir, "Game.exe");
+            File.WriteAllText(download, "new");
+
+            Assert.Throws<InvalidOperationException>(() =>
+                UpdateService.ApplyFiles(Installer(), DownloadKind.SingleProgram, download, _folder, "Game.exe", UpdateService.BackupDir(_folder, "v1", Now)));
+
+            Assert.AreEqual("old", File.ReadAllText(Path.Combine(_folder, "Game.exe")));
+            Assert.IsEmpty(Directory.GetFileSystemEntries(outside));
+        }
+
         private static PortInstaller Installer() => new PortInstaller(null, new HttpClientHandler(), Path.GetTempPath(), "test");
 
         [Test]

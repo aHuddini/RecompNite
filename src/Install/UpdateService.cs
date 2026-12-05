@@ -27,8 +27,12 @@ namespace RecompNite.Install
         {
             if (rec == null || latest == null || string.IsNullOrWhiteSpace(latest.TagName)) return false;
             if (string.IsNullOrWhiteSpace(rec.Tag)) return true;
-            return !string.Equals(Plain(rec.Tag), Plain(latest.TagName), StringComparison.OrdinalIgnoreCase);
+            return !SameTag(rec.Tag, latest.TagName);
         }
+
+        // case and a leading v ignored
+        internal static bool SameTag(string a, string b) =>
+            !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(Plain(a), Plain(b), StringComparison.OrdinalIgnoreCase);
 
         private static string Plain(string tag)
         {
@@ -79,20 +83,43 @@ namespace RecompNite.Install
             InstallPaths.TryProjectFolder(Path.Combine(folder, Constants.BackupFolder), BackupFolderName(oldTag, now), out var dir) ? dir : null;
 
         // Deletes all but the newest `keep` backups. Only direct children of the backup folder are touched, never the
-        // folder itself, and a link in there is removed as a link.
+        // folder itself, and a link in there is removed as a link. A folder holding no files (a rolled-back update leaves
+        // one) is no backup: it is removed and does not take a place from a real one.
         public static void PruneBackups(string folder, int keep)
         {
             var backups = new DirectoryInfo(Path.Combine(folder, Constants.BackupFolder));
-            if (!backups.Exists || (backups.Attributes & FileAttributes.ReparsePoint) != 0) return;
-            foreach (var old in backups.GetDirectories()
-                .OrderByDescending(d => d.CreationTimeUtc > d.LastWriteTimeUtc ? d.CreationTimeUtc : d.LastWriteTimeUtc).Skip(keep))
+            if (!backups.Exists || IsLink(backups)) return;
+            var real = new List<DirectoryInfo>();
+            foreach (var dir in backups.GetDirectories())
+            {
+                if (IsLink(dir) || dir.EnumerateFiles("*", SearchOption.AllDirectories).Any()) real.Add(dir);
+                else FolderRemover.Delete(dir.FullName);
+            }
+            foreach (var old in real.OrderByDescending(d => d.CreationTimeUtc > d.LastWriteTimeUtc ? d.CreationTimeUtc : d.LastWriteTimeUtc).Skip(keep))
                 FolderRemover.Delete(old.FullName);
         }
+
+        // null when backupDir can be written to; else a plain sentence. A link in the way would send the copies of the
+        // old files to wherever it points.
+        public static string BackupRefusal(string folder, string backupDir)
+        {
+            foreach (var path in new[] { Path.Combine(folder, Constants.BackupFolder), backupDir })
+            {
+                var dir = new DirectoryInfo(path);
+                if (dir.Exists && IsLink(dir))
+                    return "The backup folder " + path + " is a link to another folder. Remove it and try again.";
+            }
+            return null;
+        }
+
+        private static bool IsLink(DirectoryInfo dir) => (dir.Attributes & FileAttributes.ReparsePoint) != 0;
 
         // Puts the downloaded files in the folder, the ones they replace copied to backupDir first. An archive unpacks over
         // the folder (files it does not hold stay); a single program replaces the old one.
         public static void ApplyFiles(PortInstaller installer, DownloadKind kind, string downloaded, string folder, string oldProgram, string backupDir)
         {
+            var refusal = BackupRefusal(folder, backupDir);
+            if (refusal != null) throw new InvalidOperationException(refusal);
             if (kind == DownloadKind.Archive)
             {
                 ArchiveExtractor.ExtractOver(downloaded, folder, backupDir);

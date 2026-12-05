@@ -75,6 +75,8 @@ namespace RecompNite.Playnite
                     + "\nto " + latest.TagName + "? Files it replaces are copied to a backup folder there first.", game.Name,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
 
+            if (!RecompNiteInstallController.ConfirmScan(dialogs, app, game.Name, "Update anyway")) return false;
+
             var saves = _host.Saves.Of(game.GameId, record);
             string saveFailure = null;
             dialogs.ActivateGlobalProgress(a => saveFailure = saves.BackUp(), new GlobalProgressOptions("Backing up the saves of " + game.Name + "…", false));
@@ -93,10 +95,19 @@ namespace RecompNite.Playnite
         {
             var dialogs = _host.Dialogs;
             var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
+
+            // refused before anything is downloaded
+            var backupDir = UpdateService.BackupDir(record.Folder, record.Tag, DateTime.Now);
+            var refusal = backupDir == null ? "RecompNite cannot make a backup folder in " + record.Folder + "."
+                : UpdateService.BackupRefusal(record.Folder, backupDir);
+            if (refusal != null)
+            {
+                dialogs.ShowErrorMessage(refusal, game.Name);
+                return false;
+            }
+
             InstallResult download = null;
             var kind = DownloadKind.Unsupported;
-            var applied = false;
-            string backupDir = null;
             try
             {
                 var result = dialogs.ActivateGlobalProgress(async a =>
@@ -110,22 +121,13 @@ namespace RecompNite.Playnite
                     kind = DownloadKindResolver.Resolve(app, download.Asset.Name, curatedKind);
                     // Playnite's Cancel only cancels the token; once it is pressed nothing is replaced or launched
                     a.CancelToken.ThrowIfCancellationRequested();
-                    if (kind == DownloadKind.Installer) return;
                     if (kind == DownloadKind.Unsupported) throw new InvalidOperationException("RecompNite cannot install this kind of download.");
-                    if (!Directory.Exists(record.Folder)) throw new InvalidOperationException("The folder " + record.Folder + " is gone. Install " + game.Name + " again.");
-                    backupDir = UpdateService.BackupDir(record.Folder, record.Tag, DateTime.Now)
-                        ?? throw new InvalidOperationException("RecompNite cannot make a backup folder in " + record.Folder + ".");
-
-                    // unpacking is not cut off half-way, so from here Cancel is not offered a say
-                    a.IsIndeterminate = true;
-                    a.Text = "Updating files…";
-                    UpdateService.ApplyFiles(_host.Installer, kind, download.FilePath, record.Folder, record.Program, backupDir);
-                    applied = true;
+                    if (kind != DownloadKind.Installer && !Directory.Exists(record.Folder))
+                        throw new InvalidOperationException("The folder " + record.Folder + " is gone. Install " + game.Name + " again.");
                 }, new GlobalProgressOptions("Updating " + name + "…", true));
 
-                // a cancel after the files were replaced cannot undo them, so the update is finished and recorded
-                if (!applied && (result.Canceled || result.Error is OperationCanceledException)) return false;
-                if (!applied && result.Error != null) return Failed(game, result.Error);
+                if (result.Canceled || result.Error is OperationCanceledException) return false;
+                if (result.Error != null) return Failed(game, result.Error);
 
                 var folder = record.Folder;
                 if (kind == DownloadKind.Installer)
@@ -133,10 +135,21 @@ namespace RecompNite.Playnite
                     folder = RecompNiteInstallController.RunInstaller(dialogs, app, download.FilePath, game.Name);
                     if (folder == null) return false;
                 }
+                else
+                {
+                    // a file replace is not cut off half-way, so Cancel is not offered; a failure is rolled back and shown
+                    var apply = dialogs.ActivateGlobalProgress(a =>
+                    {
+                        a.Text = "Updating files…";
+                        UpdateService.ApplyFiles(_host.Installer, kind, download.FilePath, record.Folder, record.Program, backupDir);
+                    }, new GlobalProgressOptions("Updating " + name + "…", false));
+                    if (apply.Error != null) return Failed(game, apply.Error);
+                }
 
+                // the manifest's program first: an update may rename it, and the old file stays behind in the folder
                 var program = kind == DownloadKind.SingleProgram ? Path.GetFileName(download.FilePath)
-                    : ProgramResolver.Find(folder, record.Program)
-                        ?? ProgramResolver.Resolve(app, folder)
+                    : ProgramResolver.Resolve(app, folder)
+                        ?? ProgramResolver.Find(folder, record.Program)
                         ?? RecompNiteInstallController.AskForProgram(dialogs, folder, app, game.Name);
                 if (program == null)
                 {
@@ -153,7 +166,7 @@ namespace RecompNite.Playnite
                 _host.Installs.Put(updated);
                 if (folder != record.Folder) _host.MarkInstalled(game.Id, updated);
 
-                if (backupDir != null) Prune(record.Folder);
+                if (kind != DownloadKind.Installer) Prune(record.Folder);
                 _host.ClearUpdateNotice(app.Id);
                 _host.Notify(game.Name + ": updated " + name + " to " + latest.TagName + ".");
                 return true;

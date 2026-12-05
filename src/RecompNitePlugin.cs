@@ -26,6 +26,10 @@ namespace RecompNite
 {
     public class RecompNitePlugin : LibraryPlugin
     {
+        // Tuning
+        // a tick exactly one cache lifetime after the last fetch would find the cache a moment short of expired and do nothing
+        private static readonly TimeSpan CheckMargin = TimeSpan.FromMinutes(5);
+
         private static readonly ILogger _logger = LogManager.GetLogger();
 
         private readonly RecompNiteSettingsViewModel _settingsViewModel;
@@ -96,7 +100,7 @@ namespace RecompNite
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
-            _updateTimer = new DispatcherTimer { Interval = Common.Constants.CacheMaxAge };
+            _updateTimer = new DispatcherTimer { Interval = Common.Constants.CacheMaxAge + CheckMargin };
             _updateTimer.Tick += (s, e) => StartUpdateCheck();
             _updateTimer.Start();
             StartUpdateCheck();

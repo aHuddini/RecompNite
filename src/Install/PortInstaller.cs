@@ -68,8 +68,9 @@ namespace RecompNite.Install
             {
                 await DownloadToAsync(asset.BrowserDownloadUrl, path, progress, ct).ConfigureAwait(false);
 
+                // the catalog's hash belongs to the release it lists; a later release may reuse the file name
                 var checkable = published != null && string.Equals(published.Name, asset.Name, StringComparison.Ordinal)
-                    && !string.IsNullOrWhiteSpace(published.Sha256);
+                    && !string.IsNullOrWhiteSpace(published.Sha256) && UpdateService.SameTag(app.Tag, release.TagName);
                 if (checkable && !await Task.Run(() => ChecksumVerifier.Verify(path, published.Sha256)).ConfigureAwait(false))
                     throw new ChecksumMismatchException(asset.Name);
 
