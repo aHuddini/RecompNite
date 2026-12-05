@@ -51,7 +51,7 @@ namespace RecompNite.Playnite
         {
             var dialogs = _host.Dialogs;
             var entry = _host.FindEntry(Game.GameId);
-            if (entry == null) throw new Refused("RecompNite cannot find " + Game.Name + " in the catalog right now.");
+            if (entry == null) return StartRecorded();
 
             var app = _host.CurrentProject(entry);
             var record = _host.Installs.Get(app.Id);
@@ -95,6 +95,18 @@ namespace RecompNite.Playnite
                 if (plan.Refusal != null) throw new Refused(plan.Refusal);
             }
 
+            return Process.Start(plan.ToStartInfo()) ?? throw new Refused("Windows did not start " + Game.Name + ".");
+        }
+
+        // a game the catalog no longer lists (or cannot be loaded now) plays from its install record alone
+        private Process StartRecorded()
+        {
+            var appId = _host.Installs.SelectedProject(Game.GameId);
+            var record = appId == null ? null : _host.Installs.Get(appId);
+            if (record?.Folder == null) throw new Refused("RecompNite cannot find " + Game.Name + " in the catalog right now.");
+
+            var plan = LaunchPlanner.PlanRecorded(record, Game.Name);
+            if (plan.Refusal != null) throw new Refused(plan.Refusal);
             return Process.Start(plan.ToStartInfo()) ?? throw new Refused("Windows did not start " + Game.Name + ".");
         }
 

@@ -75,6 +75,15 @@ namespace RecompNite.Launch
             return plan;
         }
 
+        // for a game the catalog no longer lists: the recorded program from its folder, with no arguments and no setup step
+        public static LaunchPlan PlanRecorded(InstallRecord rec, string gameName)
+        {
+            var program = Combine(rec.Folder, rec.Program);
+            if (program == null || !File.Exists(program))
+                return new LaunchPlan { WorkingDir = rec.Folder, Refusal = "RecompNite cannot find the program of " + gameName + " (" + rec.Program + ") in " + rec.Folder + "." };
+            return new LaunchPlan { Program = program, WorkingDir = rec.Folder };
+        }
+
         // what a finished setup step records, so it runs again only when the manifest's setup version changes,
         // or for a different release when the manifest names no version
         public static string PrepareDoneMark(RlApp app, InstallRecord rec) =>

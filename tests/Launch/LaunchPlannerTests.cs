@@ -47,6 +47,29 @@ namespace RecompNite.Tests.Launch
 
         private static RlApp Launcher(string launcherJson) => App(@"{ ""id"": ""x"", ""name"": ""X"", ""launcher"": " + launcherJson + " }");
 
+        // a game the catalog no longer lists still plays from what was recorded at install
+        [Test]
+        public void PlanRecorded_RunsTheRecordedProgram_WithNoArgumentsOrSetup()
+        {
+            Touch(@"bin\skate3.exe");
+
+            var plan = LaunchPlanner.PlanRecorded(Record(@"bin\skate3.exe"), "Skate 3");
+
+            Assert.That(plan.Refusal, Is.Null);
+            Assert.That(plan.Program, Is.EqualTo(Path.Combine(_folder, "bin", "skate3.exe")));
+            Assert.That(plan.Arguments, Is.Empty);
+            Assert.That(plan.Prepare, Is.Null);
+            Assert.That(plan.WorkingDir, Is.EqualTo(_folder));
+        }
+
+        [Test]
+        public void PlanRecorded_MissingProgram_IsRefused()
+        {
+            var plan = LaunchPlanner.PlanRecorded(Record(), "Skate 3");
+
+            StringAssert.Contains("skate3.exe", plan.Refusal);
+        }
+
         [Test]
         public void Plan_Skate3_SetsEnvFromGameFile()
         {
