@@ -8,6 +8,7 @@ Packages:
       - '[New] Recomp and decomp ports as one Playnite library entry per game.'
       - '[New] RecompNite''s curated picks first, the full RecompLauncher list on request.'
       - '[New] The library updates itself at every start, or as often as you choose.'
+      - '[New] Games show on first start, even offline, from a catalog copy in the add-on.'
       - '[New] AI usage, malware scan, multiplayer and rating labels.'
       - '[New] A small R on every RecompNite game''s icon.'
       - '[New] Install, play, update and uninstall ports from Playnite.'

@@ -14,4 +14,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Uninstall and update with release history, update notifications and backups of replaced files.
 - Save backups after each session, before update and before uninstall, with restore, for ports whose save location is known or set by the player.
 - Library kept in step with the catalog without a manual Playnite library update; Refresh catalog in settings updates it at once and reports games added and removed.
-- Catalog and curated list fetched again at every Playnite start and, by choice, every 1, 3, 6 or 12 hours; offline, the cached copy is used, and a first run with no cached catalog leaves the library unchanged.
+- Catalog and curated list fetched again at every Playnite start and, by choice, every 1, 3, 6 or 12 hours, as compressed conditional requests; offline, the cached copy is used.
+- Catalog snapshot shipped in the add-on, so a first start shows the library without downloading it; a daily GitHub mirror of the catalog answers when RecompLauncher cannot.

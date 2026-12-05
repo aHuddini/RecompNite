@@ -13,6 +13,7 @@ namespace RecompNite.Tests.Net
     public class CachedFetcherTests
     {
         private const string Url = "https://example.test/data.json";
+        private const string Mirror = "https://mirror.test/data.json";
         private static readonly TimeSpan SixHours = TimeSpan.FromHours(6);
 
         private string _dir;
@@ -198,6 +199,34 @@ namespace RecompNite.Tests.Net
             _handler.Reply(HttpStatusCode.OK, "nope");
 
             Assert.Throws<FetchFailedException>(() => Get(isValid: b => false));
+        }
+
+        [Test]
+        public void Get_SourceAnswers_TheMirrorIsNeverAsked()
+        {
+            _handler.Reply(HttpStatusCode.OK, "one");
+
+            var r = _fetcher.GetAsync(new[] { Url, Mirror }, SixHours, true, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(r.Source, Is.EqualTo(Url));
+            Assert.That(_handler.Requests.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Get_SourceFails_MirrorServesAndIsCached_ItsETagGoesOnlyToTheMirror()
+        {
+            _handler.Reply(HttpStatusCode.InternalServerError).Reply(HttpStatusCode.OK, "mirrored", "\"m1\"");
+            var first = _fetcher.GetAsync(new[] { Url, Mirror }, SixHours, false, CancellationToken.None).GetAwaiter().GetResult();
+            Assert.That(first.Body, Is.EqualTo("mirrored"));
+            Assert.That(first.Source, Is.EqualTo(Mirror));
+
+            _now += TimeSpan.FromHours(7);
+            _handler.Reply(HttpStatusCode.OK, "fresh");
+            var second = _fetcher.GetAsync(new[] { Url, Mirror }, SixHours, false, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(second.Body, Is.EqualTo("fresh"));
+            Assert.That(_handler.Requests[2].RequestUri.AbsoluteUri, Is.EqualTo(Url));
+            Assert.That(_handler.Requests[2].Headers.Contains("If-None-Match"), Is.False);
         }
 
         [Test]

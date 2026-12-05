@@ -7,3 +7,4 @@ pext/
 .cursor/
 .vscode/
 TestResults/
+catalog/pc-catalog.json

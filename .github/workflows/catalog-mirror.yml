@@ -1,0 +1,60 @@
+# Keeps a daily copy of RecompLauncher's catalog as the only file on the orphan branch catalog-mirror. The add-on asks it
+# only when recomplauncher.com cannot answer (Constants.CatalogMirrorUrl). Inert until this repository exists on GitHub.
+name: Catalog mirror
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CATALOG_URL: https://recomplauncher.com/pc-catalog.json
+      MIRROR_URL: https://raw.githubusercontent.com/${{ github.repository }}/catalog-mirror/pc-catalog.json
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Fetch, check and publish
+        run: |
+          set -euo pipefail
+          fetch() { curl --fail --silent --show-error --compressed --max-time 120 --user-agent 'RecompNite-mirror' "$@"; }
+
+          fetch --output pc-catalog.json "$CATALOG_URL"
+          count=$(jq -e 'if (.catalogVersion != null) and (.apps | type == "array") and (.apps | length > 0)
+                         then .apps | length else error("not a RecompLauncher catalog") end' pc-catalog.json)
+          echo "RecompLauncher lists $count apps."
+
+          # a sudden shrink is more likely a broken export than a real catalog; keep the last good copy instead
+          if fetch --header "Authorization: Bearer $GITHUB_TOKEN" --output current.json "$MIRROR_URL"; then
+            if cmp -s pc-catalog.json current.json; then
+              echo "The mirror is already up to date."
+              exit 0
+            fi
+            previous=$(jq '.apps | length' current.json)
+            if [ $((count * 100)) -lt $((previous * 80)) ]; then
+              echo "::error::The catalog lists $count apps against $previous in the mirror; not publishing."
+              exit 1
+            fi
+          else
+            echo "No mirror yet; the shrink check is skipped."
+          fi
+
+          # one commit on an orphan branch, force-pushed, so the branch never grows a history
+          mkdir publish
+          cp pc-catalog.json publish/
+          cd publish
+          git init -q -b catalog-mirror
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pc-catalog.json
+          git commit -q -m "Catalog snapshot $(date -u +%Y-%m-%dT%H:%MZ), $count apps"
+          git push --force --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog-mirror

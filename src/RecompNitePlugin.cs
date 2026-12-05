@@ -65,9 +65,11 @@ namespace RecompNite
             var dataPath = GetPluginUserDataPath();
             var version = typeof(RecompNitePlugin).Assembly.GetName().Version.ToString(3);
             var userAgent = "RecompNite/" + version;
-            var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"), new HttpClientHandler(), () => DateTime.UtcNow, userAgent);
-            var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), "catalog", "curated.json");
-            _catalog = new CatalogService(fetcher, bundled);
+            // compressed replies: the catalog is about 3 MB gzipped against 11 MB plain
+            var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"),
+                new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
+            var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
+            _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
             _badges = new IconBadges(api.Database, dataPath, new HttpClientHandler(), userAgent);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length

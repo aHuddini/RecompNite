@@ -5,7 +5,9 @@ using System.Net.Http;
 using System.Threading;
 using Newtonsoft.Json;
 using NUnit.Framework;
+using System.Linq;
 using RecompNite.Catalog;
+using RecompNite.Common;
 using RecompNite.Curated;
 using RecompNite.Net;
 using RecompNite.Tests.Net;
@@ -16,6 +18,7 @@ namespace RecompNite.Tests.Catalog
     public class CatalogServiceTests
     {
         private string _dir;
+        private string _bundled;
         private FakeHandler _handler;
         private CatalogService _service;
 
@@ -32,14 +35,23 @@ namespace RecompNite.Tests.Catalog
             _dir = Path.Combine(Path.GetTempPath(), "recompnite-tests-" + Guid.NewGuid().ToString("N"));
             _handler = new FakeHandler();
             var fetcher = new CachedFetcher(_dir, _handler, () => new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc), "RecompNite/test");
-            _service = new CatalogService(fetcher, RepoFile("catalog", "curated.json"));
+            // the add-on's catalog folder, with curated.json and, only where a test ships one, no snapshot
+            _bundled = _dir + "-bundled";
+            Directory.CreateDirectory(_bundled);
+            File.Copy(RepoFile("catalog", "curated.json"), Path.Combine(_bundled, "curated.json"));
+            _service = new CatalogService(fetcher, _bundled);
         }
 
         [TearDown]
         public void TearDown()
         {
             if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+            if (Directory.Exists(_bundled)) Directory.Delete(_bundled, true);
         }
+
+        private static string Sample() => File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "catalog-sample.json"));
+
+        private void ShipSnapshot() => File.WriteAllText(Path.Combine(_bundled, "pc-catalog.json"), Sample());
 
         private (RlCatalog Catalog, CuratedList Curated) Load() =>
             _service.LoadAsync(false, CancellationToken.None).GetAwaiter().GetResult();
@@ -47,7 +59,7 @@ namespace RecompNite.Tests.Catalog
         [Test]
         public void Load_OfflineNoCache_UsesBundledCurated()
         {
-            _handler.Throw(new HttpRequestException("offline")).Throw(new HttpRequestException("offline"));
+            _handler.Throw(new HttpRequestException("offline")).Throw(new HttpRequestException("offline")).Throw(new HttpRequestException("offline"));
 
             var (catalog, curated) = Load();
 
@@ -70,12 +82,47 @@ namespace RecompNite.Tests.Catalog
         [Test]
         public void Load_UnparseableCatalog_IsNullAndCuratedStillLoads()
         {
-            _handler.Reply(HttpStatusCode.OK, "<html>captive portal</html>").Throw(new HttpRequestException("offline"));
+            _handler.Reply(HttpStatusCode.OK, "<html>captive portal</html>").Reply(HttpStatusCode.NotFound).Throw(new HttpRequestException("offline"));
 
             var (catalog, curated) = Load();
 
             Assert.That(catalog, Is.Null);
             Assert.That(curated.Titles.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Load_NothingCached_UsesTheShippedSnapshot_WithoutFetchingTheCatalog()
+        {
+            ShipSnapshot();
+            _handler.Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}");
+
+            var (catalog, _) = Load();
+
+            Assert.That(catalog.Apps, Is.Not.Empty);
+            Assert.That(_handler.Requests.Select(r => r.RequestUri.AbsoluteUri), Is.EqualTo(new[] { Constants.CuratedUrl }));
+        }
+
+        [Test]
+        public void Load_FetchedCopy_WinsOverTheShippedSnapshot()
+        {
+            ShipSnapshot();
+            _handler.Reply(HttpStatusCode.OK, "{\"catalogVersion\":1,\"apps\":[]}").Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}");
+            _service.LoadAsync(true, CancellationToken.None).GetAwaiter().GetResult();
+
+            var (catalog, _) = Load();
+
+            Assert.That(catalog.Apps, Is.Empty);
+        }
+
+        [Test]
+        public void Load_RecompLauncherDown_TheMirrorServes()
+        {
+            _handler.Reply(HttpStatusCode.ServiceUnavailable).Reply(HttpStatusCode.OK, Sample()).Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}");
+
+            var (catalog, _) = Load();
+
+            Assert.That(catalog.Apps, Is.Not.Empty);
+            Assert.That(_handler.Requests[1].RequestUri.AbsoluteUri, Is.EqualTo(Constants.CatalogMirrorUrl));
         }
 
         [Test]

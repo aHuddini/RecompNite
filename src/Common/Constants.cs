@@ -7,6 +7,8 @@ namespace RecompNite.Common
         #region Urls
 
         public const string CatalogUrl = "https://recomplauncher.com/pc-catalog.json";
+        // a daily copy kept by this repo's catalog-mirror workflow; asked only when RecompLauncher cannot answer
+        public const string CatalogMirrorUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/catalog-mirror/pc-catalog.json";
         public const string CuratedUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/main/catalog/curated.json";
         public const string GitHubApiBase = "https://api.github.com";
 
@@ -26,6 +28,11 @@ namespace RecompNite.Common
         #endregion
 
         #region Folders
+
+        // beside RecompNite.dll in the add-on: curated.json and the catalog snapshot taken when the add-on was packaged
+        public const string BundledFolder = "catalog";
+        public const string BundledCatalogFile = "pc-catalog.json";
+        public const string BundledCuratedFile = "curated.json";
 
         // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
         public const string SavesFolder = "_saves";

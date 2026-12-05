@@ -28,6 +28,8 @@ namespace RecompNite.Net
         {
             [JsonProperty("etag")] public string ETag { get; set; }
             [JsonProperty("fetchedUtc")] public DateTime FetchedUtc { get; set; }
+            // the address that served the body; its ETag means nothing to another source. Null in caches from before mirrors.
+            [JsonProperty("source")] public string Source { get; set; }
         }
 
         private class BackOff
@@ -52,74 +54,106 @@ namespace RecompNite.Net
         }
 
         // isValid screens a 200 body before it replaces the cache; a rejected body counts as a failed fetch
-        public async Task<FetchResult> GetAsync(string url, TimeSpan maxAge, bool force, CancellationToken ct,
+        public Task<FetchResult> GetAsync(string url, TimeSpan maxAge, bool force, CancellationToken ct,
+            Func<string, bool> isValid = null) => GetAsync(new[] { url }, maxAge, force, ct, isValid);
+
+        // urls: the source, then mirrors of it. A mirror is asked only when the sources before it failed; all share the
+        // first url's cache, so a mirror's answer is used until the next refresh like the source's.
+        public async Task<FetchResult> GetAsync(IReadOnlyList<string> urls, TimeSpan maxAge, bool force, CancellationToken ct,
             Func<string, bool> isValid = null)
         {
-            var key = ToHex(SHA1.Create().ComputeHash(Encoding.UTF8.GetBytes(url)));
-            var bodyPath = Path.Combine(_cacheDir, key + ".body");
-            var metaPath = Path.Combine(_cacheDir, key + ".meta.json");
+            var (bodyPath, metaPath) = CachePaths(urls[0]);
             var cached = ReadCache(bodyPath, metaPath, out var meta);
 
             if (cached != null && !force && _utcNow() - meta.FetchedUtc < maxAge)
-                return new FetchResult { Body = cached, FromCache = true };
+                return new FetchResult { Body = cached, FromCache = true, Source = meta.Source ?? urls[0] };
 
-            var host = new Uri(url).Host;
-            if (IsBackedOff(host))
-                return StaleOrThrow(cached, url, "backing off after an earlier failure");
-
-            HttpResponseMessage response;
-            try
+            var reasons = new List<string>();
+            Exception inner = null;
+            foreach (var url in urls)
             {
-                var request = new HttpRequestMessage(HttpMethod.Get, url);
-                if (cached != null && !string.IsNullOrEmpty(meta.ETag))
-                    request.Headers.TryAddWithoutValidation("If-None-Match", meta.ETag);
-                response = await _http.SendAsync(request, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
-            {
-                RecordFailure(host, null);
-                return StaleOrThrow(cached, url, ex.Message, ex);
-            }
-
-            using (response)
-            {
-                if (response.StatusCode == HttpStatusCode.NotModified && cached != null)
+                var host = new Uri(url).Host;
+                if (IsBackedOff(host))
                 {
-                    meta.FetchedUtc = _utcNow();
-                    WriteFile(metaPath, JsonConvert.SerializeObject(meta));
-                    ClearBackOff(host);
-                    return new FetchResult { Body = cached, FromCache = true };
+                    reasons.Add(host + ": backing off after an earlier failure");
+                    continue;
                 }
 
-                if (response.IsSuccessStatusCode)
+                // a cache from before mirrors were recorded came from the first url
+                var etag = cached != null && (meta.Source ?? urls[0]) == url ? meta.ETag : null;
+                HttpResponseMessage response;
+                try
                 {
-                    var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (isValid == null || isValid(body))
-                    {
-                        Directory.CreateDirectory(_cacheDir);
-                        WriteFile(bodyPath, body);
-                        WriteFile(metaPath, JsonConvert.SerializeObject(new CacheMeta
-                        {
-                            ETag = response.Headers.ETag?.ToString(),
-                            FetchedUtc = _utcNow()
-                        }));
-                        ClearBackOff(host);
-                        return new FetchResult { Body = body };
-                    }
+                    var request = new HttpRequestMessage(HttpMethod.Get, url);
+                    if (!string.IsNullOrEmpty(etag)) request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+                    response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+                {
                     RecordFailure(host, null);
-                    return StaleOrThrow(cached, url, "the response was not usable");
+                    reasons.Add(host + ": " + ex.Message);
+                    inner = ex;
+                    continue;
                 }
 
-                var code = (int)response.StatusCode;
-                if (code == 403 || code == 408 || code == 429 || code >= 500)
-                    RecordFailure(host, RetryAfter(response));
-                return StaleOrThrow(cached, url, "HTTP " + code);
+                using (response)
+                {
+                    if (response.StatusCode == HttpStatusCode.NotModified && etag != null)
+                    {
+                        meta.FetchedUtc = _utcNow();
+                        WriteFile(metaPath, JsonConvert.SerializeObject(meta));
+                        ClearBackOff(host);
+                        return new FetchResult { Body = cached, FromCache = true, Source = url };
+                    }
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        if (isValid == null || isValid(body))
+                        {
+                            Directory.CreateDirectory(_cacheDir);
+                            WriteFile(bodyPath, body);
+                            WriteFile(metaPath, JsonConvert.SerializeObject(new CacheMeta
+                            {
+                                ETag = response.Headers.ETag?.ToString(),
+                                FetchedUtc = _utcNow(),
+                                Source = url
+                            }));
+                            ClearBackOff(host);
+                            return new FetchResult { Body = body, Source = url };
+                        }
+                        RecordFailure(host, null);
+                        reasons.Add(host + ": the response was not usable");
+                        continue;
+                    }
+
+                    var code = (int)response.StatusCode;
+                    if (code == 403 || code == 408 || code == 429 || code >= 500)
+                        RecordFailure(host, RetryAfter(response));
+                    reasons.Add(host + ": HTTP " + code);
+                }
             }
+
+            return StaleOrThrow(cached, meta?.Source ?? urls[0], urls[0], string.Join("; ", reasons), inner);
         }
 
-        private FetchResult StaleOrThrow(string cached, string url, string reason, Exception inner = null)
+        // whether a copy of url is on disk, however old
+        public bool HasCache(string url)
         {
-            if (cached != null) return new FetchResult { Body = cached, FromCache = true, Stale = true };
+            var (bodyPath, metaPath) = CachePaths(url);
+            return File.Exists(bodyPath) && File.Exists(metaPath);
+        }
+
+        private (string Body, string Meta) CachePaths(string url)
+        {
+            string key;
+            using (var sha = SHA1.Create()) key = ToHex(sha.ComputeHash(Encoding.UTF8.GetBytes(url)));
+            return (Path.Combine(_cacheDir, key + ".body"), Path.Combine(_cacheDir, key + ".meta.json"));
+        }
+
+        private FetchResult StaleOrThrow(string cached, string cachedSource, string url, string reason, Exception inner)
+        {
+            if (cached != null) return new FetchResult { Body = cached, FromCache = true, Stale = true, Source = cachedSource, Reason = reason };
             throw new FetchFailedException("Could not fetch " + url + " and nothing is cached: " + reason, inner);
         }
 
