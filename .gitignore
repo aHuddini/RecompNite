@@ -7,3 +7,5 @@ pext/
 .cursor/
 .vscode/
 TestResults/
+
+scripts/out/

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RecompNite curator</title>
+<meta name="referrer" content="no-referrer">
+<style>
+:root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e8ee; --dim:#8a92a3; --accent:#7c9cff; --green:#3fb97a; --yellow:#e0b341; --red:#e5534b; --grey:#6b7280; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--text); font:14px/1.4 "Segoe UI", system-ui, sans-serif; display:flex; flex-direction:column; }
+header { display:flex; gap:12px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+input[type=search], select, textarea { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; }
+input[type=search] { width:260px; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.seg button { border:0; border-radius:0; background:transparent; }
+.seg button.on { background:var(--accent); color:#0b0d12; }
+button { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button.primary { background:var(--accent); color:#0b0d12; border-color:var(--accent); font-weight:600; }
+.spacer { flex:1; }
+.count { color:var(--dim); }
+#dirty { display:none; align-items:center; gap:6px; color:var(--yellow); }
+#dirty.on { display:flex; }
+#dirty::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--yellow); }
+#unmatched { color:var(--red); cursor:help; }
+main { flex:1; display:flex; min-height:0; }
+#grid { flex:1; overflow:auto; padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; align-content:start; grid-auto-rows:max-content; }
+.tile { background:var(--panel); border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; position:relative; }
+.tile:hover { border-color:var(--line); }
+.tile.cur { border-color:var(--accent); }
+.tile.sel { box-shadow:0 0 0 2px #fff; }
+.tile[hidden] { display:none; }
+.cover { position:relative; padding-top:150%; background:#0b0d12; }
+.cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.tile .info { padding:8px 10px; }
+.tile .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile .meta { color:var(--dim); font-size:12px; }
+.chip { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; background:var(--accent); color:#0b0d12; }
+.chip[hidden] { display:none; }
+.tile .chip { position:absolute; top:8px; left:8px; }
+#panel { width:380px; border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:16px; display:none; flex-direction:column; gap:16px; }
+#panel.on { display:flex; }
+#panel h2 { margin:0; font-size:18px; }
+#panel .sub { color:var(--dim); font-size:12px; }
+.switch { display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer; }
+.fields { display:flex; flex-direction:column; gap:16px; }
+.fields[hidden] { display:none; }
+.label { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+.proj { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; }
+.proj:has(input:checked) { border-color:var(--accent); }
+.proj .n { flex:1; min-width:0; }
+.proj .n b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.proj .n span { color:var(--dim); font-size:12px; }
+.dot { width:10px; height:10px; border-radius:50%; background:var(--grey); flex:none; }
+.dot.green { background:var(--green); } .dot.yellow { background:var(--yellow); } .dot.red { background:var(--red); }
+.red-note { color:var(--red); font-weight:600; font-size:12px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chips button { border-radius:14px; padding:3px 12px; }
+.chips button.on { background:var(--accent); color:#0b0d12; border-color:var(--accent); font-weight:600; }
+textarea { width:100%; min-height:90px; resize:vertical; }
+</style>
+</head>
+<body>
+<header>
+  <input type="search" id="q" placeholder="Search games" aria-label="Search games">
+  <div class="seg" id="scope"><button data-v="all" class="on">All</button><button data-v="cur">Curated</button></div>
+  <select id="origin" aria-label="Origin"></select>
+  <span class="count" id="count"></span>
+  <span id="unmatched" hidden></span>
+  <span class="spacer"></span>
+  <span id="dirty">Unsaved changes</span>
+  <button class="primary" id="save">Save curated.json</button>
+</header>
+<main>
+  <div id="grid"></div>
+  <aside id="panel"></aside>
+</main>
+
+<script id="logic">
+// pure curation logic; no DOM, tested headlessly
+var RATINGS = ["Complete", "Great", "Playable", "Rough"];
+
+// a RecompLauncher title is named by its title id; a title-less group by one of its own projects
+function newEntry(game) {
+  return game.titleId ? { title: game.titleId } : { app: game.appId };
+}
+
+// an empty value is left out of the file rather than written as null or ""
+function setField(entry, key, value) {
+  if (value === null || value === undefined || String(value).trim() === "") delete entry[key];
+  else entry[key] = typeof value === "string" ? value.trim() : value;
+}
+
+// everything the page does not edit is written back exactly as it was read
+function serialize(root, entries) {
+  var rest = Object.keys(root).filter(function (k) { return k !== "titles"; })
+    .map(function (k) { return "  " + JSON.stringify(k) + ": " + JSON.stringify(root[k]) + ",\n"; }).join("");
+  var rows = entries.map(function (e) { return "    " + JSON.stringify(e); }).join(",\n");
+  return "{\n" + rest + '  "titles": [' + (rows ? "\n" + rows + "\n  " : "") + "]\n}\n";
+}
+</script>
+
+<script>
+var DATA = /*DATA*/null;
+var root = JSON.parse(DATA.curated);
+var entries = root.titles = root.titles || [];
+var games = DATA.games;
+var selected = null, handle = null, dirty = false;
+var tiles = {};
+
+games.forEach(function (g) { g.entry = g.curatedIndex >= 0 ? entries[g.curatedIndex] : null; });
+// curated games first, in the file's order; the rest keep the add-on's order
+games.sort(function (a, b) { return (a.entry ? a.curatedIndex : 1e9) - (b.entry ? b.curatedIndex : 1e9); });
+var unmatched = entries.filter(function (e) { return !games.some(function (g) { return g.entry === e; }); });
+
+function h(tag, props) {
+  var el = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k === "text") el.textContent = props[k];
+    else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), props[k]);
+    else if (k in el) el[k] = props[k];
+    else el.setAttribute(k, props[k]);
+  });
+  for (var i = 2; i < arguments.length; i++) if (arguments[i]) el.appendChild(arguments[i]);
+  return el;
+}
+function $(id) { return document.getElementById(id); }
+function project(g, id) { return g.projects.filter(function (p) { return p.id === id; })[0]; }
+function shownId(g) { return (g.entry && g.entry.pick && project(g, g.entry.pick)) ? g.entry.pick : g.defaultProjectId; }
+
+function setDirty() { dirty = true; $("dirty").classList.add("on"); }
+
+function paintTile(g) {
+  var t = tiles[g.gameId], p = project(g, shownId(g));
+  t.className = "tile" + (g.entry ? " cur" : "") + (g === selected ? " sel" : "");
+  t.querySelector(".chip").textContent = g.entry ? (g.entry.rating || "Curated") : "";
+  t.querySelector(".chip").hidden = !g.entry;
+  t.querySelector(".meta").textContent = g.origin + (p ? " · ★ " + p.stars : "");
+}
+
+function buildTiles() {
+  var frag = document.createDocumentFragment();
+  games.forEach(function (g) {
+    var cover = h("div", { className: "cover" }, g.cover ? h("img", { src: g.cover, loading: "lazy", alt: "", referrerPolicy: "no-referrer" }) : null);
+    var t = h("div", { onclick: function () { select(g); } }, cover,
+      h("span", { className: "chip" }),
+      h("div", { className: "info" }, h("div", { className: "name", text: g.name, title: g.name }), h("div", { className: "meta" })));
+    tiles[g.gameId] = t;
+    frag.appendChild(t);
+    paintTile(g);
+  });
+  $("grid").appendChild(frag);
+}
+
+var scope = "all";
+function applyFilter() {
+  var q = $("q").value.trim().toLowerCase(), o = $("origin").value, n = 0;
+  games.forEach(function (g) {
+    var show = (!q || g.name.toLowerCase().indexOf(q) >= 0) && (scope === "all" || g.entry) && (!o || g.origin === o);
+    tiles[g.gameId].hidden = !show;
+    if (show) n++;
+  });
+  $("count").textContent = n + " of " + games.length;
+}
+
+function select(g) {
+  var old = selected;
+  selected = g;
+  if (old) paintTile(old);
+  paintTile(g);
+  renderPanel();
+}
+
+function chip(label, on, fn) { return h("button", { text: label, className: on ? "on" : "", onclick: fn }); }
+
+function edited() { setDirty(); paintTile(selected); applyFilter(); }
+
+function renderPanel() {
+  var g = selected, panel = $("panel");
+  panel.textContent = "";
+  panel.classList.toggle("on", !!g);
+  if (!g) return;
+  var canCurate = !!(g.titleId || g.appId);
+
+  var toggle = h("input", { type: "checkbox", checked: !!g.entry, disabled: !canCurate,
+    onchange: function () {
+      if (this.checked) { g.entry = g.stash || newEntry(g); g.stash = null; entries.push(g.entry); }
+      else { entries.splice(entries.indexOf(g.entry), 1); g.stash = g.entry; g.entry = null; }
+      edited(); renderPanel();
+    } });
+  panel.appendChild(h("div", {}, h("h2", { text: g.name }), h("div", { className: "sub", text: g.origin + (g.titleId ? " · " + g.titleId : "") })));
+  panel.appendChild(h("label", { className: "switch" }, toggle, document.createTextNode("On the curated list")));
+  if (!g.entry) return;
+
+  var e = g.entry, shown = shownId(g);
+  function radio(id, label, sub, p) {
+    var input = h("input", { type: "radio", name: "pick", checked: id === null ? !e.pick || !project(g, e.pick) : shown === id && !!e.pick,
+      onchange: function () { setField(e, "pick", id); edited(); renderPanel(); } });
+    var info = h("div", { className: "n" }, h("b", { text: label, title: label }), h("span", { text: sub }));
+    return h("label", { className: "proj" }, input, info,
+      p ? h("span", { className: "dot " + (p.scan || "pending"), title: "scan: " + (p.scan || "none") }) : null,
+      p && p.scan === "red" ? h("span", { className: "red-note", text: "red scan" }) : null);
+  }
+  var auto = project(g, g.autoProjectId);
+  var picks = h("div", {}, h("div", { className: "label", text: "Recommended project" }),
+    radio(null, "Automatic", auto ? auto.name : "", null));
+  g.projects.forEach(function (p) {
+    picks.appendChild(radio(p.id, p.name, "★ " + p.stars + (p.ai ? " · " + p.ai : ""), p));
+  });
+
+  var box = h("div", { className: "chips" });
+  RATINGS.forEach(function (r) { box.appendChild(chip(r, e.rating === r, function () { setField(e, "rating", r); edited(); renderPanel(); })); });
+  box.appendChild(chip("None", !e.rating, function () { setField(e, "rating", null); edited(); renderPanel(); }));
+  var ratings = h("div", {}, h("div", { className: "label", text: "Rating" }), box);
+
+  var note = h("div", {}, h("div", { className: "label", text: "Note" }),
+    h("textarea", { value: e.note || "", oninput: function () { setField(e, "note", this.value); edited(); } }));
+
+  panel.appendChild(h("div", { className: "fields" }, picks, ratings, note));
+}
+
+function download(text) {
+  var a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: "curated.json" });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+async function save() {
+  var text = serialize(root, entries);
+  if (window.showSaveFilePicker) {
+    try {
+      if (!handle) handle = await showSaveFilePicker({ suggestedName: "curated.json", types: [{ description: "JSON", accept: { "application/json": [".json"] } }] });
+      var w = await handle.createWritable();
+      await w.write(text);
+      await w.close();
+      dirty = false; $("dirty").classList.remove("on");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      handle = null;
+    }
+  }
+  download(text);
+  dirty = false; $("dirty").classList.remove("on");
+}
+
+(function init() {
+  var origins = {};
+  games.forEach(function (g) { origins[g.origin] = 1; });
+  $("origin").appendChild(h("option", { value: "", text: "All origins" }));
+  Object.keys(origins).sort().forEach(function (o) { $("origin").appendChild(h("option", { value: o, text: o })); });
+  buildTiles();
+  applyFilter();
+  if (unmatched.length) {
+    $("unmatched").hidden = false;
+    $("unmatched").textContent = unmatched.length + " unmatched";
+    $("unmatched").title = unmatched.map(function (e) { return e.title || e.app; }).join(", ");
+  }
+  $("q").addEventListener("input", applyFilter);
+  $("origin").addEventListener("change", applyFilter);
+  $("scope").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    scope = b.dataset.v;
+    [].forEach.call($("scope").children, function (x) { x.classList.toggle("on", x === b); });
+    applyFilter();
+  });
+  $("save").addEventListener("click", save);
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "s") { ev.preventDefault(); save(); }
+    if (ev.key === "Escape" && selected && !/^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) { var old = selected; selected = null; paintTile(old); renderPanel(); }
+  });
+  window.addEventListener("beforeunload", function (ev) { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>
