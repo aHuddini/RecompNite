@@ -36,19 +36,19 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="20,16,20,10">
-                <ComboBox DockPanel.Dock="Right" MinWidth="180" Margin="12,0,0,0" VerticalContentAlignment="Center"
-                          ItemsSource="{Binding Platforms}" DisplayMemberPath="Value" SelectedValuePath="Key"
-                          SelectedValue="{Binding Origin}"/>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
-                    <RadioButton Style="{StaticResource Filter}" Content="All" Tag="{x:Static lib:BrowseShow.All}" IsChecked="True"/>
-                    <RadioButton Style="{StaticResource Filter}" Content="Curated" Tag="{x:Static lib:BrowseShow.Curated}"/>
-                    <RadioButton Style="{StaticResource Filter}" Content="In library" Tag="{x:Static lib:BrowseShow.InLibrary}"/>
-                    <RadioButton Style="{StaticResource Filter}" Content="Installed" Tag="{x:Static lib:BrowseShow.Installed}"/>
-                </StackPanel>
+        <DockPanel x:Name="Pane" SizeChanged="Pane_SizeChanged">
+            <!-- the right margin and the filters' line are set in code: clear of the window buttons, wrapped when narrow -->
+            <Grid x:Name="TopBar" DockPanel.Dock="Top" Margin="20,16,20,10" SizeChanged="TopBar_SizeChanged">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="{x:Static ui:BrowseView.SearchMinWidth}"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid>
-                    <!-- up to 360 px wide, narrower when the filters need the room -->
+                    <!-- up to 360 wide, from the left -->
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MaxWidth="360"/>
                     </Grid.ColumnDefinitions>
@@ -57,14 +57,23 @@
                     <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Margin="9,0,0,0" VerticalAlignment="Center"
                                IsHitTestVisible="False" Foreground="{DynamicResource TextBrushDarker}"/>
                 </Grid>
-            </DockPanel>
+                <WrapPanel x:Name="FilterArea" Grid.Column="1" Margin="12,0,0,0">
+                    <RadioButton Style="{StaticResource Filter}" Content="All" Tag="{x:Static lib:BrowseShow.All}" IsChecked="True"/>
+                    <RadioButton Style="{StaticResource Filter}" Content="Curated" Tag="{x:Static lib:BrowseShow.Curated}"/>
+                    <RadioButton Style="{StaticResource Filter}" Content="In library" Tag="{x:Static lib:BrowseShow.InLibrary}"/>
+                    <RadioButton Style="{StaticResource Filter}" Content="Installed" Tag="{x:Static lib:BrowseShow.Installed}"/>
+                    <ComboBox MinWidth="180" Margin="12,0,0,0" VerticalContentAlignment="Center"
+                              ItemsSource="{Binding Platforms}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                              SelectedValue="{Binding Origin}"/>
+                </WrapPanel>
+            </Grid>
 
             <Grid>
-                <ListBox x:Name="Tiles" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0" Padding="12,0,0,12"
+                <ListBox x:Name="Tiles" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
                          VirtualizingPanel.ScrollUnit="Pixel" KeyboardNavigation.DirectionalNavigation="None"
-                         SizeChanged="Tiles_SizeChanged">
+                         ScrollViewer.ScrollChanged="Tiles_ScrollChanged">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <VirtualizingStackPanel/>
@@ -76,7 +85,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <ContentPresenter/>
+                                        <ContentPresenter HorizontalAlignment="Left"/>
                                     </ControlTemplate>
                                 </Setter.Value>
                             </Setter>
@@ -84,43 +93,47 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <ItemsControl ItemsSource="{Binding}" Focusable="False">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid x:Name="Tile" Width="{x:Static ui:BrowseView.TileWidth}" Margin="{x:Static ui:BrowseView.TileMargin}"
-                                              Background="Transparent" Cursor="Hand" ToolTip="{Binding Name}"
-                                              Loaded="Tile_Loaded" Unloaded="Tile_Unloaded" MouseLeftButtonUp="Tile_Click">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
-                                                <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                            </Border>
-                                            <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
-                                                    BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
-                                            <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
-                                                    BorderBrush="{DynamicResource GlyphBrush}"
-                                                    Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
-                                            <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
-                                                       Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
-                                            <!-- one line: a pill that would wrap is left out rather than cut -->
-                                            <ui:PillsControl Grid.Row="2" Pills="{Binding Pills}" Height="22" ClipToBounds="True"/>
-                                        </Grid>
-                                        <DataTemplate.Triggers>
-                                            <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Header}" Tag="{Binding Header}" Style="{StaticResource HiddenText}" Margin="20,18,0,4"
+                                           FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                <ItemsControl ItemsSource="{Binding Items}" Margin="{x:Static ui:BrowseView.RowMargin}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid x:Name="Tile" Width="{x:Static ui:BrowseView.TileWidth}" Margin="{x:Static ui:BrowseView.TileMargin}"
+                                                  Background="Transparent" Cursor="Hand" ToolTip="{Binding Name}"
+                                                  Loaded="Tile_Loaded" Unloaded="Tile_Unloaded" MouseLeftButtonUp="Tile_Click">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
+                                                    <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border>
+                                                <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
+                                                        BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
+                                                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
+                                                        BorderBrush="{DynamicResource GlyphBrush}"
+                                                        Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
+                                                <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
+                                                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                                                <!-- one line: a pill that would wrap is left out rather than cut -->
+                                                <ui:PillsControl Grid.Row="2" Pills="{Binding Pills}" Height="22" ClipToBounds="True"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -143,7 +156,7 @@
                                 </LinearGradientBrush>
                             </Image.OpacityMask>
                         </Image>
-                        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="8,6"
+                        <Button HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,6"
                                 FontFamily="Segoe MDL2 Assets" Content="&#xE711;" Click="Close_Click"/>
                     </Grid>
 

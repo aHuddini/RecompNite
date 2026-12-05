@@ -53,30 +53,61 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Rows_FillAsManyTilesAsTheWidthHolds_LastRowShort()
+        public void PerRow_OnlyWholeTilesThatFit_AtLeastOne()
         {
-            Assert.That(Browse.PerRow(1000, 190), Is.EqualTo(5));
-            Assert.That(Browse.PerRow(100, 190), Is.EqualTo(1));
-
-            var rows = Browse.Rows(Enumerable.Range(0, 7).ToList(), 3);
-
-            Assert.That(rows.Select(r => r.Count), Is.EqualTo(new[] { 3, 3, 1 }));
-            Assert.That(rows[2][0], Is.EqualTo(6));
+            Assert.That(Browse.PerRow(184 * 5, 184), Is.EqualTo(5));
+            Assert.That(Browse.PerRow(184 * 5 - 0.5, 184), Is.EqualTo(4));
+            Assert.That(Browse.PerRow(100, 184), Is.EqualTo(1));
+            // before the first layout the viewport is 0, or NaN in some hosts
+            Assert.That(Browse.PerRow(0, 184), Is.EqualTo(1));
+            Assert.That(Browse.PerRow(double.NaN, 184), Is.EqualTo(1));
         }
 
-        [TestCase(-1, 1, 0, 0, TestName = "Move_NothingCurrent_GoesToTheFirst")]
-        [TestCase(2, 1, 0, 3, TestName = "Move_RightAtARowEnd_WrapsToTheNextRow")]
-        [TestCase(0, -1, 0, 0, TestName = "Move_LeftAtTheFirst_Stays")]
-        [TestCase(1, 0, 1, 4, TestName = "Move_Down_GoesOneRow")]
-        [TestCase(5, 0, 1, 6, TestName = "Move_DownBelowTheShortLastRow_GoesToTheLast")]
-        [TestCase(6, 0, 1, 6, TestName = "Move_DownOnTheLastRow_Stays")]
-        [TestCase(1, 0, -1, 1, TestName = "Move_UpOnTheFirstRow_Stays")]
-        public void Move(int from, int dx, int dy, int expected)
+        [Test]
+        public void Sections_CuratedThenAllGames_HeadersOwnRows_EmptySectionsLeftOut()
         {
-            // 7 tiles, 3 a row
-            Assert.That(Browse.Move(from, dx, dy, 7, 3), Is.EqualTo(expected));
+            var rows = Browse.Sections(new[] { 1, 2, 3 }, new[] { 4, 5 }, 2);
+
+            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, null, "All games", null }));
+            Assert.That(rows.Where(r => r.Header == null).Select(r => r.Items.Count), Is.EqualTo(new[] { 2, 1, 2 }));
+            Assert.That(Browse.Sections(new int[0], new[] { 4 }, 2).Select(r => r.Header), Is.EqualTo(new[] { "All games", null }));
+            Assert.That(Browse.Sections(new int[0], new int[0], 2), Is.Empty);
         }
 
+        // tile rows only, headers left out: a short curated row of 2, then rows of 3, 3 and 1
+        private static readonly int[] Lengths = { 2, 3, 3, 1 };
+
+        [TestCase(-1, -1, 1, 0, 0, 0, TestName = "Move_NothingCurrent_GoesToTheFirst")]
+        [TestCase(0, 1, 1, 0, 1, 0, TestName = "Move_RightAtARowEnd_GoesOnToTheNextRow")]
+        [TestCase(1, 0, -1, 0, 0, 1, TestName = "Move_LeftAtARowStart_GoesToThePreviousRowsLast")]
+        [TestCase(0, 0, -1, 0, 0, 0, TestName = "Move_LeftAtTheFirst_Stays")]
+        [TestCase(1, 2, 0, -1, 0, 1, TestName = "Move_UpIntoAShortRow_LandsOnItsLast")]
+        [TestCase(0, 1, 0, 1, 1, 1, TestName = "Move_DownAcrossASectionHeader_KeepsTheColumn")]
+        [TestCase(2, 2, 0, 1, 3, 0, TestName = "Move_DownIntoTheShortLastRow_LandsOnItsLast")]
+        [TestCase(3, 0, 0, 1, 3, 0, TestName = "Move_DownOnTheLastRow_Stays")]
+        [TestCase(3, 0, 1, 0, 3, 0, TestName = "Move_RightOnTheLastTile_Stays")]
+        public void Move(int row, int column, int dx, int dy, int expectedRow, int expectedColumn)
+        {
+            Assert.That(Browse.Move(Lengths, row, column, dx, dy), Is.EqualTo((expectedRow, expectedColumn)));
+        }
+
+        [Test]
+        public void TopBar_OneLineOnlyWhenTheSearchKeepsItsMinimum()
+        {
+            Assert.That(Browse.TopBarOnOneLine(500, 200, 300), Is.True);
+            Assert.That(Browse.TopBarOnOneLine(499, 200, 300), Is.False);
+        }
+
+        [Test]
+        public void CaptionInset_ClearsWindowButtonsOverTheBar_OnlyWhenTheyOverlapIt()
+        {
+            // bar 16..48 high in a 1000 wide pane; Playnite's buttons 3..35 high from x 850
+            Assert.That(Browse.CaptionInset(1000, 16, 48, 850, 3, 35), Is.EqualTo(150));
+            // the buttons sit above the bar
+            Assert.That(Browse.CaptionInset(1000, 40, 72, 850, 3, 35), Is.EqualTo(0));
+            // the details panel pushed the bar left of them
+            Assert.That(Browse.CaptionInset(600, 16, 48, 850, 3, 35), Is.EqualTo(0));
+        }
         [Test]
         public void Actions_FollowWhereTheGameStands()
         {

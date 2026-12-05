@@ -21,11 +21,11 @@ using RecompNite.UI;
 namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes
-    // sidebar-grid.png and sidebar-details.png. Covers download from the catalog's hosts; offline the tiles stay plain.
+    // sidebar-grid.png, sidebar-details.png and sidebar-narrow.png (1000x800 at 150%) and sidebar-wrap.png (760 wide). Covers download from the catalog's hosts; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out]
     public static class Program
     {
-        private const int Width = 1400, Height = 900;
+        private const int Width = 1400, Height = 900, NarrowWidth = 1000, NarrowHeight = 800;
         private static readonly TimeSpan ImageWait = TimeSpan.FromSeconds(45);
 
         [STAThread]
@@ -70,43 +70,95 @@ namespace RenderBrowse
             // Playnite keeps its theme in the application's resources, where the view's StaticResource styles find it
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             PlayniteLook(app.Resources);
-            var vm = new BrowseViewModel(host);
-            var view = new BrowseView(vm);
-            var window = new Window
-            {
-                Width = Width, Height = Height, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
-                ShowInTaskbar = false, ShowActivated = false, Left = -Width - 200, Top = 0,
-                FontFamily = new FontFamily("Trebuchet MS"), FontSize = 14,
-                Content = view
-            };
-            window.Background = (Brush)app.Resources["WindowBackgourndBrush"];
-            window.Show();
 
+            var (window, vm) = Open(host, Width, Height);
             Pump(() => vm.Rows.Count > 0, TimeSpan.FromSeconds(10));
-            Pump(() => vm.Rows.Take(4).SelectMany(r => r).All(t => t.Cover != null), ImageWait);
-            Save(window, Path.Combine(output, "sidebar-grid.png"));
+            Pump(() => TileRows(vm).Take(4).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
+            Save(window, 1, Path.Combine(output, "sidebar-grid.png"));
+
+            int Shown() => TileRows(vm).Sum(r => r.Items.Count);
+            Console.WriteLine("shown: all " + Shown() + ", per row " + TileRows(vm)[0].Items.Count + ", sections " + string.Join(" + ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header)));
+            vm.Search = "zelda";
+            Console.WriteLine("search zelda: " + Shown());
+            vm.Search = "";
+            vm.Show = BrowseShow.Curated;
+            Console.WriteLine("curated: " + Shown() + ", sections " + string.Join(" + ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header)));
+            vm.Show = BrowseShow.Installed;
+            Console.WriteLine("installed: " + Shown());
+            vm.Show = BrowseShow.All;
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
 
             vm.Move(0, 0);
             vm.OpenCurrent();
             Pump(() => vm.Details?.Hero != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(window, Path.Combine(output, "sidebar-details.png"));
-
-            int Shown() => vm.Rows.Sum(r => r.Count);
-            Console.WriteLine("shown: all " + Shown() + ", per row " + vm.Rows[0].Count);
-            vm.Search = "zelda";
-            Console.WriteLine("search zelda: " + Shown());
-            vm.Search = "";
-            vm.Show = BrowseShow.Installed;
-            Console.WriteLine("installed: " + Shown());
-            vm.Show = BrowseShow.All;
-
-            var missing = vm.Rows.Take(4).SelectMany(r => r).Count(t => t.Cover == null);
+            Save(window, 1, Path.Combine(output, "sidebar-details.png"));
+            var missing = TileRows(vm).Take(4).SelectMany(r => r.Items).Count(t => t.Cover == null);
             Console.WriteLine("covers not loaded in the first rows: " + missing + "; hero " + (vm.Details?.Hero == null ? "not loaded" : "loaded"));
             window.Close();
+
+            // 150%: the same layout in DIPs, drawn at 1.5x
+            var (narrow, narrowVm) = Open(host, NarrowWidth, NarrowHeight);
+            Pump(() => narrowVm.Rows.Count > 0, TimeSpan.FromSeconds(10));
+            Pump(() => TileRows(narrowVm).Take(3).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(narrow, 1.5, Path.Combine(output, "sidebar-narrow.png"));
+            Console.WriteLine("narrow per row " + TileRows(narrowVm)[0].Items.Count);
+            narrow.Close();
+
+            // narrower still: the filters take a second line
+            var (wrap, wrapVm) = Open(host, 760, 600);
+            Pump(() => TileRows(wrapVm).Take(2).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(wrap, 1, Path.Combine(output, "sidebar-wrap.png"));
+            wrap.Close();
             return 0;
         }
 
+        private static List<BrowseRow<BrowseTile>> TileRows(BrowseViewModel vm) => vm.Rows.Where(r => r.Header == null).ToList();
+
+        // off screen, in a window whose template carries stand-ins for Playnite's three window buttons, top right
+        private static (Window, BrowseViewModel) Open(BrowseHost host, int width, int height)
+        {
+            var vm = new BrowseViewModel(host);
+            var window = new Window
+            {
+                Width = width, Height = height, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false, ShowActivated = false, Left = -width - 200, Top = 0,
+                FontFamily = new FontFamily("Trebuchet MS"), FontSize = 14,
+                Background = (Brush)Application.Current.Resources["WindowBackgourndBrush"],
+                Template = CaptionTemplate(),
+                Content = new BrowseView(vm)
+            };
+            window.Show();
+            return (window, vm);
+        }
+
+        private static ControlTemplate CaptionTemplate()
+        {
+            var template = new ControlTemplate(typeof(Window));
+            var root = new FrameworkElementFactory(typeof(Grid));
+            root.SetValue(Panel.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            root.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
+            var strip = new FrameworkElementFactory(typeof(StackPanel));
+            strip.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            strip.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
+            strip.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
+            foreach (var (name, glyph) in new[] { ("PART_ButtonMinimize", "\uE921"), ("PART_ButtonMaximize", "\uE922"), ("PART_ButtonClose", "\uE8BB") })
+            {
+                var button = new FrameworkElementFactory(typeof(Button), name);
+                button.SetValue(FrameworkElement.WidthProperty, 46.0);
+                button.SetValue(FrameworkElement.HeightProperty, 32.0);
+                button.SetValue(Control.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
+                button.SetValue(Control.FontSizeProperty, 10.0);
+                button.SetValue(Control.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0x40, 0x40)));
+                button.SetValue(ContentControl.ContentProperty, glyph);
+                strip.AppendChild(button);
+            }
+            root.AppendChild(strip);
+            template.VisualTree = root;
+            return template;
+        }
         // Playnite's default desktop theme values, for the DynamicResources the view uses
         private static void PlayniteLook(ResourceDictionary r)
         {
@@ -175,20 +227,16 @@ namespace RenderBrowse
             }
         }
 
-        private static void Save(Window window, string path)
+        private static void Save(Window window, double scale, string path)
         {
-            var content = (FrameworkElement)window.Content;
-            var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
-            var background = new DrawingVisual();
-            using (var dc = background.RenderOpen()) dc.DrawRectangle(window.Background, null, new Rect(0, 0, Width, Height));
-            bitmap.Render(background);
-            bitmap.Render(content);
+            var root = (Visual)VisualTreeHelper.GetChild(window, 0);
+            var bitmap = new RenderTargetBitmap((int)(window.ActualWidth * scale), (int)(window.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(root);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(path)) encoder.Save(file);
             Console.WriteLine(path);
         }
-
         private static string FindRepoRoot()
         {
             var dir = AppDomain.CurrentDomain.BaseDirectory;

@@ -54,6 +54,10 @@ namespace RecompNite.Common
         // the Playnite tag that marks a library game the catalog has dropped
         public const string DelistedTag = "RecompNite: " + DelistedLabel;
 
+        // the Recomps view's section headings
+        public const string CuratedSection = "Curated";
+        public const string AllGamesSection = "All games";
+
         public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
 
         #endregion

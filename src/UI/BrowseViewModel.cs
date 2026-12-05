@@ -139,12 +139,13 @@ namespace RecompNite.UI
         public const int HeroWidth = 440;
         public const int HeroHeight = 248;
 
-        private static readonly IReadOnlyList<IReadOnlyList<BrowseTile>> NoRows = new List<IReadOnlyList<BrowseTile>>();
+        private static readonly IReadOnlyList<BrowseRow<BrowseTile>> NoRows = new List<BrowseRow<BrowseTile>>();
         private static readonly KeyValuePair<string, string> AllPlatforms = new KeyValuePair<string, string>("", "All platforms");
 
         private readonly BrowseHost _host;
         private List<BrowseTile> _all = new List<BrowseTile>();
         private List<BrowseTile> _shown = new List<BrowseTile>();
+        private List<BrowseRow<BrowseTile>> _tileRows = new List<BrowseRow<BrowseTile>>();
         private int _perRow = 1;
         private string _search = "";
         private string _origin = "";
@@ -160,7 +161,8 @@ namespace RecompNite.UI
         }
 
         public bool HasGames => _all.Count > 0;
-        public IReadOnlyList<IReadOnlyList<BrowseTile>> Rows { get; private set; } = NoRows;
+        // section headings and rows of tiles
+        public IReadOnlyList<BrowseRow<BrowseTile>> Rows { get; private set; } = NoRows;
         public IReadOnlyList<KeyValuePair<string, string>> Platforms { get; private set; } = new[] { AllPlatforms };
 
         // shown instead of the grid while there is nothing to show
@@ -257,6 +259,7 @@ namespace RecompNite.UI
         private void Filter(bool force = false)
         {
             var origin = _origin.Length == 0 ? null : _origin;
+            // curated first already, so the curated section is the start of the list
             var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin)).ToList();
             if (!force && shown.SequenceEqual(_shown)) return;
             _shown = shown;
@@ -274,25 +277,25 @@ namespace RecompNite.UI
 
         private void BuildRows()
         {
-            Rows = Browse.Rows(_shown, _perRow);
+            Rows = Browse.Sections(_shown.Where(t => t.Entry.IsCurated).ToList(), _shown.Where(t => !t.Entry.IsCurated).ToList(), _perRow);
+            _tileRows = Rows.Where(r => r.Header == null).ToList();
             OnPropertyChanged(nameof(Rows));
         }
 
         // the row holding the current tile, to bring into view; null when there is none
-        public IReadOnlyList<BrowseTile> CurrentRow()
-        {
-            var index = _shown.IndexOf(_current);
-            return index < 0 ? null : Rows[index / _perRow];
-        }
+        public BrowseRow<BrowseTile> CurrentRow() => _current == null ? null : _tileRows.FirstOrDefault(r => r.Items.Contains(_current));
 
-        // an arrow key; the open panel follows the current tile
-        public IReadOnlyList<BrowseTile> Move(int dx, int dy)
+        // an arrow key, over the rows of tiles (headings are never current); the open panel follows the current tile
+        public BrowseRow<BrowseTile> Move(int dx, int dy)
         {
-            var index = Browse.Move(_shown.IndexOf(_current), dx, dy, _shown.Count, _perRow);
-            if (index < 0) return null;
-            if (_details != null) Open(_shown[index]);
-            else SetCurrent(_shown[index]);
-            return CurrentRow();
+            var row = CurrentRow();
+            var at = row == null ? -1 : _tileRows.IndexOf(row);
+            var (r, c) = Browse.Move(_tileRows.Select(x => x.Items.Count).ToList(), at, at < 0 ? -1 : row.Items.TakeWhile(t => t != _current).Count(), dx, dy);
+            if (r < 0) return null;
+            var tile = _tileRows[r].Items[c];
+            if (_details != null) Open(tile);
+            else SetCurrent(tile);
+            return _tileRows[r];
         }
 
         private void SetCurrent(BrowseTile tile)
