@@ -1,0 +1,44 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Library;
+
+namespace RecompNite.UI
+{
+    // every game RecompNite knows, curated and full list, with the catalog's names for its origins
+    public class BrowseCatalog
+    {
+        public IReadOnlyList<LibraryEntry> Entries { get; set; }
+        public IReadOnlyDictionary<string, string> PlatformNames { get; set; }
+    }
+
+    // a RecompNite game in Playnite's library
+    public struct LibraryGame
+    {
+        public Guid Id;
+        public bool Installed;
+    }
+
+    // what the Recomps view needs from the plugin, and nothing more
+    public class BrowseHost
+    {
+        // the catalog, loaded when there is none yet; null when it cannot be read. Called off the UI thread.
+        public Func<CancellationToken, Task<BrowseCatalog>> Load { get; set; }
+        // RecompNite's games in the library now, by catalog game id
+        public Func<IReadOnlyDictionary<string, LibraryGame>> Library { get; set; }
+        // the project the game follows now
+        public Func<LibraryEntry, RlApp> CurrentProject { get; set; }
+        // the install record of a project, by app id; null when not installed
+        public Func<string, InstallRecord> Installed { get; set; }
+        // the newest release announced for a project, by app id; null when none
+        public Func<string, string> UpdateTag { get; set; }
+        // runs an action through Playnite; done when the action has been handed over (an install runs on after it)
+        public Func<BrowseAction, LibraryEntry, Task> Run { get; set; }
+        // like "Choose project…"; false when the player backed out
+        public Func<LibraryEntry, RlApp, bool> ChooseProject { get; set; }
+        public TileImages Images { get; set; }
+    }
+}

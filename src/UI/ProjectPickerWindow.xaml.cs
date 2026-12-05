@@ -51,13 +51,17 @@ namespace RecompNite.UI
             Loaded += (s, e) => Rows.ScrollIntoView(selected);
         }
 
-        // the recommended project first, then by stars; null when the player cancels
+        // the recommended project first, then by stars
+        public static IReadOnlyList<ProjectRow> RowsFor(LibraryEntry entry, Func<string, InstallRecord> installed, bool delisted) =>
+            entry.Projects
+                .OrderByDescending(p => p.Id == entry.DefaultProjectId).ThenByDescending(p => p.Stars)
+                .Select(p => new ProjectRow(entry, p, installed(p.Id), delisted)).ToList();
+
+        // null when the player cancels
         public static RlApp Pick(IDialogsFactory dialogs, string gameName, LibraryEntry entry, RlApp current,
             Func<string, InstallRecord> installed, bool delisted, string actionText)
         {
-            var rows = entry.Projects
-                .OrderByDescending(p => p.Id == entry.DefaultProjectId).ThenByDescending(p => p.Stars)
-                .Select(p => new ProjectRow(entry, p, installed(p.Id), delisted)).ToList();
+            var rows = RowsFor(entry, installed, delisted);
             var view = new ProjectPickerWindow(rows, rows.FirstOrDefault(r => r.App.Id == current?.Id) ?? rows[0], actionText);
 
             var window = dialogs.CreateWindow(new WindowCreationOptions { ShowMinimizeButton = false, ShowMaximizeButton = false });

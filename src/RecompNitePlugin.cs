@@ -55,6 +55,9 @@ namespace RecompNite
         private int _checking;
         // every entry of the last library update, full list included, by game id
         private volatile Dictionary<string, LibraryEntry> _entries;
+        // the same entries in catalog order, for the Recomps view
+        private volatile BrowseCatalog _browseCatalog;
+        private readonly RecompsSidebar _sidebar;
 
         public override Guid Id { get; } = Guid.Parse("6fd4556b-d593-4b98-b932-c8c149fcb888");
 
@@ -112,6 +115,25 @@ namespace RecompNite
             };
             _host.Saves = new SaveActions(_host);
             _updates = new UpdateActions(_host);
+
+            _sidebar = new RecompsSidebar(api, new BrowseHost
+            {
+                Load = async ct => _browseCatalog ?? (await LoadEntriesAsync(ct).ConfigureAwait(false) == null ? null : _browseCatalog),
+                Library = () => PlayniteApi.Database.Games.Where(g => g.PluginId == Id).GroupBy(g => g.GameId)
+                    .ToDictionary(g => g.Key, g => new LibraryGame { Id = g.First().Id, Installed = g.Any(x => x.IsInstalled) }),
+                CurrentProject = e => ProjectFor(e, out _),
+                Installed = _installs.Get,
+                UpdateTag = appId => _announced.TryGetValue(appId, out var tag) ? tag : null,
+                Run = RunBrowseActionAsync,
+                ChooseProject = ChooseProjectFromView,
+                Images = new TileImages(_images)
+            });
+        }
+
+        // the Recomps view; Playnite has no sidebar in fullscreen mode
+        public override IEnumerable<SidebarItem> GetSidebarItems()
+        {
+            if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Desktop) yield return _sidebar.Item();
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
@@ -303,7 +325,7 @@ namespace RecompNite
             var includeFull = _settingsViewModel.Settings.IncludeFullList;
             var entries = LibraryBuilder.Build(catalog, curated, includeFull);
             var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
-            _entries = full.GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
+            SetEntries(full, catalog);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
             foreach (var entry in entries)
@@ -469,19 +491,103 @@ namespace RecompNite
         {
             var current = ProjectFor(entry, out _);
             var app = ProjectPickerWindow.Pick(PlayniteApi.Dialogs, game.Name, entry, current, _installs.Get, HasDelistedTag(game), "Choose");
-            if (app == null || app.Id == current.Id) return;
+            if (app != null && app.Id != current.Id) SwitchProject(game, entry, current, app);
+        }
 
+        // game null: not in the library, so only the choice is kept. False when the player backed out or the install failed.
+        private bool SwitchProject(Game game, LibraryEntry entry, RlApp current, RlApp app)
+        {
             var record = _installs.Get(app.Id);
-            if (game.IsInstalled && record == null)
+            if (game != null && game.IsInstalled && record == null)
             {
                 if (PlayniteApi.Dialogs.ShowMessage("Install " + RecompNiteInstallController.ProjectName(app) + " alongside " + RecompNiteInstallController.ProjectName(current) + "?", game.Name,
-                        MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                        MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
                 record = RecompNiteInstallController.InstallProject(_host, entry, app, game.Name);
-                if (record == null) return;
+                if (record == null) return false;
             }
 
-            _installs.SelectProject(game.GameId, app.Id);
-            SetInstalled(game, record);
+            _installs.SelectProject(entry.GameId, app.Id);
+            if (game != null) SetInstalled(game, record);
+            return true;
+        }
+
+        // the Recomps view's project list: as "Choose project…", for a game in the library or not
+        private bool ChooseProjectFromView(LibraryEntry entry, RlApp app)
+        {
+            try
+            {
+                return SwitchProject(FindGame(entry.GameId), entry, ProjectFor(entry, out _), app);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Choosing project " + app.Id + " for " + entry.GameId + " failed.");
+                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, entry.Name);
+                return false;
+            }
+        }
+
+        private Game FindGame(string gameId) => PlayniteApi.Database.Games.FirstOrDefault(g => g.PluginId == Id && g.GameId == gameId);
+
+        // The Recomps view's buttons, on the UI thread. Install, play and update go through Playnite, so the controllers
+        // and all their checks run exactly as from the library.
+        private async Task RunBrowseActionAsync(BrowseAction action, LibraryEntry entry)
+        {
+            try
+            {
+                var game = FindGame(entry.GameId);
+                switch (action)
+                {
+                    case BrowseAction.AddToLibrary:
+                        await AddFromViewAsync(entry);
+                        break;
+                    case BrowseAction.Install:
+                        PlayniteApi.InstallGame(game?.Id ?? await AddFromViewAsync(entry));
+                        break;
+                    case BrowseAction.Play:
+                        if (game != null) PlayniteApi.StartGame(game.Id);
+                        break;
+                    case BrowseAction.Update:
+                        if (game != null) Guarded(game, (g, e) => _updates.Update(g, e, ProjectFor(e, out _)));
+                        break;
+                    case BrowseAction.ShowInLibrary:
+                        if (game == null) break;
+                        PlayniteApi.MainView.SwitchToLibraryView();
+                        PlayniteApi.MainView.SelectGame(game.Id);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Recomps view action " + action + " for " + entry.GameId + " failed.");
+                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, entry.Name);
+            }
+        }
+
+        // Imports the game as the library sync does and marks it kept, so a sync with the full list off leaves it; then
+        // its icon gets the badge. Waits for a sync under way rather than racing it.
+        private async Task<Guid> AddFromViewAsync(LibraryEntry entry)
+        {
+            var id = await Task.Run(() =>
+            {
+                _libraryGate.Wait(_stopping.Token);
+                try
+                {
+                    _installs.Keep(entry.GameId);
+                    var game = FindGame(entry.GameId);
+                    if (game == null)
+                    {
+                        var project = ProjectFor(entry, out var record);
+                        game = PlayniteApi.Database.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
+                    }
+                    return game.Id;
+                }
+                finally
+                {
+                    _libraryGate.Release();
+                }
+            });
+            _ = Task.Run(RunBadgesAsync);
+            return id;
         }
 
         private void ChangeGameFile(Game game, LibraryEntry entry) =>
@@ -530,8 +636,21 @@ namespace RecompNite
             var (catalog, curated) = await _catalog.LoadAsync(false, ct).ConfigureAwait(false);
             if (catalog == null) return null;
             FollowRenames(catalog);
-            var entries = LibraryBuilder.Build(catalog, curated, true).GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
+            return SetEntries(LibraryBuilder.Build(catalog, curated, true), catalog);
+        }
+
+        // every entry the catalog gives, for the game menu, the controllers and the Recomps view
+        private Dictionary<string, LibraryEntry> SetEntries(IReadOnlyList<LibraryEntry> full, RlCatalog catalog)
+        {
+            // in catalog order: the view shows curated games in the curated list's order
+            var unique = full.GroupBy(e => e.GameId).Select(g => g.First()).ToList();
+            var entries = unique.ToDictionary(e => e.GameId);
             _entries = entries;
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var o in (catalog.Origins ?? new List<RlOrigin>()).Where(o => o?.Id != null)) names[o.Id] = o.Name;
+            var browse = new BrowseCatalog { Entries = unique, PlatformNames = names };
+            _browseCatalog = browse;
+            _sidebar?.CatalogChanged(browse);
             return entries;
         }
 

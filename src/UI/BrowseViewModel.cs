@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using Playnite.SDK;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Library;
+using RecompNite.Net;
+
+namespace RecompNite.UI
+{
+    // one game in the Recomps view
+    public class BrowseTile : ObservableObject
+    {
+        private ImageSource _cover;
+        private bool _isCurrent;
+        // while the tile is on screen; read from the image loader's threads
+        internal volatile bool Realized;
+        internal bool CoverLoading;
+
+        public LibraryEntry Entry { get; private set; }
+        public RlApp Project { get; private set; }
+        public InstallRecord Record { get; private set; }
+        public Guid? LibraryId { get; private set; }
+        public bool InLibrary => LibraryId != null;
+        public bool Installed { get; private set; }
+        // a newer release of the installed project, once RecompNite has announced it; null otherwise
+        public string UpdateTag { get; private set; }
+        public IReadOnlyList<Pill> Pills { get; private set; }
+        public string Name => Entry.Name;
+        public string CoverUrl => GameMetadataMapper.CoverUrl(Entry, Project);
+        public string IconUrl => GameMetadataMapper.IconUrl(Entry, Project);
+
+        public ImageSource Cover
+        {
+            get => _cover;
+            set { _cover = value; OnPropertyChanged(); }
+        }
+
+        public bool IsCurrent
+        {
+            get => _isCurrent;
+            set { _isCurrent = value; OnPropertyChanged(); }
+        }
+
+        // reads where the game stands now; true when its pictures changed with its project
+        internal bool Apply(LibraryEntry entry, BrowseHost host, IReadOnlyDictionary<string, LibraryGame> library)
+        {
+            var first = Entry == null;
+            var oldPictures = first ? null : CoverUrl + " " + IconUrl;
+            Entry = entry;
+            Project = host.CurrentProject(entry);
+            Record = host.Installed(Project.Id);
+            var inLibrary = library.TryGetValue(entry.GameId, out var game);
+            LibraryId = inLibrary ? game.Id : (Guid?)null;
+            Installed = inLibrary && game.Installed;
+            var tag = Installed ? host.UpdateTag(Project.Id) : null;
+            UpdateTag = tag != null && UpdateService.IsUpdate(Record, new GhRelease { TagName = tag }) ? tag : null;
+            Pills = PillBuilder.ForTile(entry, Project, Record, Installed, UpdateTag);
+            OnPropertyChanged(string.Empty);
+            return !first && oldPictures != CoverUrl + " " + IconUrl;
+        }
+    }
+
+    public class BrowseActionItem
+    {
+        public BrowseAction Action { get; set; }
+        public string Text { get; set; }
+        public bool IsMain { get; set; }
+    }
+
+    // the open game's panel
+    public class BrowseDetails : ObservableObject
+    {
+        private readonly BrowseHost _host;
+        private ImageSource _hero;
+        private bool _busy;
+
+        public BrowseTile Tile { get; }
+        public IReadOnlyList<ProjectRow> Projects { get; private set; }
+        public ProjectRow Project { get; private set; }
+        public bool ManyProjects => Projects.Count > 1;
+        public IReadOnlyList<BrowseActionItem> Actions { get; private set; }
+        public string Blurb => string.IsNullOrWhiteSpace(Project.App.Blurb) ? null : Project.App.Blurb.Trim();
+        public string HeroUrl => GameMetadataMapper.HeroUrl(Tile.Entry, Tile.Project);
+
+        public ImageSource Hero
+        {
+            get => _hero;
+            set { _hero = value; OnPropertyChanged(); }
+        }
+
+        public bool Busy
+        {
+            get => _busy;
+            set { _busy = value; OnPropertyChanged(); OnPropertyChanged(nameof(Idle)); }
+        }
+
+        public bool Idle => !_busy;
+
+        public BrowseDetails(BrowseTile tile, BrowseHost host)
+        {
+            Tile = tile;
+            _host = host;
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            Projects = ProjectPickerWindow.RowsFor(Tile.Entry, _host.Installed, false);
+            Project = Projects.FirstOrDefault(r => r.App.Id == Tile.Project.Id) ?? Projects[0];
+            var actions = Browse.Actions(Tile.InLibrary, Tile.Installed, Tile.UpdateTag != null);
+            Actions = actions.Select((a, i) => new BrowseActionItem { Action = a, Text = Label(a), IsMain = i == 0 }).ToList();
+            OnPropertyChanged(string.Empty);
+        }
+
+        private static string Label(BrowseAction action)
+        {
+            switch (action)
+            {
+                case BrowseAction.Install: return "Install";
+                case BrowseAction.AddToLibrary: return "Add to library";
+                case BrowseAction.Play: return "Play";
+                case BrowseAction.Update: return "Update";
+                default: return "Show in library";
+            }
+        }
+    }
+
+    // the Recomps view: every game RecompNite knows, searched and filtered, as rows of tiles
+    public class BrowseViewModel : ObservableObject
+    {
+        // Tuning: what is drawn, in px; covers are 2:3 like Playnite's grid
+        public const int CoverWidth = 168;
+        public const int CoverHeight = 252;
+        public const int HeroWidth = 440;
+        public const int HeroHeight = 248;
+
+        private static readonly IReadOnlyList<IReadOnlyList<BrowseTile>> NoRows = new List<IReadOnlyList<BrowseTile>>();
+        private static readonly KeyValuePair<string, string> AllPlatforms = new KeyValuePair<string, string>("", "All platforms");
+
+        private readonly BrowseHost _host;
+        private List<BrowseTile> _all = new List<BrowseTile>();
+        private List<BrowseTile> _shown = new List<BrowseTile>();
+        private int _perRow = 1;
+        private string _search = "";
+        private string _origin = "";
+        private BrowseShow _show;
+        private BrowseTile _current;
+        private BrowseDetails _details;
+        private string _status;
+        private bool _loading;
+
+        public BrowseViewModel(BrowseHost host)
+        {
+            _host = host;
+        }
+
+        public bool HasGames => _all.Count > 0;
+        public IReadOnlyList<IReadOnlyList<BrowseTile>> Rows { get; private set; } = NoRows;
+        public IReadOnlyList<KeyValuePair<string, string>> Platforms { get; private set; } = new[] { AllPlatforms };
+
+        // shown instead of the grid while there is nothing to show
+        public string Status
+        {
+            get => _status;
+            private set { _status = value; OnPropertyChanged(); }
+        }
+
+        public string Search
+        {
+            get => _search;
+            set { _search = value ?? ""; Filter(); }
+        }
+
+        public string Origin
+        {
+            get => _origin;
+            set { _origin = value ?? ""; Filter(); }
+        }
+
+        public BrowseShow Show
+        {
+            get => _show;
+            set { _show = value; Filter(); }
+        }
+
+        public BrowseDetails Details
+        {
+            get => _details;
+            private set { _details = value; OnPropertyChanged(); }
+        }
+
+        public BrowseTile Current => _current;
+
+        // the catalog the plugin has, or loads it; off the UI thread
+        public async Task LoadAsync()
+        {
+            if (_loading) return;
+            _loading = true;
+            if (!HasGames) Status = "Loading…";
+            BrowseCatalog catalog = null;
+            try { catalog = await Task.Run(() => _host.Load(CancellationToken.None)); }
+            catch (Exception) { }
+            finally { _loading = false; }
+            if (catalog?.Entries == null) Status = HasGames ? null : "The catalog is not available.";
+            else SetCatalog(catalog);
+        }
+
+        // a new list of games; tiles of games still listed keep their pictures
+        public void SetCatalog(BrowseCatalog catalog)
+        {
+            var old = _all.GroupBy(t => t.Entry.GameId).ToDictionary(g => g.Key, g => g.First());
+            var library = _host.Library();
+            _all = Browse.Order(catalog.Entries).Select(e =>
+            {
+                var tile = old.TryGetValue(e.GameId, out var known) ? known : new BrowseTile();
+                Apply(tile, e, library);
+                return tile;
+            }).ToList();
+            Platforms = new[] { AllPlatforms }.Concat(Browse.Platforms(catalog.Entries, catalog.PlatformNames)).ToList();
+            OnPropertyChanged(nameof(Platforms));
+            Status = null;
+            Filter(true);
+            if (_details != null) Open(_all.FirstOrDefault(t => t.Entry.GameId == _details.Tile.Entry.GameId));
+        }
+
+        // the library or an install changed
+        public void RefreshState()
+        {
+            if (!HasGames) return;
+            var library = _host.Library();
+            foreach (var tile in _all) Apply(tile, tile.Entry, library);
+            Filter();
+            var details = _details;
+            if (details == null) return;
+            var hero = details.HeroUrl;
+            details.Refresh();
+            // another project has its own picture
+            if (details.HeroUrl != hero)
+            {
+                details.Hero = null;
+                LoadHero(details);
+            }
+        }
+
+        private void Apply(BrowseTile tile, LibraryEntry entry, IReadOnlyDictionary<string, LibraryGame> library)
+        {
+            if (!tile.Apply(entry, _host, library)) return;
+            tile.Cover = null;
+            if (tile.Realized) LoadCover(tile);
+        }
+
+        private void Filter(bool force = false)
+        {
+            var origin = _origin.Length == 0 ? null : _origin;
+            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin)).ToList();
+            if (!force && shown.SequenceEqual(_shown)) return;
+            _shown = shown;
+            BuildRows();
+        }
+
+        // true when the rows changed
+        public bool SetPerRow(int perRow)
+        {
+            if (perRow == _perRow) return false;
+            _perRow = perRow;
+            BuildRows();
+            return true;
+        }
+
+        private void BuildRows()
+        {
+            Rows = Browse.Rows(_shown, _perRow);
+            OnPropertyChanged(nameof(Rows));
+        }
+
+        // the row holding the current tile, to bring into view; null when there is none
+        public IReadOnlyList<BrowseTile> CurrentRow()
+        {
+            var index = _shown.IndexOf(_current);
+            return index < 0 ? null : Rows[index / _perRow];
+        }
+
+        // an arrow key; the open panel follows the current tile
+        public IReadOnlyList<BrowseTile> Move(int dx, int dy)
+        {
+            var index = Browse.Move(_shown.IndexOf(_current), dx, dy, _shown.Count, _perRow);
+            if (index < 0) return null;
+            if (_details != null) Open(_shown[index]);
+            else SetCurrent(_shown[index]);
+            return CurrentRow();
+        }
+
+        private void SetCurrent(BrowseTile tile)
+        {
+            if (_current != null) _current.IsCurrent = false;
+            _current = tile;
+            if (tile != null) tile.IsCurrent = true;
+        }
+
+        public void Open(BrowseTile tile)
+        {
+            SetCurrent(tile);
+            if (tile == null)
+            {
+                Details = null;
+                return;
+            }
+            if (_details?.Tile == tile)
+            {
+                _details.Refresh();
+                return;
+            }
+            var details = new BrowseDetails(tile, _host);
+            Details = details;
+            LoadHero(details);
+        }
+
+        public void OpenCurrent()
+        {
+            if (_current != null) Open(_current);
+        }
+
+        public void Close() => Details = null;
+
+        public void Realize(BrowseTile tile)
+        {
+            tile.Realized = true;
+            if (tile.Cover == null && !tile.CoverLoading) LoadCover(tile);
+        }
+
+        public void Unrealize(BrowseTile tile) => tile.Realized = false;
+
+        private async void LoadCover(BrowseTile tile)
+        {
+            tile.CoverLoading = true;
+            var url = tile.CoverUrl;
+            ImageSource image;
+            try { image = await _host.Images.GetAsync(new[] { url, tile.IconUrl }, CoverWidth, CoverHeight, () => tile.Realized); }
+            finally { tile.CoverLoading = false; }
+            // a project chosen meanwhile has its own cover
+            if (image != null && url == tile.CoverUrl) tile.Cover = image;
+        }
+
+        private async void LoadHero(BrowseDetails details)
+        {
+            var image = await _host.Images.GetAsync(new[] { details.HeroUrl }, HeroWidth, HeroHeight, () => Details == details);
+            if (Details == details) details.Hero = image;
+        }
+
+        // the view was closed: pictures go, and come back from the disk cache when it opens again
+        public void ReleaseImages()
+        {
+            Details = null;
+            _host.Images.Clear();
+            foreach (var tile in _all) tile.Cover = null;
+        }
+
+        public async Task RunAsync(BrowseAction action)
+        {
+            var details = _details;
+            if (details == null || details.Busy) return;
+            details.Busy = true;
+            try { await _host.Run(action, details.Tile.Entry); }
+            finally { details.Busy = false; }
+            RefreshState();
+        }
+
+        // when the player backs out, the panel shows the project it had
+        public void ChooseProject(ProjectRow row)
+        {
+            var details = _details;
+            // a row picked just before another game opened is not this game's
+            if (details == null || row == null || row.App.Id == details.Tile.Project.Id || !details.Projects.Contains(row)) return;
+            if (_host.ChooseProject(details.Tile.Entry, row.App)) RefreshState();
+            else details.Refresh();
+        }
+    }
+}

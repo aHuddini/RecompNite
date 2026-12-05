@@ -1,0 +1,110 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Playnite.SDK;
+using Playnite.SDK.Plugins;
+using RecompNite.UI;
+
+namespace RecompNite.Playnite
+{
+    // The "Recomps" item in the desktop sidebar: makes the view once, keeps it in step with Playnite's library, and lets
+    // its pictures go while it is closed. Everything the view does goes through the BrowseHost.
+    public class RecompsSidebar
+    {
+        // Tuning
+        // a library update changes many games at once; the view refreshes once after they settle
+        private static readonly TimeSpan RefreshDelay = TimeSpan.FromMilliseconds(400);
+        private static readonly Color BadgeBlue = Color.FromRgb(0x1E, 0x3A, 0x8A);
+
+        private readonly IPlayniteAPI _api;
+        private readonly BrowseHost _host;
+        private BrowseViewModel _vm;
+        private BrowseView _view;
+        private DispatcherTimer _refresh;
+        private bool _open;
+
+        public RecompsSidebar(IPlayniteAPI api, BrowseHost host)
+        {
+            _api = api;
+            _host = host;
+        }
+
+        public SidebarItem Item() => new SidebarItem
+        {
+            Title = "Recomps",
+            Type = SiderbarItemType.View,
+            Icon = Icon(),
+            Opened = Open,
+            Closed = Close
+        };
+
+        // the badge's dark blue block with its white R
+        private static FrameworkElement Icon()
+        {
+            var fill = new SolidColorBrush(BadgeBlue);
+            fill.Freeze();
+            return new Border
+            {
+                Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Background = fill,
+                Child = new TextBlock
+                {
+                    Text = "R", Foreground = Brushes.White, FontWeight = FontWeights.Black, FontSize = 14, FontFamily = new FontFamily("Segoe UI"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+        }
+
+        private Control Open()
+        {
+            if (_view == null)
+            {
+                _vm = new BrowseViewModel(_host);
+                _view = new BrowseView(_vm);
+                _refresh = new DispatcherTimer(DispatcherPriority.Background, _view.Dispatcher) { Interval = RefreshDelay };
+                _refresh.Tick += (s, e) =>
+                {
+                    _refresh.Stop();
+                    if (_open) _vm.RefreshState();
+                };
+                _api.Database.Games.ItemUpdated += (s, e) => LibraryChanged();
+                _api.Database.Games.ItemCollectionChanged += (s, e) => LibraryChanged();
+            }
+            else
+            {
+                // what changed while it was closed
+                _vm.RefreshState();
+            }
+            _open = true;
+            Task.Run(() => _host.Images.TrimDisk());
+            return _view;
+        }
+
+        private void Close()
+        {
+            _open = false;
+            _vm?.ReleaseImages();
+        }
+
+        // Playnite raises these from any thread
+        private void LibraryChanged()
+        {
+            if (!_open) return;
+            _view.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _refresh.Stop();
+                _refresh.Start();
+            }));
+        }
+
+        // the plugin has a new catalog; the view follows when it is open, or when it opens next
+        public void CatalogChanged(BrowseCatalog catalog)
+        {
+            var view = _view;
+            if (view == null) return;
+            view.Dispatcher.BeginInvoke(new Action(() => _vm.SetCatalog(catalog)));
+        }
+    }
+}

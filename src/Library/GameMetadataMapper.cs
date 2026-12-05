@@ -33,7 +33,7 @@ namespace RecompNite.Library
                 InstallDirectory = isInstalled ? installed.Folder : null,
                 Icon = File(IconUrl(e, project)),
                 CoverImage = File(CoverUrl(e, project)),
-                BackgroundImage = File(e.SubGame?.Hero ?? project.Hero),
+                BackgroundImage = File(HeroUrl(e, project)),
                 CommunityScore = PlayerScore.Parse(e.Title?.Why),
                 Links = Links(project, about),
                 Features = new HashSet<MetadataProperty>(),
@@ -60,6 +60,8 @@ namespace RecompNite.Library
         public static string IconUrl(LibraryEntry e, RlApp project) => e.SubGame?.Icon ?? project.Icon;
 
         public static string CoverUrl(LibraryEntry e, RlApp project) => e.SubGame?.Cover ?? project.Cover;
+
+        public static string HeroUrl(LibraryEntry e, RlApp project) => e.SubGame?.Hero ?? project.Hero;
 
         private static MetadataFile File(string url)
         {
