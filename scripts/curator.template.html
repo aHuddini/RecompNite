@@ -27,7 +27,7 @@ button.primary { background:var(--accent); color:#0b0d12; border-color:var(--acc
 #unmatched { color:var(--red); cursor:help; }
 main { flex:1; display:flex; min-height:0; }
 #grid { flex:1; overflow:auto; padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; align-content:start; grid-auto-rows:max-content; }
-.tile { background:var(--panel); border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; position:relative; }
+.tile { background:var(--panel); border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; position:relative; content-visibility:auto; contain-intrinsic-size:auto 300px; }
 .tile:hover { border-color:var(--line); }
 .tile.cur { border-color:var(--accent); }
 .tile.sel { box-shadow:0 0 0 2px #fff; }
@@ -40,6 +40,11 @@ main { flex:1; display:flex; min-height:0; }
 .chip { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; background:var(--accent); color:#0b0d12; }
 .chip[hidden] { display:none; }
 .tile .chip { position:absolute; top:8px; left:8px; }
+.add { position:absolute; top:6px; right:6px; width:30px; height:30px; padding:0; border-radius:50%; font-size:18px; line-height:1; background:rgba(15,17,21,.8); border:1px solid var(--dim); }
+.add:hover { border-color:var(--accent); color:var(--accent); }
+.add.on { background:var(--accent); border-color:var(--accent); color:#0b0d12; font-weight:700; }
+.add:disabled { opacity:.3; cursor:default; }
+.tile:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 #panel { width:380px; border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:16px; display:none; flex-direction:column; gap:16px; }
 #panel.on { display:flex; }
 #panel h2 { margin:0; font-size:18px; }
@@ -137,15 +142,27 @@ function paintTile(g) {
   t.className = "tile" + (g.entry ? " cur" : "") + (g === selected ? " sel" : "");
   t.querySelector(".chip").textContent = g.entry ? (g.entry.rating || "Curated") : "";
   t.querySelector(".chip").hidden = !g.entry;
+  var b = t.querySelector(".add");
+  b.className = "add" + (g.entry ? " on" : "");
+  b.textContent = g.entry ? "✓" : "+";
+  b.setAttribute("aria-label", (g.entry ? "Remove " : "Add ") + g.name + (g.entry ? " from" : " to") + " the curated list");
   t.querySelector(".meta").textContent = g.origin + (p ? " · ★ " + p.stars : "");
 }
 
 function buildTiles() {
   var frag = document.createDocumentFragment();
   games.forEach(function (g) {
-    var cover = h("div", { className: "cover" }, g.cover ? h("img", { src: g.cover, loading: "lazy", alt: "", referrerPolicy: "no-referrer" }) : null);
-    var t = h("div", { onclick: function () { select(g); } }, cover,
-      h("span", { className: "chip" }),
+    var cover = h("div", { className: "cover" }, g.cover ? h("img", { src: g.cover, loading: "lazy", decoding: "async", alt: "", referrerPolicy: "no-referrer" }) : null);
+    var add = h("button", { className: "add", tabIndex: -1, disabled: !(g.titleId || g.appId),
+      onclick: function (ev) { ev.stopPropagation(); toggleCurated(g); } });
+    var t = h("div", { tabIndex: 0, role: "button",
+      onclick: function () { select(g); },
+      onkeydown: function (ev) {
+        if (ev.target !== this) return;
+        if (ev.key === " ") { ev.preventDefault(); toggleCurated(g); }
+        else if (ev.key === "Enter") { ev.preventDefault(); select(g); }
+      } }, cover,
+      h("span", { className: "chip" }), add,
       h("div", { className: "info" }, h("div", { className: "name", text: g.name, title: g.name }), h("div", { className: "meta" })));
     tiles[g.gameId] = t;
     frag.appendChild(t);
@@ -173,6 +190,16 @@ function select(g) {
   renderPanel();
 }
 
+// a new entry names only the game; Automatic project, no rating. Switching off keeps the entry so switching on restores it in place
+function toggleCurated(g) {
+  if (!(g.titleId || g.appId)) return;
+  if (g.entry) { g.stashAt = entries.indexOf(g.entry); entries.splice(g.stashAt, 1); g.stash = g.entry; g.entry = null; }
+  else if (g.stash) { entries.splice(Math.min(g.stashAt, entries.length), 0, g.stash); g.entry = g.stash; g.stash = null; }
+  else { g.entry = newEntry(g); entries.push(g.entry); }
+  setDirty(); paintTile(g); applyFilter();
+  if (selected === g) renderPanel();
+}
+
 function chip(label, on, fn) { return h("button", { text: label, className: on ? "on" : "", onclick: fn }); }
 
 function edited() { setDirty(); paintTile(selected); applyFilter(); }
@@ -185,11 +212,7 @@ function renderPanel() {
   var canCurate = !!(g.titleId || g.appId);
 
   var toggle = h("input", { type: "checkbox", checked: !!g.entry, disabled: !canCurate,
-    onchange: function () {
-      if (this.checked) { g.entry = g.stash || newEntry(g); g.stash = null; entries.push(g.entry); }
-      else { entries.splice(entries.indexOf(g.entry), 1); g.stash = g.entry; g.entry = null; }
-      edited(); renderPanel();
-    } });
+    onchange: function () { toggleCurated(g); } });
   panel.appendChild(h("div", {}, h("h2", { text: g.name }), h("div", { className: "sub", text: g.origin + (g.titleId ? " · " + g.titleId : "") })));
   panel.appendChild(h("label", { className: "switch" }, toggle, document.createTextNode("On the curated list")));
   if (!g.entry) return;
