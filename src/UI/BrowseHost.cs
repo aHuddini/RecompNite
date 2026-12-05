@@ -41,6 +41,9 @@ namespace RecompNite.UI
         public Func<LibraryEntry, RlApp, bool> ChooseProject { get; set; }
         // the full path of the cover Playnite keeps for a library game; null when it has none on disk
         public Func<Guid, string> LibraryCover { get; set; }
+        // which grid sections the player opened or closed (section key to closed), kept between sessions
+        public Func<IDictionary<string, bool>> LoadCollapsed { get; set; }
+        public Action<IReadOnlyDictionary<string, bool>> SaveCollapsed { get; set; }
         public TileImages Images { get; set; }
     }
 }

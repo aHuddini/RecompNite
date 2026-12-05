@@ -155,8 +155,45 @@ namespace RecompNite.UI
         private void Tile_Click(object sender, MouseButtonEventArgs e)
         {
             if (!((sender as FrameworkElement)?.DataContext is BrowseTile tile)) return;
-            _vm.Open(tile);
+            _vm.Open(tile, SectionOf(sender as DependencyObject));
             Tiles.Focus();
+        }
+
+        // the section of the row an element sits in; a game shows in more than one
+        private static string SectionOf(DependencyObject element)
+        {
+            for (var node = element; node != null; node = VisualTreeHelper.GetParent(node))
+                if (node is FrameworkElement fe && fe.DataContext is BrowseRow<BrowseTile> row) return row.Key;
+            return null;
+        }
+
+        private void Header_Click(object sender, RoutedEventArgs e)
+        {
+            if (!((sender as FrameworkElement)?.DataContext is BrowseRow<BrowseTile> row)) return;
+            var key = row.Key;
+            _vm.Toggle(key);
+            // the rows were rebuilt: focus the same heading again, once it has a container
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var index = _vm.Rows.ToList().FindIndex(r => r.Key == key && r.Header != null);
+                if (index < 0) return;
+                Tiles.ScrollIntoView(_vm.Rows[index]);
+                Tiles.UpdateLayout();
+                var container = Tiles.ItemContainerGenerator.ContainerFromIndex(index) as DependencyObject;
+                FindButton(container)?.Focus();
+            }), DispatcherPriority.Loaded);
+        }
+
+        private static Button FindButton(DependencyObject node)
+        {
+            if (node == null) return null;
+            if (node is Button b) return b;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var found = FindButton(VisualTreeHelper.GetChild(node, i));
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private void Show_Checked(object sender, RoutedEventArgs e)
@@ -208,6 +245,8 @@ namespace RecompNite.UI
                 return;
             }
             if (!Tiles.IsKeyboardFocusWithin) return;
+            // a section heading opens and closes itself
+            if (e.OriginalSource is Button && (e.Key == Key.Enter || e.Key == Key.Space)) return;
 
             switch (e.Key)
             {
@@ -225,6 +264,8 @@ namespace RecompNite.UI
         {
             var row = _vm.Move(dx, dy);
             if (row != null) Tiles.ScrollIntoView(row);
+            // from a heading back to the tiles: Enter opens the current game again
+            if (!Tiles.IsKeyboardFocused) Tiles.Focus();
         }
     }
 }

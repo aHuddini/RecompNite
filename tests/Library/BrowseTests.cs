@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -19,11 +20,19 @@ namespace RecompNite.Tests.Library
             };
 
         [Test]
-        public void Order_CuratedInTheirOrder_ThenTheRestByStars()
+        public void Order_CuratedInTheirOrder_ThenTheRestByName()
         {
-            var built = new[] { Entry("c2", "Curated B", 1, true), Entry("c1", "Curated A", 5, true), Entry("low", "Low", 10), Entry("high", "High", 900) };
+            var built = new[] { Entry("c2", "Curated B", 1, true), Entry("c1", "Curated A", 5, true), Entry("z", "zork", 900), Entry("b", "Banjo", 10) };
 
-            Assert.That(Browse.Order(built).Select(e => e.GameId), Is.EqualTo(new[] { "c2", "c1", "high", "low" }));
+            Assert.That(Browse.Order(built).Select(e => e.GameId), Is.EqualTo(new[] { "c2", "c1", "b", "z" }));
+        }
+
+        [Test]
+        public void ByName_IgnoresCaseAndALeadingThe()
+        {
+            var names = new[] { "zork", "The Legend of Zelda", "Theme Hospital", "banjo", "Mario" };
+
+            Assert.That(Browse.ByName(names, n => n), Is.EqualTo(new[] { "banjo", "The Legend of Zelda", "Mario", "Theme Hospital", "zork" }));
         }
 
         [Test]
@@ -63,15 +72,53 @@ namespace RecompNite.Tests.Library
             Assert.That(Browse.PerRow(double.NaN, 184), Is.EqualTo(1));
         }
 
-        [Test]
-        public void Sections_CuratedThenAllGames_HeadersOwnRows_EmptySectionsLeftOut()
-        {
-            var rows = Browse.Sections(new[] { 1, 2, 3 }, new[] { 4, 5 }, 2);
+        // games as (name, origin); headings by origin
+        private static readonly Func<string, string> Heading = o => o == "n64" ? "Nintendo 64" : o == "x360" ? "Xbox 360" : "Arcade";
 
-            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, null, "All games", null }));
-            Assert.That(rows.Where(r => r.Header == null).Select(r => r.Items.Count), Is.EqualTo(new[] { 2, 1, 2 }));
-            Assert.That(Browse.Sections(new int[0], new[] { 4 }, 2).Select(r => r.Header), Is.EqualTo(new[] { "All games", null }));
-            Assert.That(Browse.Sections(new int[0], new int[0], 2), Is.Empty);
+        [Test]
+        public void Group_CuratedThenEachPlatformByHeadingThenAllGames()
+        {
+            var curated = new[] { ("Mm", "n64") };
+            var byName = new[] { ("Banjo", "n64"), ("Halo", "x360"), ("Mm", "n64"), ("Pong", "arcade") };
+
+            var sections = Browse.Group(curated, byName, g => g.Item2, Heading, false);
+
+            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "Arcade", "Nintendo 64", "Xbox 360", "All games" }));
+            Assert.That(sections[2].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
+            Assert.That(sections[4].Items.Count, Is.EqualTo(4));
+            // the Curated filter: nothing repeats the curated games
+            Assert.That(Browse.Group(curated, curated, g => g.Item2, Heading, true).Select(s => s.Key), Is.EqualTo(new[] { Browse.CuratedKey }));
+        }
+
+        [Test]
+        public void Sections_HeadersOwnRows_ClosedSectionsKeepOnlyTheirHeader_EmptySectionsLeftOut()
+        {
+            var sections = new[]
+            {
+                new BrowseSection<int> { Key = "curated", Header = "Curated", Items = new[] { 1, 2, 3 } },
+                new BrowseSection<int> { Key = "platform:n64", Header = "Nintendo 64", Items = new int[0] },
+                new BrowseSection<int> { Key = "platform:x360", Header = "Xbox 360", Items = new[] { 4 } },
+                new BrowseSection<int> { Key = "all", Header = "All games", Items = new[] { 1, 2, 3, 4 } }
+            };
+
+            var rows = Browse.Sections(sections, 2, key => key == "platform:x360" || key == "all");
+
+            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, null, "Xbox 360", "All games" }));
+            Assert.That(rows.Where(r => r.Header == null).Select(r => r.Items.Count), Is.EqualTo(new[] { 2, 1 }));
+            Assert.That(rows.Where(r => r.Header != null).Select(r => r.Collapsed), Is.EqualTo(new[] { false, true, true }));
+            Assert.That(rows.Select(r => r.Key).Distinct(), Is.EqualTo(new[] { "curated", "platform:x360", "all" }));
+        }
+
+        [Test]
+        public void IsCollapsed_AllGamesStartsClosed_OthersOpen_ThePlayersChoiceWins()
+        {
+            var none = new Dictionary<string, bool>();
+            var chosen = new Dictionary<string, bool> { [Browse.AllGamesKey] = false, [Browse.PlatformKey("N64")] = true };
+
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, chosen), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.True);
         }
 
         // tile rows only, headers left out: a short curated row of 2, then rows of 3, 3 and 1
@@ -111,7 +158,7 @@ namespace RecompNite.Tests.Library
         [Test]
         public void Actions_FollowWhereTheGameStands()
         {
-            Assert.That(Browse.Actions(false, false, false), Is.EqualTo(new[] { BrowseAction.Install, BrowseAction.AddToLibrary }));
+            Assert.That(Browse.Actions(false, false, false), Is.EqualTo(new[] { BrowseAction.AddToLibrary, BrowseAction.Install }));
             Assert.That(Browse.Actions(true, false, false), Is.EqualTo(new[] { BrowseAction.Install, BrowseAction.ShowInLibrary }));
             Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.ShowInLibrary }));
             Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.ShowInLibrary }));
@@ -142,9 +189,10 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void TilePills_PlatformThenOneState_NoRatingsAiOrScan()
+        public void TilePills_PlatformThenFlaggedThenOneState_NoRatingsOrAi()
         {
             var app = new RlApp { Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "red" } } };
+            var clean = new RlApp { Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "clean" } } };
             var entry = new LibraryEntry
             {
                 GameId = "g", Name = "G", Origin = "x360", IsCurated = true,
@@ -154,12 +202,15 @@ namespace RecompNite.Tests.Library
             var record = new InstallRecord { AppId = "p", Tag = "v1" };
             IEnumerable<string> Texts(IEnumerable<Pill> pills) => pills.Select(p => p.Text);
 
-            Assert.That(Texts(PillBuilder.ForTile(entry, "Xbox 360", null, false, false, null)), Is.EqualTo(new[] { "Xbox 360" }));
-            Assert.That(PillBuilder.ForTile(entry, "Xbox 360", null, false, false, null)[0].Tooltip, Is.EqualTo("Xbox 360"));
-            Assert.That(Texts(PillBuilder.ForTile(entry, null, null, true, false, null)), Is.EqualTo(new[] { "Xbox 360", "In library" }));
-            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
-            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Update" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, false, null)), Is.EqualTo(new[] { "Xbox 360" }));
+            Assert.That(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, false, null)[0].Tooltip, Is.EqualTo("Xbox 360"));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, null, true, false, null)), Is.EqualTo(new[] { "Xbox 360", "In library" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Update" }));
+            // a flagged download says so before where the game stands
+            Assert.That(Texts(PillBuilder.ForTile(entry, app, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Flagged", "Installed" }));
+            Assert.That(PillBuilder.ForTile(entry, app, null, null, false, false, null)[1].Kind, Is.EqualTo(PillKind.Bad));
             // the same release is no update
-            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, "v1")), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, "v1")), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
         }    }
 }

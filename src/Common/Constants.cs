@@ -35,6 +35,8 @@ namespace RecompNite.Common
         public const string BundledCuratedFile = "curated.json";
         // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
         public const string ThumbnailFolder = "thumbs";
+        // in the add-on's data folder: which Recomps view sections the player closed or opened
+        public const string SectionsFile = "sections.json";
 
         // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
         public const string SavesFolder = "_saves";

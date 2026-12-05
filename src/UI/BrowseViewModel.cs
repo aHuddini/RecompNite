@@ -17,8 +17,12 @@ namespace RecompNite.UI
     {
         private ImageSource _cover;
         private bool _isCurrent;
-        // while the tile is on screen; read from the image loader's threads
-        internal volatile bool Realized;
+        // how many places show the tile now (a game is in its platform's section and in All games); read from the image
+        // loader's threads
+        private int _shownIn;
+        internal bool Realized => Volatile.Read(ref _shownIn) > 0;
+        internal void Shown() => Interlocked.Increment(ref _shownIn);
+        internal void Hidden() => Interlocked.Decrement(ref _shownIn);
         internal bool CoverLoading;
 
         public LibraryEntry Entry { get; private set; }
@@ -59,7 +63,7 @@ namespace RecompNite.UI
             Installed = inLibrary && game.Installed;
             var tag = Installed ? host.UpdateTag(Project.Id) : null;
             UpdateTag = tag != null && UpdateService.IsUpdate(Record, new GhRelease { TagName = tag }) ? tag : null;
-            Pills = PillBuilder.ForTile(entry, entry.Origin != null && platformNames != null && platformNames.TryGetValue(entry.Origin, out var platform) ? platform : null,
+            Pills = PillBuilder.ForTile(entry, Project, entry.Origin != null && platformNames != null && platformNames.TryGetValue(entry.Origin, out var platform) ? platform : null,
                 Record, inLibrary, Installed, UpdateTag);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
@@ -156,10 +160,13 @@ namespace RecompNite.UI
         private string _status;
         private bool _loading;
         private IReadOnlyDictionary<string, string> _platformNames;
+        private string _currentKey;
+        private readonly Dictionary<string, bool> _collapsed;
 
         public BrowseViewModel(BrowseHost host)
         {
             _host = host;
+            _collapsed = new Dictionary<string, bool>(_host.LoadCollapsed?.Invoke() ?? new Dictionary<string, bool>());
         }
 
         public bool HasGames => _all.Count > 0;
@@ -285,13 +292,34 @@ namespace RecompNite.UI
 
         private void BuildRows()
         {
-            Rows = Browse.Sections(_shown.Where(t => t.Entry.IsCurated).ToList(), _shown.Where(t => !t.Entry.IsCurated).ToList(), _perRow);
+            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown, t => t.Name).ToList(),
+                t => t.Entry.Origin, PlatformHeading, _show == BrowseShow.Curated);
+            Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _collapsed));
             _tileRows = Rows.Where(r => r.Header == null).ToList();
             OnPropertyChanged(nameof(Rows));
         }
 
-        // the row holding the current tile, to bring into view; null when there is none
-        public BrowseRow<BrowseTile> CurrentRow() => _current == null ? null : _tileRows.FirstOrDefault(r => r.Items.Contains(_current));
+        // the platform's name from the catalog, else its short name
+        private string PlatformHeading(string origin) =>
+            origin != null && _platformNames != null && _platformNames.TryGetValue(origin, out var name) && !string.IsNullOrWhiteSpace(name)
+                ? name.Trim() : PlatformMap.ShortName(origin) ?? "Other";
+
+        // a section heading clicked: open or closed, remembered for next time
+        public void Toggle(string key)
+        {
+            _collapsed[key] = !Browse.IsCollapsed(key, _collapsed);
+            _host.SaveCollapsed?.Invoke(_collapsed);
+            BuildRows();
+        }
+
+        // The row holding the current tile, to bring into view; null when there is none. A game shows in more than one
+        // section: the one it was picked in, while that is still on screen.
+        public BrowseRow<BrowseTile> CurrentRow()
+        {
+            if (_current == null) return null;
+            return _tileRows.FirstOrDefault(r => r.Key == _currentKey && r.Items.Contains(_current))
+                ?? _tileRows.FirstOrDefault(r => r.Items.Contains(_current));
+        }
 
         // an arrow key, over the rows of tiles (headings are never current); the open panel follows the current tile
         public BrowseRow<BrowseTile> Move(int dx, int dy)
@@ -301,21 +329,23 @@ namespace RecompNite.UI
             var (r, c) = Browse.Move(_tileRows.Select(x => x.Items.Count).ToList(), at, at < 0 ? -1 : row.Items.TakeWhile(t => t != _current).Count(), dx, dy);
             if (r < 0) return null;
             var tile = _tileRows[r].Items[c];
-            if (_details != null) Open(tile);
-            else SetCurrent(tile);
+            if (_details != null) Open(tile, _tileRows[r].Key);
+            else SetCurrent(tile, _tileRows[r].Key);
             return _tileRows[r];
         }
 
-        private void SetCurrent(BrowseTile tile)
+        private void SetCurrent(BrowseTile tile, string sectionKey)
         {
             if (_current != null) _current.IsCurrent = false;
             _current = tile;
+            _currentKey = sectionKey;
             if (tile != null) tile.IsCurrent = true;
         }
 
-        public void Open(BrowseTile tile)
+        // sectionKey: the section the tile was picked in; null keeps the one it is current in
+        public void Open(BrowseTile tile, string sectionKey = null)
         {
-            SetCurrent(tile);
+            SetCurrent(tile, sectionKey ?? (tile == _current ? _currentKey : null));
             if (tile == null)
             {
                 Details = null;
@@ -340,11 +370,11 @@ namespace RecompNite.UI
 
         public void Realize(BrowseTile tile)
         {
-            tile.Realized = true;
+            tile.Shown();
             if (tile.Cover == null && !tile.CoverLoading) LoadCover(tile);
         }
 
-        public void Unrealize(BrowseTile tile) => tile.Realized = false;
+        public void Unrealize(BrowseTile tile) => tile.Hidden();
 
         private async void LoadCover(BrowseTile tile)
         {

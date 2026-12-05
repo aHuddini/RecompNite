@@ -64,6 +64,8 @@ namespace RenderBrowse
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
                 ChooseProject = (e, a) => true,
+                // as a player might have left them: Wii closed; All games is closed until opened
+                LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("wii")] = true },
                 Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),
                     new Thumbnails(Path.Combine(cache, "thumbs"), Path.Combine(root, "catalog", "thumbs")))
             };
@@ -87,10 +89,26 @@ namespace RenderBrowse
             vm.Show = BrowseShow.Installed;
             Console.WriteLine("installed: " + Shown());
             vm.Show = BrowseShow.All;
+
+            // the sections for one search: platforms open, Wii closed, All games closed
+            var view = (FrameworkElement)window.Content;
+            ((TextBox)view.FindName("SearchBox")).Text = "zelda";
+            Pump(() => vm.Search == "zelda", TimeSpan.FromSeconds(5));
+            // scrolled to the end, where the closed sections are
+            ((ListBox)view.FindName("Tiles")).ScrollIntoView(vm.Rows.Last());
+            Pump(() => false, TimeSpan.FromMilliseconds(500));
+            Pump(() => TileRows(vm).Skip(TileRows(vm).Count - 3).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, "sidebar-sections.png"));
+            Console.WriteLine("zelda sections: " + string.Join(", ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header + (r.Collapsed ? " (closed)" : ""))));
+            ((TextBox)view.FindName("SearchBox")).Text = "";
+            Pump(() => vm.Search == "", TimeSpan.FromSeconds(5));
+            ((ListBox)view.FindName("Tiles")).ScrollIntoView(vm.Rows.First());
             Pump(() => false, TimeSpan.FromMilliseconds(300));
 
-            vm.Move(0, 0);
-            vm.OpenCurrent();
+            // a curated game with a README full of screenshots
+            var shown = TileRows(vm).SelectMany(r => r.Items).ToList();
+            vm.Open(shown.FirstOrDefault(t => t.Project.Repo?.IndexOf("Zelda64Recomp", StringComparison.OrdinalIgnoreCase) >= 0) ?? shown[0]);
             Pump(() => vm.Details?.Hero != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Save(window, 1, Path.Combine(output, "sidebar-details.png"));

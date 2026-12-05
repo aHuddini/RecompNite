@@ -28,6 +28,40 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- a section's heading row: click, Enter or Space opens or closes it; only on heading rows -->
+        <Style x:Key="SectionHeader" TargetType="Button">
+            <Setter Property="Margin" Value="14,14,0,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="Transparent" Padding="6,2" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="12" Width="18"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextBrushDarker}"/>
+                                <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Collapsed}" Value="True">
+                                <Setter TargetName="Chevron" Property="Text" Value="&#xE76C;"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Header}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <!-- the top margin is set in code: below the window's caption row -->
@@ -95,8 +129,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <TextBlock Text="{Binding Header}" Tag="{Binding Header}" Style="{StaticResource HiddenText}" Margin="20,18,0,4"
-                                           FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                <Button Style="{StaticResource SectionHeader}" Click="Header_Click"/>
                                 <ItemsControl ItemsSource="{Binding Items}" Margin="{x:Static ui:BrowseView.RowMargin}" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

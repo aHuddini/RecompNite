@@ -9,32 +9,73 @@ namespace RecompNite.Library
 
     public enum BrowseAction { Install, AddToLibrary, Play, Update, ShowInLibrary }
 
-    // a row of the grid: a section heading (Items empty) or a row of tiles (Header null)
+    // a row of the grid: a section heading (Items empty) or a row of tiles (Header null); Key names the section it is in
     public class BrowseRow<T>
     {
+        public string Key { get; }
         public string Header { get; }
+        public bool Collapsed { get; }
         public IReadOnlyList<T> Items { get; }
 
-        public BrowseRow(string header, IReadOnlyList<T> items)
+        public BrowseRow(string key, string header, bool collapsed, IReadOnlyList<T> items)
         {
+            Key = key;
             Header = header;
+            Collapsed = collapsed;
             Items = items;
         }
+    }
+
+    // one section of the grid before it is cut into rows
+    public class BrowseSection<T>
+    {
+        public string Key { get; set; }
+        public string Header { get; set; }
+        public IReadOnlyList<T> Items { get; set; }
     }
 
     // the Recomps view's decisions: order, search and filters, rows of tiles, arrow-key moves and what a game offers
     public static class Browse
     {
-        // curated games in the curated list's order, then the rest by their recommended project's stars, most first
+        public const string CuratedKey = "curated";
+        public const string AllGamesKey = "all";
+
+        // curated games in the curated list's order, then the rest by name
         public static IReadOnlyList<LibraryEntry> Order(IEnumerable<LibraryEntry> entries)
         {
             var list = entries.ToList();
-            return list.Where(e => e.IsCurated)
-                .Concat(list.Where(e => !e.IsCurated).OrderByDescending(Stars).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
-                .ToList();
+            return list.Where(e => e.IsCurated).Concat(ByName(list.Where(e => !e.IsCurated), e => e.Name)).ToList();
         }
 
-        private static int Stars(LibraryEntry e) => (e.Projects.FirstOrDefault(p => p.Id == e.DefaultProjectId) ?? e.Projects[0]).Stars;
+        // alphabetical as people read it: case and accents as the culture sorts them, a leading "The " left out
+        public static IEnumerable<T> ByName<T>(IEnumerable<T> items, Func<T, string> name) =>
+            items.OrderBy(i => SortKey(name(i)), StringComparer.CurrentCultureIgnoreCase);
+
+        public static string SortKey(string name)
+        {
+            var trimmed = (name ?? "").Trim();
+            return trimmed.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? trimmed.Substring(4).TrimStart() : trimmed;
+        }
+
+        public static string PlatformKey(string origin) => "platform:" + (origin ?? "").Trim().ToLowerInvariant();
+
+        // every section starts open except All games, which repeats the whole list; the player's own choice wins
+        public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
+            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key == AllGamesKey;
+
+        // The grid's sections: Curated in the curated order; then one per platform, by heading; then All games. Every
+        // section but Curated is alphabetical (byName is already). curatedOnly: the Curated filter, nothing else repeats it.
+        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> curated, IReadOnlyList<T> byName, Func<T, string> origin,
+            Func<string, string> heading, bool curatedOnly)
+        {
+            var sections = new List<BrowseSection<T>> { new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated } };
+            if (curatedOnly) return sections;
+            sections.AddRange(byName.GroupBy(i => PlatformKey(origin(i)))
+                .Select(g => new BrowseSection<T> { Key = g.Key, Header = heading(origin(g.First())), Items = g.ToList() })
+                .OrderBy(s => s.Header, StringComparer.CurrentCultureIgnoreCase));
+            sections.Add(new BrowseSection<T> { Key = AllGamesKey, Header = Constants.AllGamesSection, Items = byName });
+            return sections;
+        }
 
         // search matches the game's name or any of its projects', ignoring case, spaces and punctuation; origin null: any
         public static bool Matches(LibraryEntry e, bool inLibrary, bool installed, string search, BrowseShow show, string origin)
@@ -57,18 +98,17 @@ namespace RecompNite.Library
             return rows;
         }
 
-        // the grid's rows: a heading row before each section's rows of tiles; a section with nothing to show is left out
-        public static IReadOnlyList<BrowseRow<T>> Sections<T>(IReadOnlyList<T> curated, IReadOnlyList<T> rest, int perRow)
+        // the grid's rows: a heading row before each section's rows of tiles, which a collapsed section leaves out; a
+        // section with nothing to show is left out whole
+        public static IReadOnlyList<BrowseRow<T>> Sections<T>(IEnumerable<BrowseSection<T>> sections, int perRow, Func<string, bool> collapsed)
         {
             var rows = new List<BrowseRow<T>>();
-            void Add(string header, IReadOnlyList<T> items)
+            foreach (var s in sections.Where(s => s.Items.Count > 0))
             {
-                if (items.Count == 0) return;
-                rows.Add(new BrowseRow<T>(header, new T[0]));
-                rows.AddRange(Rows(items, perRow).Select(r => new BrowseRow<T>(null, r)));
+                var closed = collapsed(s.Key);
+                rows.Add(new BrowseRow<T>(s.Key, s.Header, closed, new T[0]));
+                if (!closed) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T>(s.Key, null, false, r)));
             }
-            Add(Constants.CuratedSection, curated);
-            Add(Constants.AllGamesSection, rest);
             return rows;
         }
 
@@ -113,7 +153,7 @@ namespace RecompNite.Library
                     : new[] { BrowseAction.Play, BrowseAction.ShowInLibrary };
             return inLibrary
                 ? new[] { BrowseAction.Install, BrowseAction.ShowInLibrary }
-                : new[] { BrowseAction.Install, BrowseAction.AddToLibrary };
+                : new[] { BrowseAction.AddToLibrary, BrowseAction.Install };
         }
 
         // the origins the entries come from, as (origin, short name) by name: the same names as the tiles' platform pill

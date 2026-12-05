@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Newtonsoft.Json;
 using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Models;
@@ -127,8 +128,23 @@ namespace RecompNite
                 Run = RunBrowseActionAsync,
                 ChooseProject = ChooseProjectFromView,
                 LibraryCover = LibraryCover,
+                LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
+                SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
                 Images = new TileImages(_images, new Thumbnails(Path.Combine(dataPath, Common.Constants.ThumbnailFolder), Path.Combine(bundled, Common.Constants.ThumbnailFolder)))
             });
+        }
+
+        // the Recomps view's opened and closed sections; unreadable means every section as it starts
+        private static IDictionary<string, bool> LoadSections(string path)
+        {
+            try { return File.Exists(path) ? JsonConvert.DeserializeObject<Dictionary<string, bool>>(File.ReadAllText(path)) : null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException) { return null; }
+        }
+
+        private static void SaveSections(string path, IReadOnlyDictionary<string, bool> sections)
+        {
+            try { Common.AtomicFile.WriteAllText(path, JsonConvert.SerializeObject(sections)); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { _logger.Warn(ex, "Could not save " + path + "."); }
         }
 
         // Playnite's own copy of a library game's cover, when it keeps one on disk
