@@ -162,7 +162,9 @@ The classifier is pure and unit-tested; unknown tags are ignored.
 
 ## Install, detect, launch, uninstall, update
 
-- **Install root:** setting, default `%USERPROFILE%\RecompNite`; each project in `<root>\<appId>`.
+- **Install root:** setting, default `%USERPROFILE%\RecompNite`; each project in `<root>\<appId>`. A project folder that
+  already holds files is installed into only when the player agrees; the files it replaces are copied aside first, and
+  RecompNite never deletes that folder.
 - **Download safety (owner's answer):** `scan: red` → install only after an explicit "Install anyway" confirmation,
   red pill; red projects are never the default pick unless the curated list says so. `yellow` / `pending` / absent →
   amber pill, no block.

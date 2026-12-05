@@ -79,7 +79,12 @@ namespace RecompNite.Playnite
                 return null;
             }
 
-            var created = !Directory.Exists(target);
+            // a folder that already holds files is the player's: installed into only when they agree, and never deleted
+            var place = new InstallTarget(target);
+            if (place.HeldFiles && dialogs.ShowMessage(target + " already holds files. Install " + ProjectName(app) + " into it?\n\n"
+                    + "Files it replaces are copied to a backup folder there first, and RecompNite will never delete this folder.", gameName,
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return null;
+
             var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
             GhRelease release = null;
             InstallResult download = null;
@@ -105,8 +110,7 @@ namespace RecompNite.Playnite
                     // an unpack is not cut off half-way; a cancel during it is honoured below, and undoes it
                     a.IsIndeterminate = true;
                     a.Text = "Unpacking " + ProjectName(app) + "…";
-                    if (kind == DownloadKind.Archive) ArchiveExtractor.ExtractOver(download.FilePath, target, null, ProgramResolver.CatalogTopFolders(app));
-                    else host.Installer.PlaceSingleProgram(download.FilePath, target, Path.GetFileName(download.FilePath));
+                    place.Place(host.Installer, kind, download.FilePath, ProgramResolver.CatalogTopFolders(app), DateTime.Now);
                     folder = target;
                 }, new GlobalProgressOptions("Downloading " + ProjectName(app) + "…", true));
 
@@ -128,7 +132,8 @@ namespace RecompNite.Playnite
                     ?? AskForProgram(dialogs, folder, app, gameName);
                 if (program == null) return kind == DownloadKind.Installer ? null : Undo();
 
-                var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind };
+                var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind,
+                    Located = kind != DownloadKind.Installer && place.HeldFiles };
                 host.Installs.Put(record);
                 host.Notify(gameName + ": installed " + ProjectName(app) + " " + release.TagName + ". "
                     + (download.Checked ? "Checked by RecompLauncher." : "Not checked."));
@@ -140,10 +145,13 @@ namespace RecompNite.Playnite
                 if (download != null) TryDeleteFolder(Path.GetDirectoryName(download.FilePath));
             }
 
-            // only a folder this install created, and only inside the install root
             InstallRecord Undo()
             {
-                if (created && InstallPaths.CanDeleteFolder(root, target)) TryDeleteFolder(target);
+                try { place.Undo(root); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    _logger.Warn(ex, "Could not undo the install into " + target + ".");
+                }
                 return null;
             }
         }
@@ -219,7 +227,7 @@ namespace RecompNite.Playnite
 
         internal static void TryDeleteFolder(string folder)
         {
-            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+            try { FolderRemover.Delete(folder); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 _logger.Warn(ex, "Could not delete " + folder + ".");

@@ -116,16 +116,13 @@ namespace RecompNite.Install
 
         // Puts the downloaded files in the folder, the ones they replace copied to backupDir first. An archive unpacks over
         // the folder (files it does not hold stay, and a top folder keepTopFolders names stays); a single program replaces the old one.
-        public static void ApplyFiles(PortInstaller installer, DownloadKind kind, string downloaded, string folder, string oldProgram, string backupDir,
+        // Returns the relative paths written.
+        public static IReadOnlyList<string> ApplyFiles(PortInstaller installer, DownloadKind kind, string downloaded, string folder, string oldProgram, string backupDir,
             ICollection<string> keepTopFolders = null)
         {
             var refusal = BackupRefusal(folder, backupDir);
             if (refusal != null) throw new InvalidOperationException(refusal);
-            if (kind == DownloadKind.Archive)
-            {
-                ArchiveExtractor.ExtractOver(downloaded, folder, backupDir, keepTopFolders);
-                return;
-            }
+            if (kind == DownloadKind.Archive) return ArchiveExtractor.ExtractOver(downloaded, folder, backupDir, keepTopFolders);
 
             var relative = string.IsNullOrWhiteSpace(oldProgram) ? null
                 : InstallPaths.RelativeInside(folder, Path.Combine(folder, oldProgram));
@@ -140,6 +137,7 @@ namespace RecompNite.Install
                 }
             }
             installer.PlaceSingleProgram(downloaded, folder, Path.GetFileName(downloaded));
+            return new[] { Path.GetFileName(downloaded) };
         }
     }
 }

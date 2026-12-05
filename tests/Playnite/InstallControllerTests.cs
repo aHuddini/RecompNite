@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows;
+using NUnit.Framework;
+using RecompNite.Catalog;
+using RecompNite.Install;
+using RecompNite.Library;
+using RecompNite.Playnite;
+
+namespace RecompNite.Tests.Playnite
+{
+    [TestFixture]
+    public class InstallControllerTests
+    {
+        private string _root;
+        private FakeDialogs _dialogs;
+        private PortHost _host;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _root = Path.Combine(Path.GetTempPath(), "recompnite-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_root);
+            _dialogs = new FakeDialogs();
+            _host = new PortHost
+            {
+                Dialogs = _dialogs,
+                Installs = new InstallStore(Path.Combine(_root, "installs.json")),
+                InstallRoot = () => _root
+            };
+        }
+
+        [TearDown]
+        public void TearDown() => FolderRemover.Delete(_root);
+
+        private static LibraryEntry Entry(RlApp app) => new LibraryEntry { GameId = "g", Name = "Game", Projects = new List<RlApp> { app }, DefaultProjectId = app.Id };
+
+        [Test]
+        public void InstallProject_FolderAlreadyHoldsFiles_PlayerSaysNo_ChangesNothing()
+        {
+            var app = new RlApp { Id = "2ship2harkinian", Name = "2 Ship 2 Harkinian" };
+            var folder = Path.Combine(_root, app.Id);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "mm.o2r"), "mine");
+            _dialogs.Answer = MessageBoxResult.No;
+
+            var record = RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game");
+
+            Assert.That(record, Is.Null);
+            Assert.That(_dialogs.Shown, Has.Count.EqualTo(1));
+            StringAssert.Contains(folder, _dialogs.Shown[0]);
+            Assert.That(Directory.GetFileSystemEntries(folder), Is.EqualTo(new[] { Path.Combine(folder, "mm.o2r") }));
+            Assert.That(_host.Installs.Get(app.Id), Is.Null);
+        }
+    }
+}
