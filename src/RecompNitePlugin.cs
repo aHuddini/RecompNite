@@ -146,6 +146,11 @@ namespace RecompNite
             if (args.Game.PluginId == Id) yield return new RecompNiteInstallController(args.Game, _host, HasDelistedTag(args.Game));
         }
 
+        public override IEnumerable<PlayController> GetPlayActions(GetPlayActionsArgs args)
+        {
+            if (args.Game.PluginId == Id) yield return new RecompNitePlayController(args.Game, _host);
+        }
+
         public override IEnumerable<UninstallController> GetUninstallActions(GetUninstallActionsArgs args)
         {
             if (args.Game.PluginId == Id) yield return new RecompNiteUninstallController(args.Game, _host);
@@ -158,6 +163,10 @@ namespace RecompNite
             yield return new GameMenuItem { MenuSection = Name, Description = "Choose project…", Action = _ => Guarded(game, ChooseProject) };
             if (!game.IsInstalled)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Locate existing install…", Action = _ => Guarded(game, LocateInstall) };
+            // only once there is a game file to change; the first Play asks for it
+            var selected = _installs.SelectedProject(game.GameId);
+            if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
+                yield return new GameMenuItem { MenuSection = Name, Description = "Change game file…", Action = _ => Guarded(game, ChangeGameFile) };
         }
 
         private void Guarded(Game game, Action<Game, LibraryEntry> action)
@@ -194,6 +203,9 @@ namespace RecompNite
             _installs.SelectProject(game.GameId, app.Id);
             SetInstalled(game, record);
         }
+
+        private void ChangeGameFile(Game game, LibraryEntry entry) =>
+            RecompNitePlayController.ChangeGameFile(_host, game.Name, ProjectFor(entry, out _));
 
         // a folder installed before RecompNite; accepted only when the project's program is inside
         private void LocateInstall(Game game, LibraryEntry entry)
