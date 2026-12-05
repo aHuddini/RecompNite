@@ -124,11 +124,12 @@ namespace RecompNite.Tests.Install
             var outside = Path.Combine(_dir, "outside");
             Directory.CreateDirectory(outside);
             File.WriteAllText(Path.Combine(outside, "keep.txt"), "k");
-            // a link's own times cannot be set (that reaches the target), so the real folders are made newer than it
+            // a link's own times cannot be set (that reaches the target), so the real folders are made newer than it: the
+            // link takes the wall clock's time, so they are dated years past both it and the fixed Now
             var link = Path.Combine(Backups, "v1");
             Directory.CreateDirectory(Backups);
             UninstallPlanTests.Junction(link, outside);
-            Backup("v2", -2); Backup("v3", -1);
+            Backup("v2", -3651); Backup("v3", -3650);
 
             UpdateService.PruneBackups(_folder, 2);
 
