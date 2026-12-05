@@ -22,8 +22,11 @@ namespace RecompNite.UI
         // a dark ring so the block stands out on light icons
         private const double OutlineWidth = 2;
         private const double LetterFraction = 0.62;
-        // a hostile or broken image could claim huge dimensions; real icons and covers are far smaller
-        private const int MaxSourcePixels = 8192;
+        // Header limits, checked before any pixel is decoded: a hostile image can declare huge dimensions or thousands of
+        // frames to exhaust memory. Catalog icons are 512 px and covers about 1000 px; 4096 bounds a full decode at 64 MB.
+        private const int MaxSourceSide = 4096;
+        // an icon file holds a handful of sizes
+        private const int MaxFrames = 16;
 
         private static readonly Brush BlockFill = Frozen(Color.FromRgb(0xE5, 0x53, 0x3D));
         private static readonly Brush Outline = Frozen(Color.FromRgb(0x1A, 0x1A, 0x1A));
@@ -38,11 +41,15 @@ namespace RecompNite.UI
             {
                 using (var stream = new MemoryStream(source))
                 {
+                    // DelayCreation with no cache reads only the headers here; pixels are decoded when drawn
+                    var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None);
+                    if (decoder.Frames.Count == 0 || decoder.Frames.Count > MaxFrames) return null;
                     // an icon file can hold several sizes: take the largest
-                    var image = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
-                        .Frames.OrderByDescending(f => f.PixelWidth).First();
-                    if (image.PixelWidth > MaxSourcePixels || image.PixelHeight > MaxSourcePixels) return null;
-                    return Draw(image);
+                    var frame = decoder.Frames.OrderByDescending(f => f.PixelWidth).First();
+                    if (!Acceptable(frame.PixelWidth, frame.PixelHeight)) return null;
+                    // decode straight to about the output size rather than the full image
+                    var scale = (double)Size / Math.Min(frame.PixelWidth, frame.PixelHeight);
+                    return Draw(scale < 1 ? new TransformedBitmap(frame, new ScaleTransform(scale, scale)) : (BitmapSource)frame);
                 }
             }
             catch (Exception)
@@ -51,6 +58,9 @@ namespace RecompNite.UI
                 return null;
             }
         }
+
+        private static bool Acceptable(int width, int height) =>
+            width > 0 && height > 0 && width <= MaxSourceSide && height <= MaxSourceSide;
 
         private static byte[] Draw(BitmapSource image)
         {

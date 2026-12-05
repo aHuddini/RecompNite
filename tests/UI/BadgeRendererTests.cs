@@ -54,6 +54,41 @@ namespace RecompNite.Tests.UI
             Assert.That(BadgeRenderer.Render(new byte[] { 1, 2, 3, 4 }), Is.Null);
         }
 
+        [Test]
+        public void Render_HeaderDeclaringHugeDimensions_IsRejectedBeforeDecoding()
+        {
+            // a real 1x1 PNG whose header is rewritten to claim 60000x60000 (14 GB once decoded)
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4)));
+            byte[] png;
+            using (var ms = new MemoryStream()) { encoder.Save(ms); png = ms.ToArray(); }
+            WriteBigEndian(png, 16, 60000);
+            WriteBigEndian(png, 20, 60000);
+            WriteBigEndian(png, 29, Crc32(png, 12, 17));
+
+            Assert.That(BadgeRenderer.Render(png), Is.Null);
+        }
+
+        private static void WriteBigEndian(byte[] b, int at, uint value)
+        {
+            b[at] = (byte)(value >> 24);
+            b[at + 1] = (byte)(value >> 16);
+            b[at + 2] = (byte)(value >> 8);
+            b[at + 3] = (byte)value;
+        }
+
+        // the PNG chunk checksum, so the decoder reads the forged header instead of rejecting it as corrupt
+        private static uint Crc32(byte[] b, int start, int length)
+        {
+            var crc = 0xFFFFFFFFu;
+            for (var i = start; i < start + length; i++)
+            {
+                crc ^= b[i];
+                for (var k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+            return ~crc;
+        }
+
         private static BitmapSource Decode(byte[] png)
         {
             using (var ms = new MemoryStream(png))

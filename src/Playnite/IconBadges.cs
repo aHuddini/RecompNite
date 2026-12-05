@@ -25,8 +25,9 @@ namespace RecompNite.Playnite
         // Tuning
         // polite to the image host, and enough to badge a first full list in a minute or two
         private const int MaxDownloads = 4;
-        // icons and covers are well under this; a larger reply is not an image worth drawing
-        private const int MaxImageBytes = 8 * 1024 * 1024;
+        // catalog icons and covers are 80-250 KB; a larger reply is not an image worth drawing, and the cap bounds what a
+        // hostile host can make RecompNite hold in memory
+        private const int MaxImageBytes = 4 * 1024 * 1024;
         private static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(30);
 
         private static readonly ILogger _logger = LogManager.GetLogger();
