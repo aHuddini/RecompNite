@@ -62,7 +62,7 @@ namespace RecompNite.Playnite
                 a.IsIndeterminate = true;
                 latest = GitHubReleasesClient.Latest(await _host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false));
             }, new GlobalProgressOptions("Checking " + name + " for updates…", true));
-            if (checkResult.Canceled || checkResult.Error is OperationCanceledException) return false;
+            if (checkResult.Canceled) return false;
             if (checkResult.Error != null) return Failed(game, checkResult.Error);
             if (!UpdateService.IsUpdate(record, latest))
             {
@@ -126,7 +126,8 @@ namespace RecompNite.Playnite
                         throw new InvalidOperationException("The folder " + record.Folder + " is gone. Install " + game.Name + " again.");
                 }, new GlobalProgressOptions("Updating " + name + "…", true));
 
-                if (result.Canceled || result.Error is OperationCanceledException) return false;
+                // only the player's Cancel is silent; a timeout also surfaces as a cancellation
+                if (result.Canceled) return false;
                 if (result.Error != null) return Failed(game, result.Error);
 
                 var folder = record.Folder;
@@ -186,7 +187,7 @@ namespace RecompNite.Playnite
         private bool Failed(Game game, Exception error)
         {
             _logger.Error(error, "Update of " + game.GameId + " failed.");
-            _host.Dialogs.ShowErrorMessage("Could not update " + game.Name + ". " + RecompNiteInstallController.FailureReason(error), game.Name);
+            _host.Dialogs.ShowErrorMessage("Could not update " + game.Name + ". " + PortInstaller.FailureReason(error), game.Name);
             return false;
         }
 
@@ -200,11 +201,11 @@ namespace RecompNite.Playnite
                 a.IsIndeterminate = true;
                 releases = await _host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false);
             }, new GlobalProgressOptions("Loading the releases…", true));
-            if (result.Canceled || result.Error is OperationCanceledException) return;
+            if (result.Canceled) return;
             if (result.Error != null)
             {
                 _logger.Error(result.Error, "Release history of " + game.GameId + " failed.");
-                dialogs.ShowErrorMessage("Could not load the release history of " + game.Name + ". " + RecompNiteInstallController.FailureReason(result.Error), game.Name);
+                dialogs.ShowErrorMessage("Could not load the release history of " + game.Name + ". " + PortInstaller.FailureReason(result.Error), game.Name);
                 return;
             }
 

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows;
 using Playnite.SDK;
@@ -114,7 +113,8 @@ namespace RecompNite.Playnite
                     folder = target;
                 }, new GlobalProgressOptions("Downloading " + ProjectName(app) + "…", true));
 
-                if (result.Canceled || result.Error is OperationCanceledException) return Undo();
+                // only the player's Cancel is silent; a timeout also surfaces as a cancellation
+                if (result.Canceled) return Undo();
                 if (result.Error != null)
                 {
                     ShowFailure(dialogs, gameName, result.Error);
@@ -217,13 +217,8 @@ namespace RecompNite.Playnite
         private static void ShowFailure(IDialogsFactory dialogs, string gameName, Exception error)
         {
             _logger.Error(error, "Install of " + gameName + " failed.");
-            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + FailureReason(error), gameName);
+            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + PortInstaller.FailureReason(error), gameName);
         }
-
-        internal static string FailureReason(Exception error) =>
-            error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
-            : error is HttpRequestException ? "The download failed. Check the connection and try again."
-            : error.Message;
 
         internal static void TryDeleteFolder(string folder)
         {

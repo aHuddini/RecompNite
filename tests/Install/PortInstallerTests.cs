@@ -252,6 +252,17 @@ namespace RecompNite.Tests.Install
             Assert.That(Directory.GetDirectories(_temp), Is.Empty);
         }
 
+        // HttpClient reports its own timeout as a cancellation the player never asked for
+        [Test]
+        public void Download_TimedOut_IsReportedAsATimeout()
+        {
+            var installer = Installer(new FakeHandler().Throw(new TaskCanceledException()));
+
+            var error = Assert.CatchAsync<OperationCanceledException>(() => installer.DownloadAsync(App(), Release(), null, CancellationToken.None));
+
+            StringAssert.Contains("did not answer in time", PortInstaller.FailureReason(error));
+        }
+
         [Test]
         public void PlaceSingleProgram_CopiesFile_AndOverwrites()
         {

@@ -83,6 +83,13 @@ namespace RecompNite.Install
             }
         }
 
+        // what the player is told when a download did not finish; a cancellation they did not ask for is a timeout
+        public static string FailureReason(Exception error) =>
+            error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
+            : error is HttpRequestException ? "The download failed. Check the connection and try again."
+            : error is OperationCanceledException ? "GitHub did not answer in time. Check the connection and try again."
+            : error.Message;
+
         // programName comes from the catalog, so only a plain file name is accepted
         public void PlaceSingleProgram(string file, string folder, string programName)
         {
