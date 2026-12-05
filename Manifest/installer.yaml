@@ -9,6 +9,6 @@ Packages:
       - '[New] RecompNite''s curated picks first, the full RecompLauncher list on request.'
       - '[New] AI usage, malware scan, multiplayer and rating labels.'
       - '[New] Install, play, update and uninstall ports from Playnite.'
-      - '[New] Save backups after every session, with restore.'
+      - '[New] Save backups when RecompNite knows where the saves are, with restore.'
       - '[Known Issue] 7z downloads are untested on real files.'
       - '[Known Issue] Extra discs and keys some ports ask for are not supported yet.'
