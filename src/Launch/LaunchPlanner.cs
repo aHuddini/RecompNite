@@ -20,7 +20,7 @@ namespace RecompNite.Launch
         // a plain sentence when the launch must not go ahead
         public string Refusal { get; set; }
 
-        public ProcessStartInfo ToStartInfo() => LaunchPlanner.StartInfo(Program, Arguments, Env, WorkingDir);
+        public ProcessStartInfo ToStartInfo() => LaunchPlanner.StartInfo(Program, Arguments, Env, WorkingDir, false);
     }
 
     public class PreparePlan
@@ -32,7 +32,7 @@ namespace RecompNite.Launch
         public string Label { get; set; }
         public TimeSpan? Timeout { get; set; }
 
-        public ProcessStartInfo ToStartInfo() => LaunchPlanner.StartInfo(Program, Arguments, Env, WorkingDir);
+        public ProcessStartInfo ToStartInfo() => LaunchPlanner.StartInfo(Program, Arguments, Env, WorkingDir, true);
     }
 
     // decides what to run for a port from its embedded manifest; touches the disk only to check that programs exist
@@ -56,10 +56,12 @@ namespace RecompNite.Launch
             if (manifest == null) return plan;
 
             var ctx = PlaceholderContext.For(folder, rec.GameFilePath ?? "");
-            var prepareDue = manifest.Prepare != null && rec.PrepareDoneForTag != PrepareDoneMark(rec);
+            var prepareDue = manifest.Prepare != null && rec.PrepareDoneForTag != PrepareDoneMark(app, rec);
             var start = manifest.Start;
 
-            plan.Arguments = CommandLine.Join((start?.Args ?? new List<string>()).Select(a => Placeholders.Resolve(a, ctx)));
+            var startArgs = (start?.Args ?? new List<string>()).Select(a => (Template: a, Value: Placeholders.Resolve(a, ctx))).ToList();
+            plan.Arguments = CommandLine.Join(startArgs.Select(a => a.Value));
+            plan.Refusal = BatchRefusal(plan.Program, startArgs, name);
             AddEnv(plan.Env, start?.Env, ctx);
             plan.Env["RECOMPLAUNCHER_DATA"] = ctx.Data;
 
@@ -69,21 +71,27 @@ namespace RecompNite.Launch
                     .Concat((manifest.Prepare.Env ?? new Dictionary<string, string>()).Values);
             plan.NeedsGameFile = string.IsNullOrEmpty(rec.GameFilePath) && templates.Any(Placeholders.UsesGame);
 
-            if (prepareDue) PlanPrepare(plan, manifest.Prepare, folder, ctx, name);
+            if (prepareDue && plan.Refusal == null) PlanPrepare(plan, manifest.Prepare, folder, ctx, name);
             return plan;
         }
 
-        // what a finished setup step records, so it runs again only for a different release
-        public static string PrepareDoneMark(InstallRecord rec) => rec.Tag ?? "";
+        // what a finished setup step records, so it runs again only when the manifest's setup version changes,
+        // or for a different release when the manifest names no version
+        public static string PrepareDoneMark(RlApp app, InstallRecord rec) =>
+            string.IsNullOrWhiteSpace(app?.Launcher?.Prepare?.Version) ? rec.Tag ?? "" : "version:" + app.Launcher.Prepare.Version.Trim();
 
-        // true when the port's manifest asks for the player's game file anywhere
-        public static bool UsesGameFile(RlApp app)
+        // records the player's game file; a different file means the setup step has to run again when it reads the file
+        public static void SetGameFile(RlApp app, InstallRecord rec, string path)
         {
-            var m = app?.Launcher;
-            if (m == null) return false;
-            return new[] { m.Start?.Args, m.Prepare?.Args }.Where(l => l != null).SelectMany(l => l)
-                .Concat(new[] { m.Start?.Env, m.Prepare?.Env }.Where(d => d != null).SelectMany(d => d.Values))
-                .Any(Placeholders.UsesGame);
+            var changed = !string.Equals(rec.GameFilePath, path, StringComparison.OrdinalIgnoreCase);
+            rec.GameFilePath = path;
+            if (changed && PrepareUsesGameFile(app)) rec.PrepareDoneForTag = null;
+        }
+
+        public static bool PrepareUsesGameFile(RlApp app)
+        {
+            var p = app?.Launcher?.Prepare;
+            return p != null && (p.Args ?? new List<string>()).Concat((p.Env ?? new Dictionary<string, string>()).Values).Any(Placeholders.UsesGame);
         }
 
         // for ports without a manifest, shown once on first Play; null when there is nothing to say
@@ -94,14 +102,36 @@ namespace RecompNite.Launch
             return parts.Count == 0 ? null : string.Join("\n\n", parts);
         }
 
-        internal static ProcessStartInfo StartInfo(string program, string arguments, Dictionary<string, string> env, string workingDir)
+        // cmd.exe re-reads the arguments of a .bat or .cmd, so a character it treats as syntax would run as a command,
+        // and "%" cannot be escaped reliably; such an argument is refused rather than passed on
+        internal static string BatchRefusal(string program, IEnumerable<(string Template, string Value)> args, string name)
+        {
+            var ext = Path.GetExtension(program ?? "");
+            if (!string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) && !string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase)) return null;
+            foreach (var arg in args)
+            {
+                var bad = arg.Value.IndexOfAny(BatchSyntax);
+                if (bad < 0) continue;
+                var c = arg.Value[bad];
+                var shown = c == '\r' || c == '\n' ? "a line break" : "the character " + c;
+                var source = Placeholders.UsesGame(arg.Template) ? "the game file path" : "the argument " + arg.Value;
+                return "RecompNite will not start " + name + ": " + source + " contains " + shown + ", which a " + ext.ToLowerInvariant()
+                    + " program would read as a command. Rename it or move it.";
+            }
+            return null;
+        }
+
+        private static readonly char[] BatchSyntax = { '&', '|', '<', '>', '^', '%', '!', '"', '\r', '\n' };
+
+        internal static ProcessStartInfo StartInfo(string program, string arguments, Dictionary<string, string> env, string workingDir, bool noWindow)
         {
             // with UseShellExecute off the variables start as the current process's own
             var info = new ProcessStartInfo(program, arguments)
             {
                 UseShellExecute = false,
                 WorkingDirectory = workingDir,
-                CreateNoWindow = true
+                // setup has no window of its own; a port may be a console program the player needs to see
+                CreateNoWindow = noWindow
             };
             foreach (var pair in env) info.EnvironmentVariables[pair.Key] = pair.Value;
             return info;
@@ -117,13 +147,21 @@ namespace RecompNite.Launch
                 return;
             }
 
+            var prepareArgs = (prepare.Args ?? new List<string>()).Select(a => (Template: a, Value: Placeholders.Resolve(a, ctx))).ToList();
+            var refusal = BatchRefusal(program, prepareArgs, name);
+            if (refusal != null)
+            {
+                plan.Refusal = refusal;
+                return;
+            }
+
             var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             AddEnv(env, prepare.Env, ctx);
             env["RECOMPLAUNCHER_DATA"] = ctx.Data;
             plan.Prepare = new PreparePlan
             {
                 Program = program,
-                Arguments = CommandLine.Join((prepare.Args ?? new List<string>()).Select(a => Placeholders.Resolve(a, ctx))),
+                Arguments = CommandLine.Join(prepareArgs.Select(a => a.Value)),
                 Env = env,
                 WorkingDir = folder,
                 Label = prepare.Label,

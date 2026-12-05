@@ -6,7 +6,6 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
-using RecompNite.Install;
 using RecompNite.Launch;
 using RecompNite.UI;
 
@@ -24,21 +23,17 @@ namespace RecompNite.Playnite
             _host = host;
         }
 
+        // A launch that does not happen throws with a plain sentence. Playnite then shows it, drops the controller and
+        // clears "starting" without running stop scripts or add-on stop events, which a Stopped event would.
         public override void Play(PlayActionArgs args)
         {
-            Process process = null;
+            Process process;
             try { process = Start(); }
+            catch (Refused) { throw; }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Could not start " + Game.GameId + ".");
-                _host.Dialogs.ShowErrorMessage("Could not start " + Game.Name + ". " + ex.Message, Game.Name);
-            }
-
-            // nothing started: tell Playnite the game is not running, so the Play button comes back
-            if (process == null)
-            {
-                InvokeOnStopped(new GameStoppedEventArgs(0));
-                return;
+                throw new InvalidOperationException("Could not start " + Game.Name + ". " + ex.Message, ex);
             }
 
             InvokeOnStarted(new GameStartedEventArgs { StartedProcessId = process.Id });
@@ -52,24 +47,15 @@ namespace RecompNite.Playnite
             });
         }
 
-        // the started port, or null when the player cancelled or something was wrong (the reason already shown)
         private Process Start()
         {
             var dialogs = _host.Dialogs;
             var entry = _host.FindEntry(Game.GameId);
-            if (entry == null)
-            {
-                dialogs.ShowErrorMessage("RecompNite cannot find " + Game.Name + " in the catalog right now.", Game.Name);
-                return null;
-            }
+            if (entry == null) throw new Refused("RecompNite cannot find " + Game.Name + " in the catalog right now.");
 
             var app = _host.CurrentProject(entry);
             var record = _host.Installs.Get(app.Id);
-            if (record?.Folder == null)
-            {
-                dialogs.ShowErrorMessage(Game.Name + " is not installed. Install it first.", Game.Name);
-                return null;
-            }
+            if (record?.Folder == null) throw new Refused(Game.Name + " is not installed. Install it first.");
 
             var note = LaunchPlanner.FirstRunNote(app, record);
             if (note != null)
@@ -79,11 +65,10 @@ namespace RecompNite.Playnite
                 _host.Installs.Put(record);
             }
 
-            // a game file that has since moved or been deleted is asked for again
-            var gameKind = app.Launcher?.Game?.Kind;
-            if (!string.IsNullOrEmpty(record.GameFilePath) && !GameInput.Matches(gameKind, record.GameFilePath))
+            // a game file that has since moved or been deleted is asked for again, and the setup that read it runs again
+            if (!string.IsNullOrEmpty(record.GameFilePath) && !GameInput.Matches(app.Launcher?.Game?.Kind, record.GameFilePath))
             {
-                record.GameFilePath = null;
+                LaunchPlanner.SetGameFile(app, record, null);
                 _host.Installs.Put(record);
             }
 
@@ -91,32 +76,30 @@ namespace RecompNite.Playnite
             if (plan.Refusal == null && plan.NeedsGameFile)
             {
                 var path = GameFilePrompt.Ask(dialogs, Game.Name, app.Launcher?.Game);
-                if (path == null) return null;
-                record.GameFilePath = path;
+                if (path == null) throw new Refused("No game file was chosen.");
+                LaunchPlanner.SetGameFile(app, record, path);
                 _host.Installs.Put(record);
                 plan = LaunchPlanner.Plan(app, record);
             }
+            if (plan.Refusal != null) throw new Refused(plan.Refusal);
 
-            if (plan.Refusal == null && plan.Prepare != null)
-            {
-                if (!RunPrepare(plan.Prepare)) return null;
-                record.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(record);
-                _host.Installs.Put(record);
-                plan = LaunchPlanner.Plan(app, record);
-            }
-
-            if (plan.Refusal != null)
-            {
-                dialogs.ShowErrorMessage(plan.Refusal, Game.Name);
-                return null;
-            }
-
+            // setup steps write there too
             if (plan.Env.TryGetValue("RECOMPLAUNCHER_DATA", out var data)) Directory.CreateDirectory(data);
-            return Process.Start(plan.ToStartInfo());
+
+            if (plan.Prepare != null)
+            {
+                RunPrepare(plan.Prepare);
+                record.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(app, record);
+                _host.Installs.Put(record);
+                plan = LaunchPlanner.Plan(app, record);
+                if (plan.Refusal != null) throw new Refused(plan.Refusal);
+            }
+
+            return Process.Start(plan.ToStartInfo()) ?? throw new Refused("Windows did not start " + Game.Name + ".");
         }
 
-        // true when the setup step finished; false when cancelled or failed, the reason shown
-        private bool RunPrepare(PreparePlan prepare)
+        // returns when the setup step has finished; throws when cancelled or failed
+        private void RunPrepare(PreparePlan prepare)
         {
             var label = string.IsNullOrWhiteSpace(prepare.Label) ? "Setting up" : prepare.Label.Trim();
             PrepareResult result = null;
@@ -137,22 +120,19 @@ namespace RecompNite.Playnite
                 result = await PrepareRunner.RunAsync(prepare, progress, a.CancelToken).ConfigureAwait(false);
             }, new GlobalProgressOptions("Setting up " + Game.Name + "…", true));
 
-            if (run.Canceled || run.Error is OperationCanceledException) return false;
+            if (run.Canceled || run.Error is OperationCanceledException) throw new Refused("Setup was cancelled.");
             if (run.Error != null)
             {
                 _logger.Error(run.Error, "Setup of " + Game.GameId + " failed.");
-                _host.Dialogs.ShowErrorMessage("Could not set up " + Game.Name + ". " + run.Error.Message, Game.Name);
-                return false;
+                throw new Refused("Could not set up " + Game.Name + ". " + run.Error.Message);
             }
 
             if (result.TimedOut || result.ExitCode != 0)
             {
                 var what = result.TimedOut ? "took too long and was stopped" : "failed (exit code " + result.ExitCode + ")";
                 var last = string.IsNullOrWhiteSpace(result.LastLines) ? "" : "\n\n" + result.LastLines;
-                _host.Dialogs.ShowErrorMessage("Setting up " + Game.Name + " " + what + ". It stays installed; Play tries again." + last, Game.Name);
-                return false;
+                throw new Refused("Setting up " + Game.Name + " " + what + ". It stays installed; Play tries again." + last);
             }
-            return true;
         }
 
         // asks again for the player's own game file and records it
@@ -167,8 +147,14 @@ namespace RecompNite.Playnite
 
             var path = GameFilePrompt.Ask(host.Dialogs, gameName, app.Launcher?.Game);
             if (path == null) return;
-            record.GameFilePath = path;
+            LaunchPlanner.SetGameFile(app, record, path);
             host.Installs.Put(record);
+        }
+
+        // a reason the game was not started, already worded for the player
+        private sealed class Refused : Exception
+        {
+            public Refused(string message) : base(message) { }
         }
 
         // reports on the calling thread; Playnite's progress setters marshal to the UI themselves

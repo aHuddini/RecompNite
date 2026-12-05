@@ -37,8 +37,14 @@ namespace RecompNite.UI
                 var path = folder ? dialogs.SelectFolder() : dialogs.SelectFile(kind == null || kind == "folder" ? "All files|*.*" : "Disc image|*.iso|All files|*.*");
                 if (string.IsNullOrEmpty(path)) return null;
                 path = Path.GetFullPath(path);
-                if (GameInput.Matches(kind, path)) return path;
-                dialogs.ShowErrorMessage("Choose " + (folder ? "a folder" : "a file") + " that exists.", gameName);
+                if (!GameInput.Matches(kind, path))
+                    dialogs.ShowErrorMessage("Choose " + (folder ? "a folder" : "a file") + " that exists.", gameName);
+                else
+                {
+                    var rejection = GameInput.Rejection(game, path);
+                    if (rejection == null) return path;
+                    dialogs.ShowErrorMessage(rejection, gameName);
+                }
             }
         }
     }

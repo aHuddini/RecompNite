@@ -168,7 +168,7 @@ namespace RecompNite.Tests.Launch
             rec.Tag = null;
             Assert.IsNotNull(LaunchPlanner.Plan(App(Skate3Json), rec).Prepare);
 
-            rec.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(rec);
+            rec.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(App(Skate3Json), rec);
             Assert.IsNull(LaunchPlanner.Plan(App(Skate3Json), rec).Prepare);
         }
 

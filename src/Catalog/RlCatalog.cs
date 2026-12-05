@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace RecompNite.Catalog
 {
@@ -139,12 +140,20 @@ namespace RecompNite.Catalog
         [JsonProperty("env"), JsonConverter(typeof(LenientStringMapConverter))] public Dictionary<string, string> Env { get; set; }
         [JsonProperty("label")] public string Label { get; set; }
         [JsonProperty("timeout")] public int? Timeout { get; set; }
+        // the setup step runs again only when this changes; absent means it follows the release
+        [JsonProperty("version")] public string Version { get; set; }
     }
 
     public class RlGameInput
     {
         [JsonProperty("kind")] public string Kind { get; set; }
         [JsonProperty("label")] public string Label { get; set; }
+        // an object of checks for the player's file (the catalog sometimes publishes an empty list instead)
+        [JsonProperty("check")] public JToken Check { get; set; }
+
+        // the file a chosen folder must hold, relative to it; null when the manifest names none
+        [JsonIgnore]
+        public string CheckFile => (Check as JObject)?["file"]?.Type == JTokenType.String ? (string)Check["file"] : null;
     }
 
     public class RlSubGame

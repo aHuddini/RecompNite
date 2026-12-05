@@ -27,8 +27,10 @@ namespace RecompNite.Launch
         private const int PollMs = 200;
         // enough context to see why a step failed without filling the error dialog
         private const int KeptLines = 20;
-        // how long to wait for the output to drain once the process is gone
-        private const int DrainMs = 5000;
+        // how long to wait for the last output once the process is gone; a helper still holding the pipes open is not waited for
+        private const int DrainMs = 1000;
+        // taskkill is slow on a big tree, and gives up silently if cut short
+        private const int KillMs = 5000;
 
         private static readonly Regex ProgressLine = new Regex(@"^progress\s+(\d*\.?\d+)\s*(.*)$", RegexOptions.IgnoreCase);
 
@@ -57,46 +59,58 @@ namespace RecompNite.Launch
             }
 
             using (var process = new Process { StartInfo = info })
+            using (var job = ProcessJob.TryCreate())
             {
                 process.OutputDataReceived += (s, e) => OnLine(e.Data);
                 process.ErrorDataReceived += (s, e) => OnLine(e.Data);
                 process.Start();
+                var jobbed = job != null && job.TryAssign(process);
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
 
-                // the parameterless wait also waits for the output to end
-                var exited = Task.Run(() => process.WaitForExit());
                 var total = Stopwatch.StartNew();
                 var timedOut = false;
                 var cancelled = false;
-                while (!exited.IsCompleted)
+                // the process itself is watched, not its output: a helper that keeps the pipes open must not make a finished step look stuck
+                while (!process.HasExited)
                 {
-                    await Task.WhenAny(exited, Task.Delay(PollMs)).ConfigureAwait(false);
-                    if (exited.IsCompleted) break;
+                    await Task.Delay(PollMs).ConfigureAwait(false);
+                    if (process.HasExited) break;
                     cancelled = ct.IsCancellationRequested;
                     timedOut = (plan.Timeout.HasValue && total.Elapsed > plan.Timeout.Value) || sinceOutput.Elapsed > InactivityLimit;
                     if (cancelled || timedOut)
                     {
-                        KillTree(process);
-                        await Task.WhenAny(exited, Task.Delay(DrainMs)).ConfigureAwait(false);
+                        if (jobbed) job.Terminate();
+                        else KillTree(process);
+                        process.WaitForExit(DrainMs);
                         break;
                     }
                 }
 
+                // what the step printed last may still be on its way; a helper holding the pipes open is not waited for
+                var drained = Task.Run(() => { try { process.WaitForExit(); } catch (InvalidOperationException) { } });
+                if (await Task.WhenAny(drained, Task.Delay(DrainMs)).ConfigureAwait(false) != drained)
+                {
+                    try { process.CancelOutputRead(); process.CancelErrorRead(); }
+                    catch (InvalidOperationException) { }
+                }
+
                 if (cancelled) throw new OperationCanceledException(ct);
+                // a step that finished leaves its helpers running; closing the job must not end them
+                if (!timedOut && jobbed) job.Release();
                 string last;
                 lock (lines) last = string.Join("\n", lines);
                 return new PrepareResult { ExitCode = timedOut ? -1 : process.ExitCode, TimedOut = timedOut, LastLines = last };
             }
         }
 
-        // the step may have started helpers of its own; killing only the first would leave them running
+        // fallback when no job object is available: the step may have started helpers, and killing only the first would leave them running
         private static void KillTree(Process process)
         {
             try
             {
                 using (var kill = Process.Start(new ProcessStartInfo("taskkill", "/PID " + process.Id + " /T /F") { UseShellExecute = false, CreateNoWindow = true }))
-                    kill?.WaitForExit(DrainMs);
+                    kill?.WaitForExit(KillMs);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { }
             try { if (!process.HasExited) process.Kill(); }
