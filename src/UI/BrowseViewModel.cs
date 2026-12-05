@@ -198,6 +198,11 @@ namespace RecompNite.UI
 
         public BrowseTile Current => _current;
 
+        // device pixels per DIP where the view is shown; pictures are decoded at the size they are drawn
+        public double PixelScale { get; set; } = 1;
+
+        private int Pixels(int dips) => (int)Math.Ceiling(dips * Math.Max(1, PixelScale));
+
         // the catalog the plugin has, or loads it; off the UI thread
         public async Task LoadAsync()
         {
@@ -343,7 +348,8 @@ namespace RecompNite.UI
             tile.CoverLoading = true;
             var url = tile.CoverUrl;
             ImageSource image;
-            try { image = await _host.Images.GetAsync(new[] { url, tile.IconUrl }, CoverWidth, CoverHeight, () => tile.Realized); }
+            var library = tile.LibraryId is Guid id ? _host.LibraryCover?.Invoke(id) : null;
+            try { image = await _host.Images.CoverAsync(new[] { url, tile.IconUrl }, library, Pixels(CoverWidth), Pixels(CoverHeight), () => tile.Realized); }
             finally { tile.CoverLoading = false; }
             // a project chosen meanwhile has its own cover
             if (image != null && url == tile.CoverUrl) tile.Cover = image;
@@ -351,7 +357,7 @@ namespace RecompNite.UI
 
         private async void LoadHero(BrowseDetails details)
         {
-            var image = await _host.Images.GetAsync(new[] { details.HeroUrl }, HeroWidth, HeroHeight, () => Details == details);
+            var image = await _host.Images.GetAsync(new[] { details.HeroUrl }, Pixels(HeroWidth), Pixels(HeroHeight), () => Details == details);
             if (Details == details) details.Hero = image;
         }
 

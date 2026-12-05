@@ -39,6 +39,8 @@ namespace RecompNite.UI
         public Func<BrowseAction, LibraryEntry, Task> Run { get; set; }
         // like "Choose project…"; false when the player backed out
         public Func<LibraryEntry, RlApp, bool> ChooseProject { get; set; }
+        // the full path of the cover Playnite keeps for a library game; null when it has none on disk
+        public Func<Guid, string> LibraryCover { get; set; }
         public TileImages Images { get; set; }
     }
 }

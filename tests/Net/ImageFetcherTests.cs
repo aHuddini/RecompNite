@@ -38,19 +38,20 @@ namespace RecompNite.Tests.Net
         }
 
         [Test]
-        public void Trim_DropsTheOldestFilesPastTheCap()
+        public void Trim_DropsTheLeastRecentlyUsedPastTheCap_NotTheOldestWritten()
         {
             Directory.CreateDirectory(_dir);
-            foreach (var (name, age) in new[] { ("old", 3), ("mid", 2), ("new", 1) })
+            foreach (var (name, written, used) in new[] { ("old-but-read", 30, 1), ("mid", 20, 20), ("new", 2, 2) })
             {
                 var path = Path.Combine(_dir, name);
                 File.WriteAllBytes(path, new byte[100]);
-                File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-age));
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-written));
+                File.SetLastAccessTimeUtc(path, DateTime.UtcNow.AddHours(-used));
             }
 
             new ImageFetcher(_dir, new FakeHandler(), "RecompNite/test").Trim(250);
 
-            Assert.That(Directory.GetFiles(_dir).Select(Path.GetFileName), Is.EquivalentTo(new[] { "mid", "new" }));
+            Assert.That(Directory.GetFiles(_dir).Select(Path.GetFileName), Is.EquivalentTo(new[] { "old-but-read", "new" }));
         }
     }
 }

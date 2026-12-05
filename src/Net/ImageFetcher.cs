@@ -1,10 +1,7 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using RecompNite.Common;
@@ -33,12 +30,16 @@ namespace RecompNite.Net
         }
 
         // null when the link is not https or the host says the image is not there; throws on anything that may pass
-        // (offline, timeout, server error)
-        public async Task<byte[]> FetchAsync(string url, CancellationToken ct)
+        // (offline, timeout, server error). keep: false for a picture the caller caches in its own form (tile thumbnails).
+        public async Task<byte[]> FetchAsync(string url, CancellationToken ct, bool keep = true)
         {
             if (SafeUrl.Https(url) == null) return null;
             var path = CachePath(url);
-            if (File.Exists(path)) return File.ReadAllBytes(path);
+            if (File.Exists(path))
+            {
+                ImageCachePlan.Touch(path);
+                return File.ReadAllBytes(path);
+            }
 
             using (var response = await _http.GetAsync(url, ct).ConfigureAwait(false))
             {
@@ -48,6 +49,7 @@ namespace RecompNite.Net
                 if (status == HttpStatusCode.NotFound || status == HttpStatusCode.Gone || status == HttpStatusCode.Forbidden) return null;
                 response.EnsureSuccessStatusCode();
                 var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                if (!keep) return bytes;
                 Directory.CreateDirectory(_cacheDir);
                 AtomicFile.WriteAllBytes(path, bytes);
                 return bytes;
@@ -56,26 +58,9 @@ namespace RecompNite.Net
 
         public void Forget(string url) => File.Delete(CachePath(url));
 
-        // the oldest files go until the cache holds at most maxBytes
-        public void Trim(long maxBytes)
-        {
-            if (!Directory.Exists(_cacheDir)) return;
-            var files = new DirectoryInfo(_cacheDir).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc).ToList();
-            long total = 0;
-            foreach (var f in files)
-            {
-                total += f.Length;
-                if (total <= maxBytes) continue;
-                try { f.Delete(); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
-        }
+        // the least recently used files go until the cache holds at most maxBytes
+        public void Trim(long maxBytes) => ImageCachePlan.TrimFolder(_cacheDir, maxBytes);
 
-        private string CachePath(string url)
-        {
-            using (var sha = SHA1.Create())
-                return Path.Combine(_cacheDir, string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(url)).Select(b => b.ToString("x2"))));
-        }
+        private string CachePath(string url) => Path.Combine(_cacheDir, ImageCachePlan.Key(url));
     }
 }

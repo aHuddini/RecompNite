@@ -23,6 +23,12 @@ namespace RecompNite.Tests.Net
             return this;
         }
 
+        public FakeHandler Reply(byte[] body)
+        {
+            _replies.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
+            return this;
+        }
+
         public FakeHandler Throw(Exception ex)
         {
             _replies.Enqueue(ex);

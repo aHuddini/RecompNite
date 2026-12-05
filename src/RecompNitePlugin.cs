@@ -126,8 +126,17 @@ namespace RecompNite
                 UpdateTag = appId => _announced.TryGetValue(appId, out var tag) ? tag : null,
                 Run = RunBrowseActionAsync,
                 ChooseProject = ChooseProjectFromView,
-                Images = new TileImages(_images)
+                LibraryCover = LibraryCover,
+                Images = new TileImages(_images, new Thumbnails(Path.Combine(dataPath, Common.Constants.ThumbnailFolder), Path.Combine(bundled, Common.Constants.ThumbnailFolder)))
             });
+        }
+
+        // Playnite's own copy of a library game's cover, when it keeps one on disk
+        private string LibraryCover(Guid id)
+        {
+            var cover = PlayniteApi.Database.Games.Get(id)?.CoverImage;
+            if (string.IsNullOrEmpty(cover) || cover.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
+            return Path.IsPathRooted(cover) ? cover : PlayniteApi.Database.GetFullFilePath(cover);
         }
 
         // the Recomps view; Playnite has no sidebar in fullscreen mode

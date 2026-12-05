@@ -15,7 +15,8 @@ using RecompNite.UI;
 namespace RecompNite.Playnite
 {
     // Puts the "R" block on the icon of every RecompNite game, once per game (again only when the drawing changed and
-    // the icon is still the one RecompNite wrote). Downloads the catalog's icon (else cover),
+    // the icon is still the one RecompNite wrote). Draws on Playnite's own icon file the first time, else downloads the
+    // catalog's icon (else cover),
     // renders on a dedicated STA thread so Playnite's UI thread never waits, and swaps the game's icon file.
     // Failures are logged and the game is tried again on the next pass.
     public class IconBadges
@@ -57,13 +58,16 @@ namespace RecompNite.Playnite
                 if (jobs.Count == 0) return;
                 Directory.CreateDirectory(_workDir);
 
-                // every game's first choice, a few at a time; a fallback is fetched only when the first cannot be drawn
+                // every game's first link, a few at a time, unless Playnite's own icon file is there to draw on; a fallback
+                // is fetched only when the first cannot be drawn
+                var downloads = jobs.Where(j => !j.Sources.Any(s => LocalFile(s) != null))
+                    .Select(j => j.Sources.FirstOrDefault(s => !IconBadgePlan.IsDatabaseFile(s))).Where(u => u != null).ToList();
                 using (var gate = new SemaphoreSlim(MaxDownloads))
                 {
-                    await Task.WhenAll(jobs.Where(j => j.Sources.Count > 0).Select(async j =>
+                    await Task.WhenAll(downloads.Select(async url =>
                     {
                         await gate.WaitAsync(ct).ConfigureAwait(false);
-                        try { await _images.FetchAsync(j.Sources[0], ct).ConfigureAwait(false); }
+                        try { await _images.FetchAsync(url, ct).ConfigureAwait(false); }
                         catch (Exception ex) when (!(ex is OperationCanceledException)) { }
                         finally { gate.Release(); }
                     })).ConfigureAwait(false);
@@ -85,7 +89,7 @@ namespace RecompNite.Playnite
                                     map[job.Id] = new BadgeRecord { Source = used ?? "", Style = BadgeRenderer.Style, File = file };
                                     badged++;
                                 }
-                                foreach (var url in job.Sources) _images.Forget(url);
+                                foreach (var url in job.Sources.Where(s => !IconBadgePlan.IsDatabaseFile(s))) _images.Forget(url);
                             }
                             catch (Exception ex)
                             {
@@ -117,7 +121,14 @@ namespace RecompNite.Playnite
             byte[] png = null;
             foreach (var url in sources)
             {
-                var bytes = _images.FetchAsync(url, ct).GetAwaiter().GetResult();
+                byte[] bytes;
+                if (IconBadgePlan.IsDatabaseFile(url))
+                {
+                    var local = LocalFile(url);
+                    if (local == null) continue;
+                    bytes = File.ReadAllBytes(local);
+                }
+                else bytes = _images.FetchAsync(url, ct).GetAwaiter().GetResult();
                 if (bytes == null) continue;
                 png = BadgeRenderer.Render(bytes);
                 if (png != null)
@@ -140,7 +151,7 @@ namespace RecompNite.Playnite
                 var old = game.Icon;
                 game.Icon = file;
                 _db.Games.Update(game);
-                if (IsDatabaseFile(old) && old != file) _db.RemoveFile(old);
+                if (IconBadgePlan.IsDatabaseFile(old) && old != file) _db.RemoveFile(old);
                 return file;
             }
             finally
@@ -149,15 +160,18 @@ namespace RecompNite.Playnite
             }
         }
 
-        // Playnite keeps its own files as "<game id>\<file>"; a link or a full path is not Playnite's to delete
-        private static bool IsDatabaseFile(string path)
+
+        // the full path of one of Playnite's files, when it is one and is there
+        private string LocalFile(string source)
         {
-            return !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !Path.IsPathRooted(path);
+            if (!IconBadgePlan.IsDatabaseFile(source)) return null;
+            var path = _db.GetFullFilePath(source);
+            return File.Exists(path) ? path : null;
         }
 
         private bool IsStyle1Badge(string icon)
         {
-            if (!IsDatabaseFile(icon)) return false;
+            if (!IconBadgePlan.IsDatabaseFile(icon)) return false;
             var path = _db.GetFullFilePath(icon);
             return File.Exists(path) && BadgeRenderer.IsStyle1Badge(File.ReadAllBytes(path));
         }

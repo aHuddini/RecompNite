@@ -62,10 +62,14 @@ namespace RecompNite.UI
             _window.SizeChanged += Window_Changed;
             _window.StateChanged += Window_Changed;
             _window.DpiChanged += Window_Changed;
-            LayoutTopBar();
+            Window_Changed(_window, EventArgs.Empty);
         }
 
-        private void Window_Changed(object sender, EventArgs e) => LayoutTopBar();
+        private void Window_Changed(object sender, EventArgs e)
+        {
+            _vm.PixelScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            LayoutTopBar();
+        }
         private void Pane_SizeChanged(object sender, SizeChangedEventArgs e) => LayoutTopBar();
 
         private void TopBar_SizeChanged(object sender, SizeChangedEventArgs e)

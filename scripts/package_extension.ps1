@@ -65,6 +65,18 @@ if (-not (Test-Catalog ([System.IO.File]::ReadAllText($snapshot)))) {
     exit 1
 }
 
+# The curated games' tile covers ship as thumbnails, made by the add-on's own code from the snapshot and curated.json, so
+# a first open of the Recomps view downloads none of them. Made only when missing; offline, the last ones are reused.
+$thumbDir = Join-Path $projectRoot "catalog\thumbs"
+try {
+    $thumbs = [RecompNite.UI.Thumbnails]::BundleCurated((Join-Path $projectRoot "catalog"), $thumbDir, "RecompNite/$versionFull")
+} catch {
+    Write-Host "WARNING: could not make the curated thumbnails ($($_.Exception.Message)); packaging those already in catalog\thumbs" -ForegroundColor Yellow
+    $thumbs = if (Test-Path $thumbDir) { @(Get-ChildItem $thumbDir -File | ForEach-Object Name) } else { @() }
+}
+$thumbBytes = ($thumbs | ForEach-Object { (Get-Item (Join-Path $thumbDir $_)).Length } | Measure-Object -Sum).Sum
+Write-Host "Curated thumbnails: $(@($thumbs).Count) files, $([math]::Round($thumbBytes / 1KB, 1)) KB" -ForegroundColor Cyan
+
 if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
 New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 
@@ -80,6 +92,13 @@ foreach ($file in $files) {
 }
 Copy-Item $snapshot (Join-Path $stageDir "catalog\pc-catalog.json")
 $files += "catalog\pc-catalog.json"
+if (@($thumbs).Count -gt 0) {
+    New-Item -ItemType Directory -Path (Join-Path $stageDir "catalog\thumbs") -Force | Out-Null
+    foreach ($name in $thumbs) {
+        Copy-Item (Join-Path $thumbDir $name) (Join-Path $stageDir "catalog\thumbs\$name")
+        $files += "catalog\thumbs\$name"
+    }
+}
 
 if (Test-Path $pextPath) { Remove-Item $pextPath -Force }
 # Entry names get forward slashes by hand; Windows PowerShell's zip helpers write backslashes

@@ -22,18 +22,26 @@ namespace RecompNite.Library
     public static class IconBadgePlan
     {
         // games: Playnite id, the catalog's icon and cover links, and the game's icon now. isOldBadge answers, for a
-        // version 1 record with no file, whether the icon now is still that badge. Sources: images to try in order;
-        // empty means a plain tile.
+        // version 1 record with no file, whether the icon now is still that badge. Sources: images to try in order, a
+        // first badge starting with Playnite's own icon file (no download); empty means a plain tile.
         public static IReadOnlyList<(Guid Id, IReadOnlyList<string> Sources)> Plan(
             IEnumerable<(Guid Id, string Icon, string Cover, string CurrentIcon)> games, IReadOnlyDictionary<Guid, BadgeRecord> badged,
             int style, Func<string, bool> isOldBadge)
         {
             return games
                 .Where(g => !badged.TryGetValue(g.Id, out var record) || Redo(record, g.CurrentIcon, style, isOldBadge))
-                .Select(g => (g.Id, (IReadOnlyList<string>)new[] { SafeUrl.Https(g.Icon), SafeUrl.Https(g.Cover) }
-                    .Where(u => u != null).Distinct().ToList()))
+                // a redo starts from the catalog: the icon now is the old badge
+                .Select(g => (g.Id, (IReadOnlyList<string>)new[]
+                    {
+                        badged.ContainsKey(g.Id) || !IsDatabaseFile(g.CurrentIcon) ? null : g.CurrentIcon,
+                        SafeUrl.Https(g.Icon), SafeUrl.Https(g.Cover)
+                    }.Where(u => u != null).Distinct().ToList()))
                 .ToList();
         }
+
+        // Playnite keeps its own files as "<game id>\<file>"; a link or a full path is not one of them
+        public static bool IsDatabaseFile(string path) =>
+            !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !System.IO.Path.IsPathRooted(path);
 
         private static bool Redo(BadgeRecord record, string currentIcon, int style, Func<string, bool> isOldBadge)
         {

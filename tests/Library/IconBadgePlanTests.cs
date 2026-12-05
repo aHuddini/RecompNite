@@ -20,16 +20,33 @@ namespace RecompNite.Tests.Library
         {
             var plan = IconBadgePlan.Plan(new[]
             {
-                (A, "https://x/icon.png", "https://x/cover.png", "a.png"),
-                (B, "http://x/plain-http.png", "https://x/cover-only.png", "b.png"),
+                (A, "https://x/icon.png", "https://x/cover.png", "https://x/icon.png"),
+                (B, "http://x/plain-http.png", "https://x/cover-only.png", null),
                 (C, "", null, null),
-                (D, "https://x/art.png", "https://x/art.png", "d.png")
+                (D, "https://x/art.png", "https://x/art.png", null)
             }, None, Style, _ => false);
 
             Assert.That(plan[0].Sources, Is.EqualTo(new[] { "https://x/icon.png", "https://x/cover.png" }));
             Assert.That(plan[1].Sources, Is.EqualTo(new[] { "https://x/cover-only.png" }));
             Assert.That(plan[2].Sources, Is.Empty);
             Assert.That(plan[3].Sources, Is.EqualTo(new[] { "https://x/art.png" }));
+        }
+
+        [Test]
+        public void Plan_FirstBadge_StartsFromPlayniteOwnIconFile_ARedoFromTheCatalog()
+        {
+            var badged = new Dictionary<Guid, BadgeRecord> { [B] = new BadgeRecord { Style = 1, File = @"b\ours.png" } };
+
+            var plan = IconBadgePlan.Plan(new[]
+            {
+                (A, "https://x/a.png", (string)null, @"a\icon.png"),
+                (B, "https://x/b.png", (string)null, @"b\ours.png"),
+                (C, "https://x/c.png", (string)null, @"C:\Pictures\c.png")
+            }, badged, Style, _ => false);
+
+            Assert.That(plan[0].Sources, Is.EqualTo(new[] { @"a\icon.png", "https://x/a.png" }));
+            Assert.That(plan[1].Sources, Is.EqualTo(new[] { "https://x/b.png" }));
+            Assert.That(plan[2].Sources, Is.EqualTo(new[] { "https://x/c.png" }));
         }
 
         [Test]

@@ -17,3 +17,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Catalog and curated list fetched again at every Playnite start and, by choice, every 1, 3, 6 or 12 hours, as compressed conditional requests; offline, the cached copy is used.
 - Catalog snapshot shipped in the add-on, so a first start shows the library without downloading it; a daily GitHub mirror of the catalog answers when RecompLauncher cannot.
 - Recomps view in the desktop sidebar: a searchable, filterable grid of every game RecompNite knows, with a panel to add, install, play, update or change project; games added there stay when the full list is off.
+- Recomps view covers cached as tile-size thumbnails, taken from Playnite's own copy for library games and shipped with the add-on for curated games; content-hashed images never download twice.

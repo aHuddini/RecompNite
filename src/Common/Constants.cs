@@ -33,6 +33,8 @@ namespace RecompNite.Common
         public const string BundledFolder = "catalog";
         public const string BundledCatalogFile = "pc-catalog.json";
         public const string BundledCuratedFile = "curated.json";
+        // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
+        public const string ThumbnailFolder = "thumbs";
 
         // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
         public const string SavesFolder = "_saves";

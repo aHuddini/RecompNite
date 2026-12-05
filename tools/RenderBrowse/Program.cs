@@ -64,7 +64,8 @@ namespace RenderBrowse
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
                 ChooseProject = (e, a) => true,
-                Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"))
+                Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),
+                    new Thumbnails(Path.Combine(cache, "thumbs"), Path.Combine(root, "catalog", "thumbs")))
             };
 
             // Playnite keeps its theme in the application's resources, where the view's StaticResource styles find it
@@ -112,6 +113,9 @@ namespace RenderBrowse
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Save(wrap, 1, Path.Combine(output, "sidebar-wrap.png"));
             wrap.Close();
+
+            var thumbs = new DirectoryInfo(Path.Combine(cache, "thumbs")).GetFiles();
+            if (thumbs.Length > 0) Console.WriteLine("thumbnails: " + thumbs.Length + ", average " + thumbs.Average(f => f.Length) / 1024 + " KB");
             return 0;
         }
 
