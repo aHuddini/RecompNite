@@ -147,7 +147,11 @@ namespace RecompNite.Playnite
 
             InstallRecord Undo()
             {
-                try { place.Undo(root); }
+                try
+                {
+                    var kept = place.Undo(root);
+                    if (kept != null) _logger.Warn("Files the install into " + target + " replaced could not all be put back; their copies stay in " + kept + ".");
+                }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
                     _logger.Warn(ex, "Could not undo the install into " + target + ".");

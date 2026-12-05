@@ -48,13 +48,15 @@ namespace RecompNite.Install
         }
 
         // A folder the install created is deleted (only when it lies inside root). In one that was there before, the files
-        // the install replaced come back from their copies and the files it added go, so it is left as it was.
-        public void Undo(string root)
+        // the install replaced come back from their copies and the files it added go, so it is left as it was. A copy that
+        // could not be put back may be the player's only one, so the backup folder is kept while it holds any file.
+        // Returns that kept backup folder; null when nothing was kept.
+        public string Undo(string root)
         {
             if (_created)
             {
                 if (InstallPaths.CanDeleteFolder(root, Folder)) FolderRemover.Delete(Folder);
-                return;
+                return null;
             }
 
             foreach (var relative in _written ?? new string[0])
@@ -64,6 +66,7 @@ namespace RecompNite.Install
                 if (copy != null && File.Exists(copy))
                 {
                     File.Copy(copy, path, true);
+                    File.Delete(copy);
                     continue;
                 }
                 if (File.Exists(path)) File.SetAttributes(path, FileAttributes.Normal);
@@ -71,9 +74,11 @@ namespace RecompNite.Install
                 RemoveEmptyFolders(Path.GetDirectoryName(path));
             }
             // a backup folder that is a link was refused before anything was copied, and what it points at is not ours
-            if (_backupDir == null || UpdateService.BackupRefusal(Folder, _backupDir) != null) return;
+            if (_backupDir == null || UpdateService.BackupRefusal(Folder, _backupDir) != null) return null;
+            if (Directory.Exists(_backupDir) && Directory.EnumerateFiles(_backupDir, "*", SearchOption.AllDirectories).Any()) return _backupDir;
             FolderRemover.Delete(_backupDir);
             RemoveEmptyFolders(Path.GetDirectoryName(_backupDir));
+            return null;
         }
 
         // up to, never including, the install folder

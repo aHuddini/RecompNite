@@ -124,20 +124,36 @@ namespace RecompNite.Install
             if (refusal != null) throw new InvalidOperationException(refusal);
             if (kind == DownloadKind.Archive) return ArchiveExtractor.ExtractOver(downloaded, folder, backupDir, keepTopFolders);
 
+            var name = Path.GetFileName(downloaded);
             var relative = string.IsNullOrWhiteSpace(oldProgram) ? null
                 : InstallPaths.RelativeInside(folder, Path.Combine(folder, oldProgram));
+            string backup = null;
+            var made = false;
             if (relative != null && File.Exists(Path.Combine(folder, relative)))
             {
-                var backup = Path.Combine(backupDir, relative);
+                backup = Path.Combine(backupDir, relative);
                 // an earlier failed update may have saved the original already
                 if (!File.Exists(backup))
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(backup));
                     File.Copy(Path.Combine(folder, relative), backup);
+                    made = true;
                 }
             }
-            installer.PlaceSingleProgram(downloaded, folder, Path.GetFileName(downloaded));
-            return new[] { Path.GetFileName(downloaded) };
+            try { installer.PlaceSingleProgram(downloaded, folder, name); }
+            catch
+            {
+                // the old program comes back when the new one was to replace it; a copy that cannot be put back stays
+                if (backup != null && string.Equals(relative, name, StringComparison.OrdinalIgnoreCase))
+                    try
+                    {
+                        File.Copy(backup, Path.Combine(folder, relative), true);
+                        if (made) File.Delete(backup);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+                throw;
+            }
+            return new[] { name };
         }
     }
 }

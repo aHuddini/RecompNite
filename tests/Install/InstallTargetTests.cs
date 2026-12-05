@@ -77,6 +77,26 @@ namespace RecompNite.Tests.Install
             Assert.That(File.ReadAllText(copies[0]), Is.EqualTo("old"));
         }
 
+        // the unpack fails and the original cannot be put back either: its copy is the player's only one
+        [Test]
+        public void Undo_AfterAFailedPlace_KeepsACopyThatCouldNotBeRestored()
+        {
+            Directory.CreateDirectory(_folder);
+            var game = Path.Combine(_folder, "Game.exe");
+            File.WriteAllText(game, "old");
+            var target = new InstallTarget(_folder);
+
+            using (new FileStream(game, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Assert.Catch<IOException>(() => target.Place(Installer(), DownloadKind.Archive, Zip("Game.exe", "new"), null, Now));
+                target.Undo(_root);
+            }
+
+            var copies = Directory.GetFiles(Path.Combine(_folder, ".recompnite-backup"), "Game.exe", SearchOption.AllDirectories);
+            Assert.That(copies, Has.Length.EqualTo(1));
+            Assert.That(File.ReadAllText(copies[0]), Is.EqualTo("old"));
+        }
+
         [Test]
         public void Undo_BackupFolderIsAJunction_LeavesWhatItPointsAt()
         {
