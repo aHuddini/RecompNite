@@ -70,7 +70,8 @@ namespace RecompNite.Install
                 File.Delete(path);
                 RemoveEmptyFolders(Path.GetDirectoryName(path));
             }
-            if (_backupDir == null) return;
+            // a backup folder that is a link was refused before anything was copied, and what it points at is not ours
+            if (_backupDir == null || UpdateService.BackupRefusal(Folder, _backupDir) != null) return;
             FolderRemover.Delete(_backupDir);
             RemoveEmptyFolders(Path.GetDirectoryName(_backupDir));
         }

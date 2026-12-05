@@ -78,6 +78,24 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public void Undo_BackupFolderIsAJunction_LeavesWhatItPointsAt()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(Path.Combine(_folder, "Game.exe"), "old");
+            var outside = Path.Combine(_root, "outside");
+            Directory.CreateDirectory(Path.Combine(outside, "before-install-20261204-101112"));
+            File.WriteAllText(Path.Combine(outside, "before-install-20261204-101112", "keep.txt"), "theirs");
+            UninstallPlanTests.Junction(Path.Combine(_folder, ".recompnite-backup"), outside);
+            var target = new InstallTarget(_folder);
+
+            Assert.Throws<InvalidOperationException>(() => target.Place(Installer(), DownloadKind.Archive, Zip("Game.exe", "new"), null, Now));
+            target.Undo(_root);
+
+            Assert.That(File.Exists(Path.Combine(outside, "before-install-20261204-101112", "keep.txt")), Is.True);
+            Assert.That(Read("Game.exe"), Is.EqualTo("old"));
+        }
+
+        [Test]
         public void Undo_CreatedFolder_WithReadOnlyFile_IsRemoved()
         {
             var target = new InstallTarget(_folder);
