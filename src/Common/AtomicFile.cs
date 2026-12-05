@@ -12,5 +12,13 @@ namespace RecompNite.Common
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }
+
+        public static void WriteAllBytes(string path, byte[] bytes)
+        {
+            var temp = path + ".tmp";
+            File.WriteAllBytes(temp, bytes);
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
+        }
     }
 }

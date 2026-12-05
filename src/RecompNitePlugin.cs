@@ -40,6 +40,7 @@ namespace RecompNite
         private readonly InstallStore _installs;
         private readonly PortHost _host;
         private readonly UpdateActions _updates;
+        private readonly IconBadges _badges;
         private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
         // app id -> the tag already announced this session, so a dismissed notification is not raised again every check
         private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
@@ -67,6 +68,7 @@ namespace RecompNite
             var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"), new HttpClientHandler(), () => DateTime.UtcNow, userAgent);
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), "catalog", "curated.json");
             _catalog = new CatalogService(fetcher, bundled);
+            _badges = new IconBadges(api.Database, dataPath, new HttpClientHandler(), userAgent);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
             var installer = new PortInstaller(new GitHubReleasesClient(fetcher),
@@ -132,7 +134,11 @@ namespace RecompNite
         public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
         {
             Interlocked.Exchange(ref _playniteImportUntilTicks, 0);
-            Task.Run(StartupSyncAsync);
+            Task.Run(async () =>
+            {
+                await StartupSyncAsync().ConfigureAwait(false);
+                await RunBadgesAsync().ConfigureAwait(false);
+            });
         }
 
         // once per Playnite start: the catalog is fetched again (an unchanged one costs a not-modified reply) and the library follows it
@@ -140,6 +146,29 @@ namespace RecompNite
         {
             if (Interlocked.Exchange(ref _startupSyncDone, 1) == 1) return;
             await SyncLibraryAsync(true).ConfigureAwait(false);
+        }
+
+        // every RecompNite game the catalog lists gets the R block on its icon once
+        private async Task RunBadgesAsync()
+        {
+            var entries = _entries;
+            if (entries == null) return;
+            var games = new List<(Guid Id, string Icon, string Cover)>();
+            try
+            {
+                foreach (var game in PlayniteApi.Database.Games.Where(g => g.PluginId == Id).ToList())
+                {
+                    if (!entries.TryGetValue(game.GameId, out var entry)) continue;
+                    var project = ProjectFor(entry, out _);
+                    games.Add((game.Id, GameMetadataMapper.IconUrl(entry, project), GameMetadataMapper.CoverUrl(entry, project)));
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not list the games whose icons need the RecompNite badge.");
+                return;
+            }
+            await _badges.RunAsync(games, _stopping.Token).ConfigureAwait(false);
         }
 
         // the player's refresh choice; on the UI thread, at start and after every settings save
@@ -294,6 +323,14 @@ namespace RecompNite
         // RecompNite's own library update: adds what the settings list and the library lacks, then removes and tags like GetGames.
         // Null when it did not run because Playnite's update or another sync is under way; Loaded is false without a catalog.
         private async Task<(bool Loaded, int Added, int Removed)?> SyncLibraryAsync(bool force)
+        {
+            var result = await SyncGatedAsync(force).ConfigureAwait(false);
+            // in the background: a first pass over a full list takes a while, and the settings page waits for this result
+            if (result?.Loaded == true) _ = Task.Run(RunBadgesAsync);
+            return result;
+        }
+
+        private async Task<(bool Loaded, int Added, int Removed)?> SyncGatedAsync(bool force)
         {
             if (!_libraryGate.Wait(0)) return null;
             try

@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Playnite library add-on listing recompiled and decompiled ports, one entry per game, with RecompNite's curated picks shown as a separate source beside the opt-in full RecompLauncher list.
 - Per-game project picker with recommended project, status, player rating, stars and release data.
 - Labels for AI usage, malware scan result, multiplayer and rating.
+- Small red R block drawn once on each RecompNite game's icon, from the catalog icon, else the cover, else a plain tile; an icon changed later by the player is kept.
 - Port install from GitHub releases for zip, rar, tar.gz, tar.xz, 7z, exe and msi downloads, with checksum verification and a confirmation before any red-scan download or any install into a folder that already holds files.
 - Manifest-driven launch with game-file prompt and one-time setup step.
 - Uninstall and update with release history, update notifications and backups of replaced files.

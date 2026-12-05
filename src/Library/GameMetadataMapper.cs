@@ -31,8 +31,8 @@ namespace RecompNite.Library
                 Source = new MetadataNameProperty(e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
                 IsInstalled = isInstalled,
                 InstallDirectory = isInstalled ? installed.Folder : null,
-                Icon = File(e.SubGame?.Icon ?? project.Icon),
-                CoverImage = File(e.SubGame?.Cover ?? project.Cover),
+                Icon = File(IconUrl(e, project)),
+                CoverImage = File(CoverUrl(e, project)),
                 BackgroundImage = File(e.SubGame?.Hero ?? project.Hero),
                 CommunityScore = PlayerScore.Parse(e.Title?.Why),
                 Links = Links(project, about),
@@ -55,6 +55,11 @@ namespace RecompNite.Library
 
             return meta;
         }
+
+        // a game of a port that lists several has its own pictures
+        public static string IconUrl(LibraryEntry e, RlApp project) => e.SubGame?.Icon ?? project.Icon;
+
+        public static string CoverUrl(LibraryEntry e, RlApp project) => e.SubGame?.Cover ?? project.Cover;
 
         private static MetadataFile File(string url)
         {
