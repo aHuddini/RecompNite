@@ -33,10 +33,19 @@ namespace RecompNite.Tests.Saves
         [TearDown]
         public void TearDown() => FolderRemover.Delete(_dir);
 
-        private SaveBackupService Service(long? cap = null)
+        private SaveBackupService Service(long? cap = null, string[] bases = null)
         {
             Func<DateTime> tick = () => _clock = _clock.AddSeconds(1);
-            return cap.HasValue ? new SaveBackupService(_backups, tick, cap.Value) : new SaveBackupService(_backups, tick);
+            return cap.HasValue ? new SaveBackupService(_backups, tick, cap.Value, bases) : new SaveBackupService(_backups, tick, bases);
+        }
+
+        // rewrites the map of a backup so that its one file claims to come from the given original path
+        private void ClaimOriginal(string appId, SaveBackup backup, string original)
+        {
+            var folder = Path.Combine(_backups, appId, backup.Id);
+            var copied = Directory.GetFiles(Path.Combine(folder, "files"), "*", SearchOption.AllDirectories).Single();
+            var rel = copied.Substring(Path.Combine(folder, "files").Length + 1);
+            File.WriteAllText(Path.Combine(folder, "map.json"), JsonConvert.SerializeObject(new Dictionary<string, string> { [original] = rel }));
         }
 
         private string Write(string path, string text)
@@ -237,6 +246,113 @@ namespace RecompNite.Tests.Saves
             service.Restore("port", backup.Id, new[] { _saves });
 
             Assert.AreEqual("old", File.ReadAllText(file));
+        }
+
+        [Test]
+        public void Backup_WildcardMatchesWhatRestoreWouldAccept()
+        {
+            Write(Path.Combine(_game, "x.sav"), "a");
+            Write(Path.Combine(_game, "x.save"), "b");
+            Write(Path.Combine(_game, "noext"), "c");
+
+            var backup = Service().Backup("port", new[] { Path.Combine(_game, "*.sav") });
+
+            CollectionAssert.AreEqual(new[] { "x.sav" }, BackedUpNames("port", backup));
+        }
+
+        [Test]
+        public void Backup_NeverReadsThroughALinkAbovePath()
+        {
+            var outside = Path.Combine(_dir, "outside");
+            Write(Path.Combine(outside, "saves", "secret.sav"), "secret");
+            UninstallPlanTests.Junction(Path.Combine(_game, "link"), outside);
+
+            Assert.IsNull(Service(bases: new[] { _game }).Backup("port", new[] { Path.Combine(_game, "link", "saves") }));
+        }
+
+        [Test]
+        public void Restore_NeverWritesThroughALinkAboveTheSavePath()
+        {
+            var outside = Path.Combine(_dir, "outside");
+            Directory.CreateDirectory(Path.Combine(outside, "saves"));
+            var service = Service(bases: new[] { _game });
+            var backup = service.Backup("port", new[] { Write(Path.Combine(_saves, "a.sav"), "real") }.Select(Path.GetDirectoryName).ToArray());
+            UninstallPlanTests.Junction(Path.Combine(_game, "link"), outside);
+            var through = Path.Combine(_game, "link", "saves");
+            ClaimOriginal("port", backup, Path.Combine(through, "a.sav"));
+
+            var written = service.Restore("port", backup.Id, new[] { through });
+
+            Assert.AreEqual(0, written);
+            Assert.IsFalse(File.Exists(Path.Combine(outside, "saves", "a.sav")));
+        }
+
+        [Test]
+        public void Restore_NeverWritesIntoAFolderSwappedForALink()
+        {
+            var saves2 = Path.Combine(_game, "saves2");
+            Write(Path.Combine(saves2, "a.sav"), "real");
+            var service = Service(bases: new[] { _game });
+            var backup = service.Backup("port", new[] { saves2 });
+            FolderRemover.Delete(saves2);
+            var victim = Path.Combine(_dir, "victim");
+            Directory.CreateDirectory(victim);
+            UninstallPlanTests.Junction(saves2, victim);
+
+            var written = service.Restore("port", backup.Id, new[] { saves2 });
+
+            Assert.AreEqual(0, written);
+            Assert.IsEmpty(Directory.GetFiles(victim));
+        }
+
+        [Test]
+        public void Restore_WorksWhenTheBaseItselfIsBehindALink()
+        {
+            var real = Path.Combine(_dir, "realgame");
+            Write(Path.Combine(real, "saves", "a.sav"), "old");
+            var linked = Path.Combine(_dir, "linkedgame");
+            UninstallPlanTests.Junction(linked, real);
+            var spec = Path.Combine(linked, "saves");
+            var service = Service(bases: new[] { linked });
+            var backup = service.Backup("port", new[] { spec });
+            File.WriteAllText(Path.Combine(spec, "a.sav"), "new");
+
+            Assert.AreEqual(1, service.Restore("port", backup.Id, new[] { spec }));
+            Assert.AreEqual("old", File.ReadAllText(Path.Combine(spec, "a.sav")));
+        }
+
+        [Test]
+        public void Backup_AnOldBackupThatCannotBeRemoved_IsLoggedNotFailed()
+        {
+            Write(Path.Combine(_saves, "a.sav"), "x");
+            var warned = new List<string>();
+            var service = Service();
+            service.Warn = (text, ex) => warned.Add(text);
+            var oldest = service.Backup("port", new[] { _saves });
+            for (var i = 0; i < 9; i++) service.Backup("port", new[] { _saves });
+            var held = Directory.GetFiles(Path.Combine(_backups, "port", oldest.Id), "a.sav", SearchOption.AllDirectories).Single();
+
+            using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                var made = service.Backup("port", new[] { _saves });
+                Assert.IsNotNull(made);
+                Assert.AreEqual(1, warned.Count);
+                Assert.IsTrue(service.List("port").Any(b => b.Id == made.Id));
+            }
+        }
+
+        [Test]
+        public void Backup_ManyAtOnceOnOneProject_LoseAndDuplicateNothing()
+        {
+            Write(Path.Combine(_saves, "a.sav"), "x");
+            var service = new SaveBackupService(_backups, () => _clock);
+
+            var ids = Enumerable.Range(0, 8).Select(_ => System.Threading.Tasks.Task.Run(() => service.Backup("port", new[] { _saves }).Id)).ToArray()
+                .Select(t => t.Result).ToList();
+
+            CollectionAssert.AllItemsAreUnique(ids);
+            CollectionAssert.AreEquivalent(ids, service.List("port").Select(b => b.Id));
+            Assert.IsEmpty(Directory.GetDirectories(Path.Combine(_backups, "port"), ".tmp-*"));
         }
 
         [Test]

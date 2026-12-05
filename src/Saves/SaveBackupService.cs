@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -43,20 +44,33 @@ namespace RecompNite.Saves
         private const string FilesFolder = "files";
         private const string MapFile = "map.json";
         private static readonly Regex IdPattern = new Regex(@"^\d{4}-\d{2}-\d{2}_\d{6}(_\d+)?$");
-        // one backup or prune at a time, whichever service instance asks
-        private static readonly object _gate = new object();
+        // one backup, restore or prune at a time per project, whichever service instance asks
+        private static readonly ConcurrentDictionary<string, object> _locks = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
         private readonly string _root;
         private readonly Func<DateTime> _now;
         private readonly long _maxTotalBytes;
+        private readonly IReadOnlyList<string> _bases;
 
-        public SaveBackupService(string backupsRoot, Func<DateTime> now) : this(backupsRoot, now, DefaultMaxTotalBytes) { }
+        // bases: the folders a save path may sit directly inside (SaveLocator.Bases). A link below one of them is never
+        // followed; the base and everything above it may be a link, as an install folder on a junction is legitimate.
+        public SaveBackupService(string backupsRoot, Func<DateTime> now, IEnumerable<string> bases = null) : this(backupsRoot, now, DefaultMaxTotalBytes, bases) { }
 
-        public SaveBackupService(string backupsRoot, Func<DateTime> now, long maxTotalBytes)
+        public SaveBackupService(string backupsRoot, Func<DateTime> now, long maxTotalBytes, IEnumerable<string> bases = null)
         {
             _root = backupsRoot;
             _now = now;
             _maxTotalBytes = maxTotalBytes;
+            _bases = (bases ?? new string[0]).ToList();
+        }
+
+        // told about things that went wrong but did not stop the work
+        public Action<string, Exception> Warn { get; set; }
+
+        // returns once any backup or restore of the project that is running has finished
+        public void WaitIdle(string appId)
+        {
+            lock (LockFor(AppFolder(appId))) { }
         }
 
         // null when there was nothing to copy; throws SaveBackupException when the saves are too large, leaving nothing behind
@@ -75,6 +89,11 @@ namespace RecompNite.Saves
         public int Restore(string appId, string backupId, IReadOnlyList<string> resolvedPaths)
         {
             var appDir = AppFolder(appId);
+            lock (LockFor(appDir)) return RestoreLocked(appId, appDir, backupId, resolvedPaths);
+        }
+
+        private int RestoreLocked(string appId, string appDir, string backupId, IReadOnlyList<string> resolvedPaths)
+        {
             if (backupId == null || !IdPattern.IsMatch(backupId) || !Directory.Exists(Path.Combine(appDir, backupId)))
                 throw new SaveBackupException("That backup no longer exists.");
             var folder = Path.Combine(appDir, backupId);
@@ -90,7 +109,7 @@ namespace RecompNite.Saves
             {
                 var copy = CopyOf(files, entry.Value);
                 var target = InstallPaths.Full(entry.Key);
-                if (copy != null && target != null && SaveLocator.Covers(resolvedPaths, target)) work.Add(new KeyValuePair<string, string>(copy, target));
+                if (copy != null && target != null && SaveLocator.Covers(resolvedPaths, target) && !ThroughLink(target, resolvedPaths)) work.Add(new KeyValuePair<string, string>(copy, target));
             }
 
             BackupCore(appId, resolvedPaths, backupId);
@@ -98,7 +117,8 @@ namespace RecompNite.Saves
             var written = 0;
             foreach (var item in work)
             {
-                if (File.Exists(item.Value) && (File.GetAttributes(item.Value) & FileAttributes.ReparsePoint) != 0) continue;
+                // looked at again at the last moment: a folder may have been swapped for a link since the list was made
+                if (ThroughLink(item.Value, resolvedPaths)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(item.Value));
                 if (File.Exists(item.Value)) File.SetAttributes(item.Value, FileAttributes.Normal);
                 File.Copy(item.Key, item.Value, true);
@@ -111,6 +131,11 @@ namespace RecompNite.Saves
         private SaveBackup BackupCore(string appId, IReadOnlyList<string> resolvedPaths, string keepId)
         {
             var appDir = AppFolder(appId);
+            lock (LockFor(appDir)) return BackupLocked(appDir, resolvedPaths, keepId);
+        }
+
+        private SaveBackup BackupLocked(string appDir, IReadOnlyList<string> resolvedPaths, string keepId)
+        {
             var items = Collect(resolvedPaths);
             if (items.Count == 0) return null;
 
@@ -128,13 +153,12 @@ namespace RecompNite.Saves
                 }
                 File.WriteAllText(Path.Combine(temp, MapFile), JsonConvert.SerializeObject(map, Formatting.Indented));
 
-                lock (_gate)
-                {
-                    var id = FreeId(appDir);
-                    Directory.Move(temp, Path.Combine(appDir, id));
-                    Prune(appDir, keepId);
-                    return new SaveBackup { Id = id, Created = Created(id), Bytes = items.Sum(i => i.Length) };
-                }
+                var id = FreeId(appDir);
+                Directory.Move(temp, Path.Combine(appDir, id));
+                // the backup exists now; an old one that cannot be removed must not make it look failed
+                try { Prune(appDir, keepId); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Warn?.Invoke("Could not remove an old save backup in " + appDir + ".", ex); }
+                return new SaveBackup { Id = id, Created = Created(id), Bytes = items.Sum(i => i.Length) };
             }
             finally
             {
@@ -177,11 +201,31 @@ namespace RecompNite.Saves
             {
                 // each root gets its own numbered folder, so two roots can never collide
                 var slot = (index++).ToString(CultureInfo.InvariantCulture);
+                if (ThroughLink(root, resolvedPaths)) continue;
                 if (Directory.Exists(root)) Walk(new DirectoryInfo(root), slot);
                 else if (File.Exists(root)) Add(new FileInfo(root), Path.Combine(slot, Path.GetFileName(root)));
             }
             return items;
         }
+
+        // true when the path, or any folder above it that exists, is a link, from the base the path sits in downwards;
+        // a path in no base (a folder the player picked) is checked from the folder holding its resolved path
+        private bool ThroughLink(string path, IEnumerable<string> resolved)
+        {
+            var anchor = _bases.Where(b => InstallPaths.RelativeInside(b, path) != null).OrderByDescending(b => b.Length).FirstOrDefault();
+            if (anchor == null)
+            {
+                var spec = resolved.FirstOrDefault(r => SaveLocator.Covers(new[] { r }, path));
+                anchor = spec == null ? null : Path.GetDirectoryName(spec.TrimEnd(Path.DirectorySeparatorChar));
+            }
+            if (anchor == null) return true;
+
+            for (var p = path.TrimEnd(Path.DirectorySeparatorChar); p != null && InstallPaths.RelativeInside(anchor, p) != null; p = Path.GetDirectoryName(p))
+                if ((File.Exists(p) || Directory.Exists(p)) && IsLink(File.GetAttributes(p))) return true;
+            return false;
+        }
+
+        private static object LockFor(string appDir) => _locks.GetOrAdd(appDir, _ => new object());
 
         // the "recompdata\cache" folder holds what the port can rebuild
         private static bool IsCache(string path)

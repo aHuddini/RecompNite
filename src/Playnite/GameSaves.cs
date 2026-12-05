@@ -39,6 +39,13 @@ namespace RecompNite.Playnite
             return Run(() => Made = _service.Backup(_appId, _paths));
         }
 
+        // returns once a backup or restore of this project that is running has finished, so nothing is deleted under it
+        public void WaitIdle()
+        {
+            try { _service?.WaitIdle(_appId); }
+            catch (Exception ex) { _logger.Error(ex, "Could not wait for the save backup of " + _appId + "."); }
+        }
+
         // newest first; empty when there are none or the location is unknown
         public IReadOnlyList<SaveBackup> List()
         {

@@ -172,8 +172,8 @@ namespace RecompNite
 
             var record = game.IsInstalled ? _host.Saves.Selected(game.GameId) : null;
             if (record == null) yield break;
-            // asking the catalog here could load it while the menu opens, so before the first library update the items just show
-            var known = PeekEntry(game.GameId) == null || _host.Saves.Of(game.GameId, record, true).Known;
+            // asking the catalog here could load it while the menu opens, so until it is loaded the items just show; a game it no longer lists has no catalog location
+            var known = _entries == null || _host.Saves.Of(game.GameId, record, true).Known;
             if (known)
             {
                 yield return new GameMenuItem { MenuSection = Name, Description = "Back up saves now", Action = _ => _host.Saves.BackUpNow(game) };

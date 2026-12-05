@@ -99,7 +99,11 @@ namespace RecompNite.Playnite
             if (failure != null)
             {
                 if (!GoOnWithoutBackup(failure)) return false;
-                result = _host.Dialogs.ActivateGlobalProgress(a => FolderRemover.Delete(record.Folder), options);
+                result = _host.Dialogs.ActivateGlobalProgress(a =>
+                {
+                    saves.WaitIdle();
+                    FolderRemover.Delete(record.Folder);
+                }, options);
             }
             if (result.Error == null) return true;
 

@@ -36,8 +36,9 @@ namespace RecompNite.Playnite
                 var entry = peekOnly ? _host.PeekEntry(gameId) : _host.FindEntry(gameId);
                 var app = entry?.Projects.FirstOrDefault(p => p.Id == record.AppId);
                 var curated = entry != null && entry.IsCurated && app != null && app.Id == entry.DefaultProjectId ? entry.Curated : null;
-                var paths = SaveLocator.Locate(app, curated, record.SaveFolder, PlaceholderContext.For(record.Folder, record.GameFilePath ?? ""));
-                return new GameSaves(Service(), record.AppId, paths);
+                var ctx = PlaceholderContext.For(record.Folder, record.GameFilePath ?? "");
+                var paths = SaveLocator.Locate(app, curated, record.SaveFolder, ctx, _host.InstallRoot());
+                return new GameSaves(Service(ctx), record.AppId, paths);
             }
             catch (Exception ex)
             {
@@ -84,6 +85,11 @@ namespace RecompNite.Playnite
 
         public void RestoreChoice(Game game) => Guard(game, () =>
         {
+            if (game.IsRunning || game.IsLaunching)
+            {
+                _host.Dialogs.ShowMessage("Close " + game.Name + " before restoring its saves.", game.Name);
+                return;
+            }
             var saves = KnownSaves(game);
             if (saves == null) return;
             var backups = saves.List();
@@ -110,7 +116,7 @@ namespace RecompNite.Playnite
             var folder = _host.Dialogs.SelectFolder();
             if (string.IsNullOrEmpty(folder)) return;
 
-            var refusal = SaveLocator.CheckPickedFolder(folder, PlaceholderContext.For(record.Folder, record.GameFilePath ?? ""));
+            var refusal = SaveLocator.CheckPickedFolder(folder, PlaceholderContext.For(record.Folder, record.GameFilePath ?? ""), _host.InstallRoot());
             if (refusal != null)
             {
                 _host.Dialogs.ShowErrorMessage(refusal, game.Name);
@@ -180,12 +186,14 @@ namespace RecompNite.Playnite
         }
 
         // <install root>\_saves; null while no install folder is set
-        private SaveBackupService Service()
+        private SaveBackupService Service(PlaceholderContext ctx)
         {
             var root = _host.InstallRoot();
-            return string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root)
-                ? null
-                : new SaveBackupService(Path.Combine(root, Constants.SavesFolder), () => DateTime.Now);
+            if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root)) return null;
+            return new SaveBackupService(Path.Combine(root, Constants.SavesFolder), () => DateTime.Now, SaveLocator.Bases(ctx))
+            {
+                Warn = (text, ex) => _logger.Warn(ex, text)
+            };
         }
 
         private static string Size(long bytes) =>
