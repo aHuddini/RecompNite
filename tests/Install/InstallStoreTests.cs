@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -51,6 +52,39 @@ namespace RecompNite.Tests.Install
 
             reloaded.Remove("sm64");
             Assert.That(new InstallStore(_file).Get("sm64"), Is.Null);
+        }
+
+        // a project the catalog renamed (replaced: old -> new) keeps its install
+        [Test]
+        public void FollowRenames_MovesRecordAndSelection_Once()
+        {
+            var store = new InstallStore(_file);
+            store.Put(new InstallRecord { AppId = "old", Folder = @"C:\Ports\old", Program = "game.exe" });
+            store.SelectProject("game-1", "old");
+            var replaced = new Dictionary<string, string> { ["old"] = "mid", ["mid"] = "new" };
+
+            var moved = store.FollowRenames(replaced);
+
+            Assert.That(moved, Is.EqualTo(new[] { new KeyValuePair<string, string>("old", "new") }));
+            var reloaded = new InstallStore(_file);
+            Assert.That(reloaded.Get("old"), Is.Null);
+            Assert.That(reloaded.Get("new").Folder, Is.EqualTo(@"C:\Ports\old"));
+            Assert.That(reloaded.SelectedProject("game-1"), Is.EqualTo("new"));
+            Assert.That(reloaded.FollowRenames(replaced), Is.Empty);
+        }
+
+        [Test]
+        public void FollowRenames_NewIdAlreadyInstalled_LeavesBoth()
+        {
+            var store = new InstallStore(_file);
+            store.Put(new InstallRecord { AppId = "old", Folder = @"C:\Ports\old" });
+            store.Put(new InstallRecord { AppId = "new", Folder = @"C:\Ports
+ew" });
+
+            Assert.That(store.FollowRenames(new Dictionary<string, string> { ["old"] = "new" }), Is.Empty);
+            Assert.That(store.Get("old").Folder, Is.EqualTo(@"C:\Ports\old"));
+            Assert.That(store.Get("new").Folder, Is.EqualTo(@"C:\Ports
+ew"));
         }
 
         [Test]

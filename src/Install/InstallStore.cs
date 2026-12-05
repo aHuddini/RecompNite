@@ -75,6 +75,43 @@ namespace RecompNite.Install
             }
         }
 
+        // Records and selections of projects the catalog renamed (old id -> new id, chains followed) move to the new id.
+        // A record stays where it is when the new id already has one. Returns the ids that moved, old -> new.
+        public IReadOnlyList<KeyValuePair<string, string>> FollowRenames(IDictionary<string, string> replaced)
+        {
+            var moved = new List<KeyValuePair<string, string>>();
+            if (replaced == null || replaced.Count == 0) return moved;
+            lock (_lock)
+            {
+                foreach (var r in _state.Installs)
+                {
+                    var to = Renamed(r.AppId, replaced);
+                    if (to == null || _state.Installs.Any(x => x.AppId == to)) continue;
+                    moved.Add(new KeyValuePair<string, string>(r.AppId, to));
+                    r.AppId = to;
+                }
+                var selections = 0;
+                foreach (var gameId in _state.Selections.Keys.ToList())
+                {
+                    var to = Renamed(_state.Selections[gameId], replaced);
+                    if (to == null) continue;
+                    _state.Selections[gameId] = to;
+                    selections++;
+                }
+                if (moved.Count + selections > 0) Save();
+            }
+            return moved;
+        }
+
+        // the id a renamed project has now; null when it was not renamed
+        private static string Renamed(string id, IDictionary<string, string> replaced)
+        {
+            string to = null;
+            for (var hop = 0; hop <= Constants.MaxReplacedHops && id != null && replaced.TryGetValue(id, out var next) && next != id; hop++)
+                to = id = next;
+            return to;
+        }
+
         private State Load()
         {
             if (!File.Exists(_filePath)) return new State();

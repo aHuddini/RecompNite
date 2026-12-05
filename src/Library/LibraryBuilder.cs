@@ -10,7 +10,6 @@ namespace RecompNite.Library
     {
         private const string PcOrigin = "pc";
         private const string PickPrefix = "pc:";
-        private const int MaxReplacedHops = 5;
 
         private class Draft
         {
@@ -28,7 +27,7 @@ namespace RecompNite.Library
 
             RlApp Resolve(string id)
             {
-                for (var hop = 0; id != null && hop <= MaxReplacedHops; hop++)
+                for (var hop = 0; id != null && hop <= Common.Constants.MaxReplacedHops; hop++)
                 {
                     if (apps.TryGetValue(id, out var app)) return app;
                     if (!catalog.Replaced.TryGetValue(id, out id)) return null;

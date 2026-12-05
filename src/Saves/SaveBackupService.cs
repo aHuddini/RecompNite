@@ -64,6 +64,16 @@ namespace RecompNite.Saves
             _bases = (bases ?? new string[0]).ToList();
         }
 
+        // A renamed project's backups follow its new id. Nothing moves when an id cannot be a folder name, there is nothing
+        // to move, or the new id has backups of its own; false then.
+        public static bool MoveBackups(string backupsRoot, string fromId, string toId)
+        {
+            if (!InstallPaths.TryProjectFolder(backupsRoot, fromId, out var from) || !InstallPaths.TryProjectFolder(backupsRoot, toId, out var to)
+                || !Directory.Exists(from) || Directory.Exists(to)) return false;
+            lock (LockFor(from)) Directory.Move(from, to);
+            return true;
+        }
+
         // told about things that went wrong but did not stop the work
         public Action<string, Exception> Warn { get; set; }
 

@@ -33,6 +33,21 @@ namespace RecompNite.Tests.Saves
         [TearDown]
         public void TearDown() => FolderRemover.Delete(_dir);
 
+        [Test]
+        public void MoveBackups_RenamedProject_TakesItsBackupsAlong_UnlessTheNewIdHasSome()
+        {
+            Directory.CreateDirectory(Path.Combine(_backups, "old", "2026-12-04_100000"));
+            Directory.CreateDirectory(Path.Combine(_backups, "taken", "2026-12-04_100000"));
+            Directory.CreateDirectory(Path.Combine(_backups, "other", "2026-12-04_100000"));
+
+            Assert.That(SaveBackupService.MoveBackups(_backups, "old", "new"), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(_backups, "new", "2026-12-04_100000")), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(_backups, "old")), Is.False);
+
+            Assert.That(SaveBackupService.MoveBackups(_backups, "other", "taken"), Is.False);
+            Assert.That(Directory.Exists(Path.Combine(_backups, "other", "2026-12-04_100000")), Is.True);
+        }
+
         private SaveBackupService Service(long? cap = null, string[] bases = null)
         {
             Func<DateTime> tick = () => _clock = _clock.AddSeconds(1);

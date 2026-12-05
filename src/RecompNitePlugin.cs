@@ -193,6 +193,7 @@ namespace RecompNite
                 return games;
             }
 
+            FollowRenames(catalog);
             var includeFull = _settingsViewModel.Settings.IncludeFullList;
             var entries = LibraryBuilder.Build(catalog, curated, includeFull);
             var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
@@ -363,9 +364,39 @@ namespace RecompNite
         {
             var (catalog, curated) = await _catalog.LoadAsync(false, ct).ConfigureAwait(false);
             if (catalog == null) return null;
+            FollowRenames(catalog);
             var entries = LibraryBuilder.Build(catalog, curated, true).GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
             _entries = entries;
             return entries;
+        }
+
+        // a project the catalog renamed keeps its install record, its selection and its save backups (never deleted, only moved)
+        private void FollowRenames(RlCatalog catalog)
+        {
+            IReadOnlyList<KeyValuePair<string, string>> moved;
+            try { moved = _installs.FollowRenames(catalog.Replaced); }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not follow the catalog's renamed projects.");
+                return;
+            }
+
+            var root = _settingsViewModel.Settings.InstallRoot;
+            foreach (var pair in moved)
+            {
+                _logger.Info("Project " + pair.Key + " is now " + pair.Value + "; its install record follows it.");
+                if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root)) continue;
+                var saves = Path.Combine(root, Common.Constants.SavesFolder);
+                try
+                {
+                    if (!Saves.SaveBackupService.MoveBackups(saves, pair.Key, pair.Value) && Directory.Exists(Path.Combine(saves, pair.Key)))
+                        _logger.Warn("The save backups of " + pair.Key + " stay under that name: " + pair.Value + " already has backups.");
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "Could not move the save backups of " + pair.Key + " to " + pair.Value + ".");
+                }
+            }
         }
 
         // like FindEntry, without loading anything

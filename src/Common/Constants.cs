@@ -18,6 +18,13 @@ namespace RecompNite.Common
 
         #endregion
 
+        #region Catalog
+
+        // how far a chain of renamed projects (the catalog's replaced map) is followed
+        public const int MaxReplacedHops = 5;
+
+        #endregion
+
         #region Folders
 
         // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
