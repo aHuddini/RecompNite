@@ -68,7 +68,8 @@ namespace RecompNite.Saves
             if (full == null) return "Choose a folder on this PC.";
             full = full.TrimEnd(Path.DirectorySeparatorChar);
             var root = (Path.GetPathRoot(full) ?? "").TrimEnd(Path.DirectorySeparatorChar);
-            if (string.Equals(full, root, StringComparison.OrdinalIgnoreCase) || IsBaseOrHoldsOne(full, ctx, installRoot) || IsInOrAroundBackups(full, installRoot))
+            if (string.Equals(full, root, StringComparison.OrdinalIgnoreCase) || IsBaseOrHoldsOne(full, ctx, installRoot) || IsInOrAroundBackups(full, installRoot)
+                || IsInOtherProject(full, ctx, installRoot))
                 return "That folder is too broad to back up. Choose the folder the game keeps its saves in.";
             return null;
         }
@@ -120,10 +121,8 @@ namespace RecompNite.Saves
             if (!bases.Any(b => InstallPaths.RelativeInside(b, masked) != null)) return false;
             if (IsBaseOrHoldsOne(masked, ctx, installRoot) || IsInOrAroundBackups(masked, installRoot)) return false;
 
-            var ownFolder = !string.IsNullOrWhiteSpace(ctx.Install) && InstallPaths.RelativeInside(ctx.Install, masked) != null;
-            // the install root holds every project; only this project's own folder is its to read
-            if (!ownFolder && !string.IsNullOrWhiteSpace(installRoot) && InstallPaths.RelativeInside(installRoot, masked) != null) return false;
-            if (ownFolder) return true;
+            if (IsInOtherProject(masked, ctx, installRoot)) return false;
+            if (!string.IsNullOrWhiteSpace(ctx.Install) && InstallPaths.RelativeInside(ctx.Install, masked) != null) return true;
 
             foreach (var b in bases.Where(b => !Same(b, ctx.Install ?? "")))
             {
@@ -133,6 +132,16 @@ namespace RecompNite.Saves
                 if (first.IndexOf(Star) >= 0 || OffLimits.Contains(first, StringComparer.OrdinalIgnoreCase)) return false;
             }
             return true;
+        }
+
+        // The install root holds every project; a path under it is only this project's to read when it is inside the
+        // project's own folder, and that folder is itself inside the root (a located folder that holds the root is not).
+        private static bool IsInOtherProject(string path, PlaceholderContext ctx, string installRoot)
+        {
+            if (string.IsNullOrWhiteSpace(installRoot) || InstallPaths.RelativeInside(installRoot, path) == null) return false;
+            var own = !string.IsNullOrWhiteSpace(ctx.Install) && InstallPaths.RelativeInside(installRoot, ctx.Install) != null
+                && InstallPaths.RelativeInside(ctx.Install, path) != null;
+            return !own;
         }
 
         // equal to a base or to the install root, or a folder that has one inside it (C:\, C:\Users, the AppData folder)

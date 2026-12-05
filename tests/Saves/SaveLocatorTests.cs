@@ -123,6 +123,7 @@ namespace RecompNite.Tests.Saves
         [TestCase(@"D:\Ports")]
         [TestCase(@"D:\Ports\RecompNite\_saves")]
         [TestCase(@"D:\Ports\RecompNite\_saves\port")]
+        [TestCase(@"D:\Ports\RecompNite\other-port\saves")]
         [TestCase(@"C:\Users\u\AppData")]
         [TestCase("saves")]
         [TestCase("")]
@@ -148,6 +149,20 @@ namespace RecompNite.Tests.Saves
             CollectionAssert.AreEqual(new[] { picked }, SaveLocator.Locate(App("{install}"), null, picked, Ctx, Root));
             Assert.IsEmpty(SaveLocator.Locate(App(), null, null, Ctx, Root));
             Assert.IsEmpty(SaveLocator.Locate(App(), null, @"C:\", Ctx, Root));
+        }
+
+        [Test]
+        public void Resolve_LocatedFolderThatHoldsTheInstallRoot_StillCannotReachOtherProjects()
+        {
+            var located = new PlaceholderContext
+            {
+                Install = @"D:\Games", Data = @"D:\Games\recompdata", Game = "", Documents = Ctx.Documents,
+                Local = Ctx.Local, Config = Ctx.Config, AppData = Ctx.AppData, Home = Ctx.Home
+            };
+            var resolved = SaveLocator.Resolve(new[] { "{install}/saves", "{install}/RecompNite/other-port/saves", "{install}/RecompNite/port/saves", "{install}/RecompNite/_saves/port" },
+                located, @"D:\Games\RecompNite");
+
+            Assert.AreEqual(new[] { @"D:\Games\saves" }, resolved);
         }
 
         [TestCase(@"D:\Ports\RecompNite\port\saves", @"D:\Ports\RecompNite\port\saves\slot1\a.sav", true)]
