@@ -74,10 +74,23 @@ namespace RecompNite.Tests.Library
         {
             var (entry, project) = Tricky(true);
 
-            var meta = GameMetadataMapper.Map(entry, project, new InstallRecord { AppId = project.Id, Folder = @"C:\RecompNite\opentricky" });
+            var meta = GameMetadataMapper.Map(entry, project, new InstallRecord { AppId = project.Id, Folder = @"C:\RecompNite\opentricky", Program = "Tricky.exe" },
+                path => path == @"C:\RecompNite\opentricky\Tricky.exe");
 
             Assert.That(meta.IsInstalled, Is.True);
             Assert.That(meta.InstallDirectory, Is.EqualTo(@"C:\RecompNite\opentricky"));
+        }
+
+        // a folder deleted by hand or on an unplugged drive
+        [Test]
+        public void Map_RecordedProgramMissing_IsNotInstalled()
+        {
+            var (entry, project) = Tricky(true);
+
+            var meta = GameMetadataMapper.Map(entry, project, new InstallRecord { AppId = project.Id, Folder = @"C:\RecompNite\opentricky", Program = "Tricky.exe" },
+                path => false);
+
+            Assert.That(meta.IsInstalled, Is.False);
         }
 
         [Test]

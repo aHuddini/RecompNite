@@ -15,19 +15,22 @@ namespace RecompNite.Library
     {
         private const string RecompLauncherSite = "https://recomplauncher.com";
 
-        public static GameMetadata Map(LibraryEntry e, RlApp project, InstallRecord installed)
+        public static GameMetadata Map(LibraryEntry e, RlApp project, InstallRecord installed, Func<string, bool> fileExists = null)
         {
             var about = e.SubGame?.About ?? project.About;
             var multiplayer = MultiplayerClassifier.Classify(project, e.Curated);
             var ai = AiUsageFormatter.Describe(project, e.Curated);
+            // installed only while the recorded program is still there; fileExists is File.Exists unless a test says otherwise
+            var exists = fileExists ?? System.IO.File.Exists;
+            var isInstalled = installed?.Folder != null && installed.Program != null && exists(System.IO.Path.Combine(installed.Folder, installed.Program));
 
             var meta = new GameMetadata
             {
                 GameId = e.GameId,
                 Name = e.Name,
                 Source = new MetadataNameProperty(e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
-                IsInstalled = installed != null,
-                InstallDirectory = installed?.Folder,
+                IsInstalled = isInstalled,
+                InstallDirectory = isInstalled ? installed.Folder : null,
                 Icon = File(e.SubGame?.Icon ?? project.Icon),
                 CoverImage = File(e.SubGame?.Cover ?? project.Cover),
                 BackgroundImage = File(e.SubGame?.Hero ?? project.Hero),
