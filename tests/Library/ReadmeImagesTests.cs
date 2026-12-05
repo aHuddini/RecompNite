@@ -37,10 +37,22 @@ namespace RecompNite.Tests.Library
                 "![logo](docs/logo.svg)\n" +
                 "![kofi](https://storage.ko-fi.com/cdn/kofi2.png)\n" +
                 "![plain](http://example.com/shot.png)\n" +
+                "![elsewhere](https://example.com/shot.png)\n" +
+                "<img src=\"https://192.168.1.1/admin.png\">\n" +
                 "<img src=\"data:image/png;base64,AAAA\">\n" +
                 "![shot](docs/shot.png)";
 
             Assert.That(ReadmeImages.Extract(readme, Repo), Is.EqualTo(new[] { Raw + "docs/shot.png" }));
+        }
+
+        [Test]
+        public void Extract_AHostileReadme_GivesNothingInsteadOfHanging()
+        {
+            var unclosed = string.Concat(System.Linq.Enumerable.Repeat("<img a ", 20000));
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            Assert.That(ReadmeImages.Extract(unclosed, Repo), Is.Empty);
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(2));
         }
 
         [Test]

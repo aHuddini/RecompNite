@@ -11,11 +11,18 @@ namespace RecompNite.Library
     {
         // Tuning: a strip the player can scroll in one or two flicks
         public const int MaxImages = 8;
+        // the longest real README in the catalog is well under this; a bigger one is cut, not parsed whole
+        private const int MaxReadmeChars = 512 * 1024;
+        private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
+
+        // a README is written by whoever owns the repo: its pictures are fetched only from GitHub, so a link in it
+        // can't reach the player's network or tell another server they opened the panel
+        private static readonly string[] ScreenshotHosts = { "github.com", "githubusercontent.com" };
 
         private static readonly Regex MarkdownImage = new Regex(@"!\[[^\]]*\]\(\s*<?([^\s)>]+)>?(?:\s+(?:""[^""]*""|'[^']*'))?\s*\)",
-            RegexOptions.CultureInvariant);
+            RegexOptions.CultureInvariant, MatchTimeout);
         private static readonly Regex HtmlImage = new Regex(@"<img\b[^>]*?\bsrc\s*=\s*([""'])(.*?)\1",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline, MatchTimeout);
 
         // hosts that serve badges, buttons and widgets rather than pictures of the game
         private static readonly string[] BadgeHosts =
@@ -34,11 +41,18 @@ namespace RecompNite.Library
             return new[] { root + "README.md", root + "readme.md", root + "Readme.md" };
         }
 
-        // the README's pictures in the order they appear: https only, relative paths resolved in the repo, badges out
+        // the README's pictures in the order they appear: https on GitHub only, relative paths resolved in the repo,
+        // badges out. Nothing for a README that takes too long to read.
         public static IReadOnlyList<string> Extract(string markdown, string repo)
         {
             if (string.IsNullOrEmpty(markdown) || SafeUrl.GitHubRepo(repo) == null) return new string[0];
-            var root = new Uri(RawRoot(repo));
+            if (markdown.Length > MaxReadmeChars) markdown = markdown.Substring(0, MaxReadmeChars);
+            try { return Pictures(markdown, new Uri(RawRoot(repo))); }
+            catch (RegexMatchTimeoutException) { return new string[0]; }
+        }
+
+        private static IReadOnlyList<string> Pictures(string markdown, Uri root)
+        {
             return MarkdownImage.Matches(markdown).Cast<Match>().Select(m => (m.Index, Src: m.Groups[1].Value))
                 .Concat(HtmlImage.Matches(markdown).Cast<Match>().Select(m => (m.Index, Src: m.Groups[2].Value)))
                 .OrderBy(m => m.Index)
@@ -59,7 +73,7 @@ namespace RecompNite.Library
             // "/docs/a.png" in a README means the repo's root, not the host's
             else if (src.StartsWith("/")) src = src.TrimStart('/');
             if (!Uri.TryCreate(root, src, out var uri)) return null;
-            var url = SafeUrl.Https(uri.AbsoluteUri);
+            var url = SafeUrl.Https(uri.AbsoluteUri, ScreenshotHosts);
             if (url == null) return null;
             // a picture linked as a page on github.com is served from its raw address
             var u = new Uri(url);

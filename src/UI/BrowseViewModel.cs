@@ -436,7 +436,7 @@ namespace RecompNite.UI
             string readme;
             try { readme = await _host.Readme(addresses, CancellationToken.None); }
             catch (Exception) { return; }
-            var urls = ReadmeImages.Extract(readme, repo);
+            var urls = await Task.Run(() => ReadmeImages.Extract(readme, repo));
             if (urls.Count == 0 || Details != details || details.ShotsRepo != repo) return;
 
             var thumbs = await Task.WhenAll(urls.Select(u => _host.Images.GetAsync(new[] { u }, 1, Pixels(ShotHeight), () => Details == details, MinShotWidth)));
