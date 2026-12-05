@@ -25,6 +25,8 @@ namespace RecompNite.Install
             return true;
         }
 
+        internal static bool IsDeviceName(string name) => DeviceName.IsMatch(name ?? "");
+
         // never the root itself, never a sibling that merely shares its name as a prefix
         public static bool CanDeleteFolder(string root, string folder) => RelativeInside(root, folder) != null;
 

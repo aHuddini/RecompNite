@@ -108,6 +108,17 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Pills_UpdateOfLocatedInstall_NamesOnlyTheNewTag()
+        {
+            var app = App("green", null);
+            var located = new InstallRecord { AppId = "p", Tag = null, Located = true };
+
+            var pills = PillBuilder.For(EntryFor(app), app, located, "v1.3");
+
+            Assert.That(pills.Select(p => p.Text), Does.Contain("Update \u2192 v1.3"));
+        }
+
+        [Test]
         public void Pills_AiAndMultiplayer()
         {
             var app = App("green", null);

@@ -155,7 +155,7 @@ namespace RecompNite.Playnite
         }
 
         // returns the folder the player confirms the installer used, or null
-        private static string RunInstaller(IDialogsFactory dialogs, RlApp app, string path, string gameName)
+        internal static string RunInstaller(IDialogsFactory dialogs, RlApp app, string path, string gameName)
         {
             var exitCode = 0;
             var result = dialogs.ActivateGlobalProgress(async a =>
@@ -189,7 +189,7 @@ namespace RecompNite.Playnite
         }
 
         // the program must sit inside the folder; it is recorded relative to it
-        private static string AskForProgram(IDialogsFactory dialogs, string folder, RlApp app, string gameName)
+        internal static string AskForProgram(IDialogsFactory dialogs, string folder, RlApp app, string gameName)
         {
             dialogs.ShowMessage("Choose the program that starts " + ProjectName(app) + ".", gameName);
             while (true)
@@ -205,13 +205,15 @@ namespace RecompNite.Playnite
         private static void ShowFailure(IDialogsFactory dialogs, string gameName, Exception error)
         {
             _logger.Error(error, "Install of " + gameName + " failed.");
-            var reason = error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
-                : error is HttpRequestException ? "The download failed. Check the connection and try again."
-                : error.Message;
-            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + reason, gameName);
+            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + FailureReason(error), gameName);
         }
 
-        private static void TryDeleteFolder(string folder)
+        internal static string FailureReason(Exception error) =>
+            error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
+            : error is HttpRequestException ? "The download failed. Check the connection and try again."
+            : error.Message;
+
+        internal static void TryDeleteFolder(string folder)
         {
             try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -223,7 +225,7 @@ namespace RecompNite.Playnite
         internal static string ProjectName(RlApp app) => string.IsNullOrWhiteSpace(app.Name) ? app.Id : app.Name;
 
         // reports on the calling thread; Playnite's progress setters marshal to the UI themselves
-        private class Reporter : IProgress<double>
+        internal class Reporter : IProgress<double>
         {
             private readonly Action<double> _report;
             public Reporter(Action<double> report) { _report = report; }

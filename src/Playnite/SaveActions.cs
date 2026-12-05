@@ -202,7 +202,7 @@ namespace RecompNite.Playnite
             : (bytes / 1048576.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
 
         // notifications are a UI collection; the after-session copy finishes on another thread
-        private static void OnUi(Action action)
+        internal static void OnUi(Action action)
         {
             void Safe()
             {

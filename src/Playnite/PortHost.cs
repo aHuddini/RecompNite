@@ -23,6 +23,8 @@ namespace RecompNite.Playnite
         public Action<string> NotifyError { get; set; }
         // save backups; before an update, `Saves.Of(gameId, record).BackUp()`
         public SaveActions Saves { get; set; }
+        // takes the "Update available" notification of a project away once it is updated
+        public Action<string> ClearUpdateNotice { get; set; }
         // Playnite has no cancel event for an uninstall; this clears the game's "uninstalling" state instead
         public Action<Guid> UninstallCancelled { get; set; }
         // sets a game installed from a record, after Playnite has handled an uninstall

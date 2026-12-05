@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Models;
@@ -30,6 +32,12 @@ namespace RecompNite
         private readonly CatalogService _catalog;
         private readonly InstallStore _installs;
         private readonly PortHost _host;
+        private readonly UpdateActions _updates;
+        private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
+        // app id -> the tag already announced this session, so a dismissed notification is not raised again every check
+        private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
+        private DispatcherTimer _updateTimer;
+        private int _checking;
         // every entry of the last library update, full list included, by game id
         private volatile Dictionary<string, LibraryEntry> _entries;
 
@@ -70,6 +78,11 @@ namespace RecompNite
                 PeekEntry = PeekEntry,
                 Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
                 NotifyError = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Error)),
+                ClearUpdateNotice = appId => SaveActions.OnUi(() =>
+                {
+                    _announced.TryRemove(appId, out _);
+                    PlayniteApi.Notifications.Remove(UpdateNoticeId(appId));
+                }),
                 UninstallCancelled = ClearUninstalling,
                 MarkInstalled = (id, record) =>
                 {
@@ -78,6 +91,76 @@ namespace RecompNite
                 }
             };
             _host.Saves = new SaveActions(_host);
+            _updates = new UpdateActions(_host);
+        }
+
+        public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
+        {
+            _updateTimer = new DispatcherTimer { Interval = Common.Constants.CacheMaxAge };
+            _updateTimer.Tick += (s, e) => StartUpdateCheck();
+            _updateTimer.Start();
+            StartUpdateCheck();
+        }
+
+        public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
+        {
+            _updateTimer?.Stop();
+            _stopping.Cancel();
+        }
+
+        private static string UpdateNoticeId(string appId) => "recompnite-update-" + appId;
+
+        private void StartUpdateCheck() => Task.Run(CheckForUpdatesAsync);
+
+        // Tells the player about newer releases of installed ports. It uses the 6 hour GitHub cache and never shows an error:
+        // being offline or rate limited just means no notification this time.
+        private async Task CheckForUpdatesAsync()
+        {
+            if (Interlocked.Exchange(ref _checking, 1) == 1) return;
+            try
+            {
+                var records = _installs.All().Where(r => r.Folder != null).ToList();
+                if (records.Count == 0) return;
+                var ct = _stopping.Token;
+                var entries = _entries ?? await LoadEntriesAsync(ct).ConfigureAwait(false);
+                if (entries == null) return;
+
+                var projects = new Dictionary<string, (LibraryEntry Entry, RlApp App)>();
+                foreach (var entry in entries.Values)
+                    foreach (var app in entry.Projects)
+                        if (!projects.ContainsKey(app.Id)) projects[app.Id] = (entry, app);
+
+                var pending = await UpdateService.CheckAsync(
+                    records.Where(r => projects.ContainsKey(r.AppId)).Select(r => (r, projects[r.AppId].App)).ToList(),
+                    async repo => GitHubReleasesClient.Latest(await _host.Installer.GitHub.GetReleasesAsync(repo, false, ct).ConfigureAwait(false)),
+                    (text, ex) => _logger.Warn(ex, text)).ConfigureAwait(false);
+
+                foreach (var update in pending)
+                {
+                    if (_announced.TryGetValue(update.App.Id, out var tag) && tag == update.Latest.TagName) continue;
+                    var entry = projects[update.App.Id].Entry;
+                    var game = PlayniteApi.Database.Games.FirstOrDefault(g => g.PluginId == Id && g.GameId == entry.GameId);
+                    if (game == null) continue;
+                    _announced[update.App.Id] = update.Latest.TagName;
+                    var appId = update.App.Id;
+                    var app = update.App;
+                    SaveActions.OnUi(() =>
+                    {
+                        PlayniteApi.Notifications.Remove(UpdateNoticeId(appId));
+                        PlayniteApi.Notifications.Add(new NotificationMessage(UpdateNoticeId(appId),
+                            UpdateService.NotificationText(game.Name, update.Record, update.Latest), NotificationType.Info,
+                            () => Guarded(game, (g, e) => _updates.Update(g, e, app))));
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "The update check did not finish.");
+            }
+            finally
+            {
+                Volatile.Write(ref _checking, 0);
+            }
         }
 
         public override ISettings GetSettings(bool firstRunSettings) => _settingsViewModel;
@@ -163,6 +246,9 @@ namespace RecompNite
             if (args.Games.Count != 1 || args.Games[0].PluginId != Id) yield break;
             var game = args.Games[0];
             yield return new GameMenuItem { MenuSection = Name, Description = "Choose project…", Action = _ => Guarded(game, ChooseProject) };
+            if (game.IsInstalled && _host.Saves.Selected(game.GameId) != null)
+                yield return new GameMenuItem { MenuSection = Name, Description = "Update", Action = menu => Guarded(game, (g, e) => _updates.Update(g, e, ProjectFor(e, out _))) };
+            yield return new GameMenuItem { MenuSection = Name, Description = "Release history", Action = menu => Guarded(game, (g, e) => _updates.ShowHistory(g, e, ProjectFor(e, out _), HasDelistedTag(g))) };
             if (!game.IsInstalled)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Locate existing install…", Action = _ => Guarded(game, LocateInstall) };
             // only once there is a game file to change; the first Play asks for it
@@ -278,15 +364,21 @@ namespace RecompNite
             var entries = _entries;
             if (entries == null)
             {
-                PlayniteApi.Dialogs.ActivateGlobalProgress(async a =>
-                {
-                    var (catalog, curated) = await _catalog.LoadAsync(false, a.CancelToken).ConfigureAwait(false);
-                    if (catalog != null)
-                        _entries = LibraryBuilder.Build(catalog, curated, true).GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
-                }, new GlobalProgressOptions("Loading the catalog…", false));
+                PlayniteApi.Dialogs.ActivateGlobalProgress(async a => await LoadEntriesAsync(a.CancelToken).ConfigureAwait(false),
+                    new GlobalProgressOptions("Loading the catalog…", false));
                 entries = _entries;
             }
             return entries != null && entries.TryGetValue(gameId, out var entry) ? entry : null;
+        }
+
+        // null when there is no catalog at all
+        private async Task<Dictionary<string, LibraryEntry>> LoadEntriesAsync(CancellationToken ct)
+        {
+            var (catalog, curated) = await _catalog.LoadAsync(false, ct).ConfigureAwait(false);
+            if (catalog == null) return null;
+            var entries = LibraryBuilder.Build(catalog, curated, true).GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
+            _entries = entries;
+            return entries;
         }
 
         // like FindEntry, without loading anything

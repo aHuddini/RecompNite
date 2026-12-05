@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RecompNite.Catalog;
 using RecompNite.Common;
 using RecompNite.Install;
+using RecompNite.Net;
 
 namespace RecompNite.Library
 {
@@ -55,8 +56,8 @@ namespace RecompNite.Library
 
             if (delisted) Add(Constants.DelistedLabel, PillKind.Warn, "RecompLauncher no longer lists this game");
 
-            if (installed != null && !string.IsNullOrEmpty(latestTag) && !string.Equals(installed.Tag, latestTag, StringComparison.Ordinal))
-                Add("Update " + installed.Tag + " → " + latestTag, PillKind.Info, "A newer release is available");
+            if (!string.IsNullOrEmpty(latestTag) && UpdateService.IsUpdate(installed, new GhRelease { TagName = latestTag }))
+                Add("Update " + (string.IsNullOrEmpty(installed.Tag) ? "" : installed.Tag + " ") + "→ " + latestTag, PillKind.Info, "A newer release is available");
 
             return pills;
         }
