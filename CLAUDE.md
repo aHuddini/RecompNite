@@ -48,6 +48,8 @@ powershell -ExecutionPolicy Bypass -File scripts/package_extension.ps1
 Always run all four steps in order. Version is read from `version.txt`; `extension.yaml` must match it (the package script checks).
 Output: `pext/RecompNite-<version>.pext`.
 
+Curate: `powershell -ExecutionPolicy Bypass -File scripts/curate.ps1` opens a page (`scripts/out/curator.html`) to edit `catalog/curated.json`; rebuild and package to bundle the list.
+
 ## Architecture
 
 Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: `docs/superpowers/specs/2026-12-03-recompnite-design.md`.
