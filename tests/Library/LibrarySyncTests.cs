@@ -18,6 +18,15 @@ namespace RecompNite.Tests.Library
             Assert.That(plan.MarkDelisted, Is.Empty);
         }
 
+        // added from the Recomps view with the full list off: the next sync must not take it away again
+        [Test]
+        public void Plan_FullListOff_KeepsGamesThePlayerAdded()
+        {
+            var plan = LibrarySync.Plan(new[] { ("added", false, false), ("extra", false, false) }, Ids(), Ids("added", "extra"), Ids("added"));
+
+            Assert.That(plan.Remove, Is.EqualTo(new[] { "extra" }));
+        }
+
         [Test]
         public void Plan_InstalledGame_IsNeverRemoved()
         {

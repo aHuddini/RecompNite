@@ -576,7 +576,7 @@ namespace RecompNite
             {
                 var db = PlayniteApi.Database;
                 var mine = db.Games.Where(g => g.PluginId == Id).ToList();
-                var plan = LibrarySync.Plan(mine.Select(g => (g.GameId, g.IsInstalled, HasDelistedTag(g))), current, full);
+                var plan = LibrarySync.Plan(mine.Select(g => (g.GameId, g.IsInstalled, HasDelistedTag(g))), current, full, _installs.Kept());
 
                 var byId = mine.GroupBy(g => g.GameId).ToDictionary(g => g.Key, g => g.ToList());
                 IEnumerable<Game> Of(IEnumerable<string> ids) => ids.SelectMany(id => byId[id]).ToList();

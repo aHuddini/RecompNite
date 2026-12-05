@@ -29,6 +29,14 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public void Keep_SurvivesAReload()
+        {
+            new InstallStore(_file).Keep("super-mario-64");
+
+            Assert.That(new InstallStore(_file).Kept(), Is.EquivalentTo(new[] { "super-mario-64" }));
+        }
+
+        [Test]
         public void PutThenReload_RoundTrips()
         {
             new InstallStore(_file).Put(new InstallRecord

@@ -15,6 +15,8 @@ namespace RecompNite.Install
             public List<InstallRecord> Installs { get; set; } = new List<InstallRecord>();
             // Playnite game id -> chosen catalog app id
             public Dictionary<string, string> Selections { get; set; } = new Dictionary<string, string>();
+            // Playnite game ids the player added to the library themselves; the library sync never removes them
+            public HashSet<string> Kept { get; set; } = new HashSet<string>();
         }
 
         private static readonly JsonSerializerSettings _json = new JsonSerializerSettings
@@ -75,6 +77,19 @@ namespace RecompNite.Install
             }
         }
 
+        public void Keep(string gameId)
+        {
+            lock (_lock)
+            {
+                if (_state.Kept.Add(gameId)) Save();
+            }
+        }
+
+        public HashSet<string> Kept()
+        {
+            lock (_lock) return new HashSet<string>(_state.Kept);
+        }
+
         // Records and selections of projects the catalog renamed (old id -> new id, chains followed) move to the new id.
         // A record stays where it is when the new id already has one. Returns the ids that moved, old -> new.
         public IReadOnlyList<KeyValuePair<string, string>> FollowRenames(IDictionary<string, string> replaced)
@@ -122,6 +137,7 @@ namespace RecompNite.Install
                 {
                     if (state.Installs == null) state.Installs = new List<InstallRecord>();
                     if (state.Selections == null) state.Selections = new Dictionary<string, string>();
+                    if (state.Kept == null) state.Kept = new HashSet<string>();
                     return state;
                 }
             }

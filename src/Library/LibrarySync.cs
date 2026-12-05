@@ -6,13 +6,16 @@ namespace RecompNite.Library
     // decides what happens to games already in the Playnite library; knows nothing of Playnite
     public static class LibrarySync
     {
-        // current: ids the settings produce now; full: ids the full list would produce
+        // current: ids the settings produce now; full: ids the full list would produce; kept: games the player added
+        // themselves, which stay whatever the settings say
         public static (IReadOnlyList<string> Remove, IReadOnlyList<string> MarkDelisted, IReadOnlyList<string> Unmark) Plan(
-            IEnumerable<(string GameId, bool IsInstalled, bool HasDelistedTag)> existing, ISet<string> current, ISet<string> full)
+            IEnumerable<(string GameId, bool IsInstalled, bool HasDelistedTag)> existing, ISet<string> current, ISet<string> full,
+            ISet<string> kept = null)
         {
             var list = existing.ToList();
             // the full list is off: the game is still listed, just not wanted here
-            var remove = list.Where(g => !g.IsInstalled && full.Contains(g.GameId) && !current.Contains(g.GameId)).Select(g => g.GameId).ToList();
+            var remove = list.Where(g => !g.IsInstalled && full.Contains(g.GameId) && !current.Contains(g.GameId)
+                && (kept == null || !kept.Contains(g.GameId))).Select(g => g.GameId).ToList();
             var delisted = list.Where(g => !current.Contains(g.GameId) && !full.Contains(g.GameId));
             // a game that is about to be removed has no tag left to take off
             return (remove,
