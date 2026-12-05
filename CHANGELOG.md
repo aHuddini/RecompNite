@@ -2,7 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-04
 
 ### Added
-- Library add-on scaffold.
+- Playnite library add-on listing recompiled and decompiled ports, one entry per game, with RecompNite's curated picks shown as their own source beside the opt-in full RecompLauncher list.
+- Per-game project picker with recommended project, status, player rating, stars and release data.
+- Labels for AI usage, malware scan result, multiplayer and rating.
+- Port install from GitHub releases for zip, rar, tar.gz, tar.xz, 7z, exe and msi downloads, with checksum verification and a confirmation before any red-scan download.
+- Manifest-driven launch with game-file prompt and one-time setup step.
+- Uninstall and update with release history, update notifications and backups of replaced files.
+- Save backups after each session, before update and before uninstall, with restore.
+- Cached catalog and curated list with offline fallback to the bundled curated list.

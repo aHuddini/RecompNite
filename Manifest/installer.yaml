@@ -5,4 +5,10 @@ Packages:
     ReleaseDate: 2026-12-03
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.1.0/RecompNite-0_1_0.pext'
     Changelog:
-      - '[New] First release: recomp and decomp ports as a Playnite library.'
+      - '[New] Recomp and decomp ports as one Playnite library entry per game.'
+      - '[New] RecompNite''s curated picks first, the full RecompLauncher list on request.'
+      - '[New] AI usage, malware scan, multiplayer and rating labels.'
+      - '[New] Install, play, update and uninstall ports from Playnite.'
+      - '[New] Save backups after every session, with restore.'
+      - '[Known Issue] 7z downloads are untested on real files.'
+      - '[Known Issue] Extra discs and keys some ports ask for are not supported yet.'

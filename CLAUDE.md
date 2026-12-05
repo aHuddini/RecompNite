@@ -50,12 +50,17 @@ Output: `pext/RecompNite-<version>.pext`.
 
 ## Architecture
 
-Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`.
+Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: the design spec.
 
-- **Sources**: `RecompNite` (the bundled curated list) and `RecompLauncher` (the full catalog). Attribution text lives in `Constants.Attribution`.
-- **Catalog**: `https://recomplauncher.com/pc-catalog.json`, cached 6 h. Curated list: `catalog/curated.json`, bundled in the `.pext` and refreshed from GitHub.
-- **GitHub**: per repo, cached 6 h with `If-None-Match`; back off on 403/408/429/5xx; User-Agent `RecompNite/<version>`; no personal details in any request.
-- **Packaging**: the `.pext` carries `RecompNite.dll`, SharpCompress and the DLLs it needs. Playnite ships the SDK and Newtonsoft.Json, so those stay out.
+Three layers; pure logic never touches Playnite or the disk, Playnite classes never decide, UI classes only show.
+
+- **Pure logic** (unit-tested): `Catalog` (parse RecompLauncher's catalog), `Curated` (the owner's list), `Library` (entries, classifiers, pills, metadata), `Install` (asset matching, extraction, checksums, install records, update planning), `Launch` (manifest to program, arguments, environment), `Saves` (where saves live, backup, restore).
+- **Network**: `Net` holds the cached fetcher (6 h, `If-None-Match`, back-off on 403/408/429/5xx) and the GitHub releases client. Catalog and curated list share it; User-Agent `RecompNite/<version>`, no personal details.
+- **Playnite**: `Playnite` holds the install, uninstall and play controllers and the save and update actions. They reach the plugin through the narrow `PortHost` (a bag of delegates: dialogs, install store, current project, notifications), never the plugin itself.
+- **UI**: `UI` (project picker, release history, pills, file prompt) and `Settings` (two settings: full list on/off, install folder).
+- **Sources**: `RecompNite` (the bundled and online curated list) and `RecompLauncher` (the full catalog). Attribution text: `Constants.Attribution`.
+- **Constants**: shared and outside-world values in `Constants.cs`; one class's tuning is a `private const` / `static readonly` under `// Tuning` at the top of that class (fetch back-off, extraction limits, prepare timeout).
+- **Packaging**: the `.pext` carries `RecompNite.dll`, `catalog/curated.json`, SharpCompress and the DLLs it needs. Playnite ships the SDK and Newtonsoft.Json, so those stay out.
 
 ## Conventions
 

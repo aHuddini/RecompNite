@@ -1,9 +1,46 @@
 # RecompNite
 
-A Playnite library add-on for recompiled and decompiled game ports.
+A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Recompiled, Ship of Harkinian, OpenTricky and more). Each game appears in your library once, with the facts you need before installing, and RecompNite installs, launches and updates the port for you.
 
-## What's New
+**You need your own copy of the original game.** RecompNite never provides, downloads or looks for game files. When a port needs one, it asks you to point at yours.
 
-- 0.1.0: first release in progress.
+## Games
+
+- **RecompNite's picks** are shown first, marked Curated.
+- **The full RecompLauncher list** is opt-in (Settings, "Show every game RecompLauncher lists") and labelled RecompLauncher.
+- Each game has a recommended project with the reason; "Choose project…" in the game menu shows every project with its status, rating, stars and last release.
+
+## Labels
+
+- **AI:** says what AI was used for and who said so; "AI: not stated" never means "no AI".
+- **Scan:** "Scan: red" means the malware scan flagged the download (you must confirm to install it); "Scan: not clear" means no clear result.
+- **Multiplayer:** Online, Local, or both; no label when the port does not say.
+- **Rating:** RecompNite's verdict (Complete, Great, Playable, Rough) and the players' percentage when RecompLauncher states one.
+
+## Playing
+
+- **Install:** pick a project, RecompNite downloads, checks and unpacks it.
+- **Play:** launches the port the way its developer describes, asking once for your game file if needed.
+- **Update:** a notification says when a new release is out; one menu click updates and keeps your saves.
+- **Saves:** backed up after every session and before updates or uninstalls; restore from the game menu.
+
+## Install the add-on
+
+1. Download `RecompNite-0_1_0.pext` from the releases page.
+2. Double-click it, or drop it on Playnite, and restart Playnite.
+3. Open Settings, Add-ons, Libraries, RecompNite; then update the library.
+
+## What's New in 0.1.0
+
+- Recomp and decomp ports as one Playnite library entry per game.
+- RecompNite's picks first, RecompLauncher's full list on request.
+- AI, malware-scan, multiplayer and rating labels.
+- Install, play, update and uninstall from Playnite.
+- Save backups and restore.
+
+## Known limits
+
+- `.7z` downloads are untested on real files.
+- Extra discs and keys some ports ask for are not supported yet.
 
 Catalog data from RecompLauncher (recomplauncher.com)
