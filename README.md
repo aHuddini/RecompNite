@@ -7,7 +7,7 @@ A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Re
 ## Games
 
 - **RecompNite's picks** are shown first, marked Curated.
-- **The full RecompLauncher list** is opt-in (Settings, "Show every game RecompLauncher lists") and labelled RecompLauncher.
+- **The full RecompLauncher list** is opt-in (Settings, "Also show every game RecompLauncher lists") and labelled RecompLauncher.
 - Each game has a recommended project with the reason; "Choose project…" in the game menu shows every project with its status, rating, stars and last release.
 
 ## Labels
