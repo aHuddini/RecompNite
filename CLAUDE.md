@@ -50,6 +50,8 @@ Output: `pext/RecompNite-<version>.pext`. The package step downloads RecompLaunc
 `catalog/pc-catalog.json` (gitignored), checks it with the add-on's parser and ships it as the first-start snapshot;
 offline it reuses the last one and fails only when there is none.
 
+Curate: `powershell -ExecutionPolicy Bypass -File scripts/curate.ps1` opens a page (`scripts/out/curator.html`) to edit `catalog/curated.json`; rebuild and package to bundle the list.
+
 ## Architecture
 
 Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: `docs/superpowers/specs/2026-12-03-recompnite-design.md`.
