@@ -56,6 +56,12 @@ namespace RecompNite.Playnite
         private bool Run(out InstallRecord removed)
         {
             removed = null;
+            // a running port locks its program, so the rest of the folder would go and the uninstall would half fail
+            if (Game.IsRunning || Game.IsLaunching)
+            {
+                _host.Dialogs.ShowMessage("Close " + Game.Name + " before uninstalling it.", Game.Name);
+                return false;
+            }
             var appId = _host.Installs.SelectedProject(Game.GameId);
             var record = appId == null ? null : _host.Installs.Get(appId);
             // nothing recorded means nothing of RecompNite's to remove
