@@ -15,18 +15,20 @@ namespace RecompNite.Settings
         private readonly Action<RecompNiteSettings> _save;
         private readonly Func<string> _pickFolder;
         private readonly Func<Task<string>> _refreshCatalog;
+        private readonly Action<RecompNiteSettings, RecompNiteSettings> _saved;
         private RecompNiteSettings _settings;
         private RecompNiteSettings _beforeEdit;
         private string _refreshStatus;
         private bool _refreshing;
 
         public RecompNiteSettingsViewModel(Func<RecompNiteSettings> load, Action<RecompNiteSettings> save,
-            Func<string> pickFolder, Func<Task<string>> refreshCatalog)
+            Func<string> pickFolder, Func<Task<string>> refreshCatalog, Action<RecompNiteSettings, RecompNiteSettings> saved)
         {
             _load = load;
             _save = save;
             _pickFolder = pickFolder;
             _refreshCatalog = refreshCatalog;
+            _saved = saved;
             _settings = _load() ?? new RecompNiteSettings();
             BrowseCommand = new RelayCommand(Browse);
             RefreshCommand = new RelayCommand(async () => await RefreshAsync(), () => !_refreshing);
@@ -39,6 +41,15 @@ namespace RecompNite.Settings
         }
 
         public string Attribution => Constants.Attribution;
+
+        public IReadOnlyList<KeyValuePair<CatalogRefresh, string>> RefreshChoices { get; } = new[]
+        {
+            new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.OnStart, "When Playnite starts"),
+            new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.EveryHour, "Every hour"),
+            new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.Every3Hours, "Every 3 hours"),
+            new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.Every6Hours, "Every 6 hours"),
+            new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.Every12Hours, "Every 12 hours")
+        };
 
         public string RefreshStatus
         {
@@ -74,9 +85,11 @@ namespace RecompNite.Settings
             if (_beforeEdit != null) Settings = _beforeEdit;
         }
 
+        // the plugin gets the settings from before the edit (null when there was no edit) and after
         public void EndEdit()
         {
             _save(_settings);
+            _saved(_beforeEdit, _settings);
         }
 
         public bool VerifySettings(out List<string> errors)

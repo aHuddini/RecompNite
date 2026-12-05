@@ -57,7 +57,7 @@ Three layers: decision and format logic carries no dialogs, UI or plugin object 
 - **Pure logic** (unit-tested): `Catalog` (parse RecompLauncher's catalog), `Curated` (the owner's list), `Library` (entries, classifiers, pills, metadata), `Install` (asset matching, extraction, checksums, install records, update planning), `Launch` (manifest to program, arguments, environment), `Saves` (where saves live, backup, restore).
 - **Network**: `Net` holds the cached fetcher (6 h, `If-None-Match`, back-off on 403/408/429/5xx) and the GitHub releases client. Catalog and curated list share it; User-Agent `RecompNite/<version>`, no personal details.
 - **Playnite**: `Playnite` holds the install, uninstall and play controllers and the save and update actions. They reach the plugin through the narrow `PortHost` (a bag of delegates: dialogs, install store, current project, notifications), never the plugin itself.
-- **UI**: `UI` (project picker, release history, pills, file prompt) and `Settings` (two settings: full list on/off, install folder).
+- **UI**: `UI` (project picker, release history, pills, file prompt) and `Settings` (full list on/off, catalog refresh interval, install folder).
 - **Sources**: `RecompNite` (the bundled and online curated list) and `RecompLauncher` (the full catalog). Attribution text: `Constants.Attribution`.
 - **Constants**: shared and outside-world values in `Constants.cs`; one class's tuning is a `private const` / `static readonly` under `// Tuning` at the top of that class (fetch back-off, extraction limits, prepare timeout).
 - **Packaging**: the `.pext` carries `RecompNite.dll`, `catalog/curated.json`, SharpCompress and the DLLs it needs. Playnite ships the SDK and Newtonsoft.Json, so those stay out.

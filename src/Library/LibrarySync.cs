@@ -19,5 +19,11 @@ namespace RecompNite.Library
                 delisted.Where(g => !g.HasDelistedTag).Select(g => g.GameId).ToList(),
                 list.Where(g => g.HasDelistedTag && (current.Contains(g.GameId) || full.Contains(g.GameId)) && !remove.Contains(g.GameId)).Select(g => g.GameId).ToList());
         }
+
+        // the ids the settings produce that the library lacks, in catalog order; excluded: the games the player told Playnite never to import
+        public static IReadOnlyList<string> Missing(IEnumerable<string> current, ISet<string> existing, ISet<string> excluded)
+        {
+            return current.Where(id => !existing.Contains(id) && !excluded.Contains(id)).Distinct().ToList();
+        }
     }
 }

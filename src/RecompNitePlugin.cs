@@ -29,6 +29,9 @@ namespace RecompNite
         // Tuning
         // a tick exactly one cache lifetime after the last fetch would find the cache a moment short of expired and do nothing
         private static readonly TimeSpan CheckMargin = TimeSpan.FromMinutes(5);
+        // Playnite imports what GetGames returned after it returns, then raises OnLibraryUpdated; RecompNite's own sync stays out
+        // of that stretch. The bound only matters if the event never comes.
+        private static readonly TimeSpan PlayniteImportWindow = TimeSpan.FromMinutes(10);
 
         private static readonly ILogger _logger = LogManager.GetLogger();
 
@@ -41,6 +44,11 @@ namespace RecompNite
         // app id -> the tag already announced this session, so a dismissed notification is not raised again every check
         private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
         private DispatcherTimer _updateTimer;
+        private DispatcherTimer _catalogTimer;
+        // RecompNite's sync and Playnite's GetGames both add games, so only one runs at a time
+        private readonly SemaphoreSlim _libraryGate = new SemaphoreSlim(1, 1);
+        private long _playniteImportUntilTicks;
+        private int _startupSyncDone;
         private int _checking;
         // every entry of the last library update, full list included, by game id
         private volatile Dictionary<string, LibraryEntry> _entries;
@@ -69,7 +77,8 @@ namespace RecompNite
                 () => LoadPluginSettings<RecompNiteSettings>(),
                 s => SavePluginSettings(s),
                 () => PlayniteApi.Dialogs.SelectFolder(),
-                RefreshCatalogAsync);
+                RefreshCatalogAsync,
+                SettingsSaved);
 
             _host = new PortHost
             {
@@ -103,13 +112,59 @@ namespace RecompNite
             _updateTimer = new DispatcherTimer { Interval = Common.Constants.CacheMaxAge + CheckMargin };
             _updateTimer.Tick += (s, e) => StartUpdateCheck();
             _updateTimer.Start();
-            StartUpdateCheck();
+            ScheduleCatalogRefresh();
+            // when Playnite updates the library on start, the startup sync waits for OnLibraryUpdated instead of racing it
+            var syncNow = !PlayniteApi.ApplicationSettings.UpdateLibStartup;
+            Task.Run(async () =>
+            {
+                if (syncNow) await StartupSyncAsync().ConfigureAwait(false);
+                await CheckForUpdatesAsync().ConfigureAwait(false);
+            });
         }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             _updateTimer?.Stop();
+            _catalogTimer?.Stop();
             _stopping.Cancel();
+        }
+
+        public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
+        {
+            Interlocked.Exchange(ref _playniteImportUntilTicks, 0);
+            Task.Run(StartupSyncAsync);
+        }
+
+        // once per Playnite start: the catalog is fetched again (an unchanged one costs a not-modified reply) and the library follows it
+        private async Task StartupSyncAsync()
+        {
+            if (Interlocked.Exchange(ref _startupSyncDone, 1) == 1) return;
+            await SyncLibraryAsync(true).ConfigureAwait(false);
+        }
+
+        // the player's refresh choice; on the UI thread, at start and after every settings save
+        private void ScheduleCatalogRefresh()
+        {
+            _catalogTimer?.Stop();
+            var interval = RecompNiteSettings.Interval(_settingsViewModel.Settings.CatalogRefresh);
+            if (interval == null) return;
+            if (_catalogTimer == null)
+            {
+                _catalogTimer = new DispatcherTimer();
+                _catalogTimer.Tick += (s, e) => Task.Run(async () =>
+                {
+                    await SyncLibraryAsync(true).ConfigureAwait(false);
+                    await CheckForUpdatesAsync().ConfigureAwait(false);
+                });
+            }
+            _catalogTimer.Interval = interval.Value;
+            _catalogTimer.Start();
+        }
+
+        private void SettingsSaved(RecompNiteSettings before, RecompNiteSettings after)
+        {
+            ScheduleCatalogRefresh();
+            if (before != null && before.IncludeFullList != after.IncludeFullList) Task.Run(() => SyncLibraryAsync(false));
         }
 
         private static string UpdateNoticeId(string appId) => "recompnite-update-" + appId;
@@ -173,32 +228,49 @@ namespace RecompNite
 
         public override IEnumerable<GameMetadata> GetGames(LibraryGetGamesArgs args)
         {
-            var games = new List<GameMetadata>();
+            try { _libraryGate.Wait(args.CancelToken); }
+            catch (OperationCanceledException) { return new List<GameMetadata>(); }
+            try
+            {
+                var built = BuildLibrary(false, args.CancelToken);
+                if (built.Games == null) return new List<GameMetadata>();
+                SyncExisting(built.Current, built.Full);
+                Interlocked.Exchange(ref _playniteImportUntilTicks, (DateTime.UtcNow + PlayniteImportWindow).Ticks);
+                return built.Games;
+            }
+            finally
+            {
+                _libraryGate.Release();
+            }
+        }
+
+        // Games is null when there is no catalog: then nothing can be said about what is listed, so nothing is added or removed
+        private (List<GameMetadata> Games, HashSet<string> Current, HashSet<string> Full) BuildLibrary(bool force, CancellationToken ct)
+        {
             RlCatalog catalog;
             Curated.CuratedList curated;
             try
             {
-                (catalog, curated) = _catalog.LoadAsync(false, args.CancelToken).GetAwaiter().GetResult();
+                (catalog, curated) = _catalog.LoadAsync(force, ct).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Could not load the catalog.");
-                return games;
+                return (null, null, null);
             }
 
-            // without a catalog nothing can be said about what is listed, so nothing is added and nothing is removed
             if (catalog == null)
             {
                 _logger.Warn("The catalog is not available; the library is left as it is.");
-                return games;
+                return (null, null, null);
             }
 
             FollowRenames(catalog);
             var includeFull = _settingsViewModel.Settings.IncludeFullList;
             var entries = LibraryBuilder.Build(catalog, curated, includeFull);
             var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
-            var fullIds = full.Select(e => e.GameId);
             _entries = full.GroupBy(e => e.GameId).ToDictionary(g => g.Key, g => g.First());
+            var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
             foreach (var entry in entries)
             {
@@ -216,8 +288,59 @@ namespace RecompNite
             }
 
             if (unmapped.Count > 0) _logger.Warn("No Playnite platform for origin(s): " + string.Join(", ", unmapped));
-            SyncExisting(new HashSet<string>(entries.Select(e => e.GameId)), new HashSet<string>(fullIds));
-            return games;
+            return (games, new HashSet<string>(entries.Select(e => e.GameId)), new HashSet<string>(full.Select(e => e.GameId)));
+        }
+
+        // RecompNite's own library update: adds what the settings list and the library lacks, then removes and tags like GetGames.
+        // Null when it did not run because Playnite's update or another sync is under way; Loaded is false without a catalog.
+        private async Task<(bool Loaded, int Added, int Removed)?> SyncLibraryAsync(bool force)
+        {
+            if (!_libraryGate.Wait(0)) return null;
+            try
+            {
+                if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _playniteImportUntilTicks)) return null;
+                var ct = _stopping.Token;
+                var built = await Task.Run(() => BuildLibrary(force, ct)).ConfigureAwait(false);
+                if (built.Games == null) return (false, 0, 0);
+
+                var db = PlayniteApi.Database;
+                var added = 0;
+                int removed;
+                using (db.BufferedUpdate())
+                {
+                    var existing = new HashSet<string>(db.Games.Where(g => g.PluginId == Id).Select(g => g.GameId));
+                    var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
+                    var byId = built.Games.GroupBy(g => g.GameId).ToDictionary(g => g.Key, g => g.First());
+                    foreach (var id in LibrarySync.Missing(built.Games.Select(g => g.GameId), existing, excluded))
+                    {
+                        if (ct.IsCancellationRequested) break;
+                        // the player may have added or removed games since the list was read
+                        if (db.Games.Any(g => g.PluginId == Id && g.GameId == id)) continue;
+                        try
+                        {
+                            db.ImportGame(byId[id], this);
+                            added++;
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Error(ex, "Could not add " + id + " to the library.");
+                        }
+                    }
+                    removed = SyncExisting(built.Current, built.Full);
+                }
+
+                if (added > 0) _logger.Info("Added " + added + " game(s) to the library.");
+                return (true, added, removed);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "The library sync did not finish.");
+                return (false, 0, 0);
+            }
+            finally
+            {
+                _libraryGate.Release();
+            }
         }
 
         // the project the player chose, else the installed one, else the recommended one
@@ -407,7 +530,8 @@ namespace RecompNite
         }
 
         // an installed game is never removed; a game the catalog dropped stays, tagged
-        private void SyncExisting(ISet<string> current, ISet<string> full)
+        // returns how many games it removed
+        private int SyncExisting(ISet<string> current, ISet<string> full)
         {
             try
             {
@@ -442,10 +566,12 @@ namespace RecompNite
                     g.TagIds.RemoveAll(id => db.Tags.Get(id)?.Name == Common.Constants.DelistedTag);
                     db.Games.Update(g);
                 }
+                return remove.Count;
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Could not update the games already in the library.");
+                return 0;
             }
         }
 
@@ -456,10 +582,10 @@ namespace RecompNite
 
         private async Task<string> RefreshCatalogAsync()
         {
-            var (catalog, curated) = await _catalog.LoadAsync(true, CancellationToken.None).ConfigureAwait(false);
-            if (catalog == null) return "Could not reach RecompLauncher. The saved copy stays in use.";
-            var count = LibraryBuilder.Build(catalog, curated, true).Count;
-            return "Catalog refreshed: " + count + " games. Update the library to see changes.";
+            var result = await Task.Run(() => SyncLibraryAsync(true)).ConfigureAwait(false);
+            if (result == null) return "The library is already updating. Try again in a moment.";
+            if (!result.Value.Loaded) return "Could not reach RecompLauncher. The library is left as it is.";
+            return "Library updated: " + result.Value.Added + " added, " + result.Value.Removed + " removed.";
         }
 
         // a damaged data folder must not stop Playnite from loading the add-on

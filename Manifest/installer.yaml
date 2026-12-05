@@ -7,6 +7,7 @@ Packages:
     Changelog:
       - '[New] Recomp and decomp ports as one Playnite library entry per game.'
       - '[New] RecompNite''s curated picks first, the full RecompLauncher list on request.'
+      - '[New] The library updates itself at every start, or as often as you choose.'
       - '[New] AI usage, malware scan, multiplayer and rating labels.'
       - '[New] Install, play, update and uninstall ports from Playnite.'
       - '[New] Save backups when RecompNite knows where the saves are, with restore.'

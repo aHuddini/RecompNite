@@ -5,6 +5,10 @@
         <CheckBox IsChecked="{Binding Settings.IncludeFullList}" Content="Also show every game RecompLauncher lists"
                   Foreground="{DynamicResource TextBrush}"/>
 
+        <TextBlock Margin="0,20,0,4" Foreground="{DynamicResource TextBrush}" Text="Refresh the catalog"/>
+        <ComboBox HorizontalAlignment="Left" MinWidth="200" ItemsSource="{Binding RefreshChoices}"
+                  DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Settings.CatalogRefresh}"/>
+
         <TextBlock Margin="0,20,0,4" Foreground="{DynamicResource TextBrush}" Text="Install folder"/>
         <DockPanel>
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,2" Content="Browse..." Command="{Binding BrowseCommand}"/>

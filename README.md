@@ -28,12 +28,13 @@ A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Re
 
 1. Download `RecompNite-0_1_0.pext` from the releases page.
 2. Double-click it, or drop it on Playnite, and restart Playnite.
-3. Open Settings, Add-ons, Libraries, RecompNite; then update the library.
+3. Games appear on their own; open Settings, Add-ons, Libraries, RecompNite to add the full list.
 
 ## What's New in 0.1.0
 
 - Recomp and decomp ports as one Playnite library entry per game.
 - RecompNite's picks first, RecompLauncher's full list on request.
+- The library updates itself at every start, or as often as you choose.
 - AI, malware-scan, multiplayer and rating labels.
 - Install, play, update and uninstall from Playnite.
 - Save backups and restore.

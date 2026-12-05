@@ -248,9 +248,10 @@ The same facts go into Playnite's Tags and Features, so themes that draw those a
 
 ## Network etiquette
 
-- `pc-catalog.json`: cached on disk; refetched at most every 6 hours, or on manual Refresh. Offline → cached copy,
-  else the bundled curated list with no catalog-only data.
-- `curated.json`: same 6-hour cache.
+- `pc-catalog.json`: cached on disk; refetched (conditionally) at every Playnite start, at the player's chosen interval
+  (off, 1, 3, 6 or 12 hours), or on manual Refresh; each refetch is followed by RecompNite's own library sync, so no
+  manual library update is needed. Offline → cached copy, else the bundled curated list with no catalog-only data.
+- `curated.json`: fetched alongside the catalog.
 - GitHub API, unauthenticated: per repo, cached 6 hours, conditional requests (`If-None-Match`) so unchanged answers
   do not count against the 60/hour limit; on 403/429 back off and use the cache.
 - User-Agent `RecompNite/<version>` — no personal details.

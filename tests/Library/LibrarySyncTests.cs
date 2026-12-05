@@ -52,5 +52,13 @@ namespace RecompNite.Tests.Library
             Assert.That(plan.Remove, Is.EqualTo(new[] { "x" }));
             Assert.That(plan.Unmark, Is.Empty);
         }
+
+        [Test]
+        public void Missing_SkipsGamesInTheLibraryAndExcludedOnes_OncePerId_InOrder()
+        {
+            var missing = LibrarySync.Missing(new[] { "b", "have", "a", "excluded", "b" }, Ids("have"), Ids("excluded"));
+
+            Assert.That(missing, Is.EqualTo(new[] { "b", "a" }));
+        }
     }
 }
