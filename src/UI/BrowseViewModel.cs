@@ -77,9 +77,10 @@ namespace RecompNite.UI
         public bool IsMain { get; set; }
     }
 
-    // one picture from a port's README
+    // one picture in the panel's strip: the game on IGDB, or the port's README
     public class BrowseShot
     {
+        // the picture for the large view
         public string Url { get; set; }
         public ImageSource Thumb { get; set; }
     }
@@ -91,6 +92,7 @@ namespace RecompNite.UI
         private ImageSource _hero;
         private ImageSource _shot;
         private IReadOnlyList<BrowseShot> _shots;
+        private string _shotsCredit;
         private bool _busy;
 
         public BrowseTile Tile { get; }
@@ -101,11 +103,18 @@ namespace RecompNite.UI
         public GameDescription Description { get; private set; }
         public string HeroUrl => GameMetadataMapper.HeroUrl(Tile.Entry, Tile.Project);
 
-        // the README's pictures; null while loading and when there are none
+        // the strip's pictures; null while loading and when there are none
         public IReadOnlyList<BrowseShot> Shots
         {
             get => _shots;
             set { _shots = value; OnPropertyChanged(); }
+        }
+
+        // who the strip's pictures are from, when they need crediting; null otherwise
+        public string ShotsCredit
+        {
+            get => _shotsCredit;
+            set { _shotsCredit = value; OnPropertyChanged(); }
         }
 
         // the picture shown large over the panel; null when none is
@@ -129,8 +138,9 @@ namespace RecompNite.UI
 
         public bool Idle => !_busy;
 
-        // the repo the strip was loaded for
-        internal string ShotsRepo { get; set; }
+        // the game and repo the strip was loaded for
+        internal string ShotsKey { get; set; }
+        internal string CurrentShotsKey => Project.App.Repo + " " + Description.Igdb;
 
         public BrowseDetails(BrowseTile tile, BrowseHost host)
         {
@@ -175,6 +185,10 @@ namespace RecompNite.UI
         private const int MinShotWidth = 300;
         // wider than 32:9 is a title banner, not a screenshot
         private const double MaxShotAspect = 3.6;
+        // Tuning: a strip the player can scroll in one or two flicks
+        private const int MaxShots = 8;
+        // IGDB's terms ask for credit where its pictures are shown
+        private const string IgdbCredit = "Screenshots: IGDB";
 
         private static readonly IReadOnlyList<BrowseRow<BrowseTile>> NoRows = new List<BrowseRow<BrowseTile>>();
         private static readonly KeyValuePair<string, string> AllPlatforms = new KeyValuePair<string, string>("", "All platforms");
@@ -305,9 +319,10 @@ namespace RecompNite.UI
                 details.Hero = null;
                 LoadHero(details);
             }
-            if (details.Project.App.Repo != details.ShotsRepo)
+            if (details.CurrentShotsKey != details.ShotsKey)
             {
                 details.Shots = null;
+                details.ShotsCredit = null;
                 LoadShots(details);
             }
         }
@@ -451,23 +466,50 @@ namespace RecompNite.UI
             if (image != null && url == tile.CoverUrl) tile.Cover = image;
         }
 
-        // the README's screenshots, fetched when the panel opens; any failure just means no strip
+        // The strip, fetched when the panel opens: the game's screenshots on IGDB, else the port's README pictures. Any
+        // failure just means the next source, then no strip.
         private async void LoadShots(BrowseDetails details)
         {
-            var repo = details.Project.App.Repo;
-            details.ShotsRepo = repo;
+            var key = details.CurrentShotsKey;
+            details.ShotsKey = key;
+            bool Current() => Details == details && details.ShotsKey == key;
+            var shots = await IgdbShots(details.Description.Igdb, Current);
+            var credit = shots.Count > 0 ? IgdbCredit : null;
+            if (shots.Count == 0 && Current()) shots = await ReadmeShots(details.Project.App.Repo, Current);
+            if (!Current() || shots.Count == 0) return;
+            details.ShotsCredit = credit;
+            details.Shots = shots;
+        }
+
+        private async Task<List<BrowseShot>> IgdbShots(long? id, Func<bool> current)
+        {
+            if (id == null || _host.Igdb == null) return new List<BrowseShot>();
+            IReadOnlyList<IgdbImage> images;
+            try { images = await _host.Igdb(id.Value, CancellationToken.None); }
+            catch (Exception) { return new List<BrowseShot>(); }
+            if (!current()) return new List<BrowseShot>();
+            // IGDB's are screenshots, never logos: no smallest width
+            return await Thumbs(images.Take(MaxShots).Select(i => (Igdb.ThumbUrl(i.Id), Igdb.LargeUrl(i))).ToList(), 0, current);
+        }
+
+        private async Task<List<BrowseShot>> ReadmeShots(string repo, Func<bool> current)
+        {
             var addresses = ReadmeImages.ReadmeUrls(repo);
-            if (addresses == null || _host.Readme == null) return;
+            if (addresses == null || _host.Readme == null) return new List<BrowseShot>();
             string readme;
             try { readme = await _host.Readme(addresses, CancellationToken.None); }
-            catch (Exception) { return; }
+            catch (Exception) { return new List<BrowseShot>(); }
             var urls = await Task.Run(() => ReadmeImages.Extract(readme, repo));
-            if (urls.Count == 0 || Details != details || details.ShotsRepo != repo) return;
+            if (urls.Count == 0 || !current()) return new List<BrowseShot>();
+            return await Thumbs(urls.Select(u => (u, u)).ToList(), MinShotWidth, current);
+        }
 
-            var thumbs = await Task.WhenAll(urls.Select(u => _host.Images.GetAsync(new[] { u }, 1, Pixels(ShotHeight), () => Details == details, MinShotWidth)));
-            var shots = urls.Zip(thumbs, (u, t) => new BrowseShot { Url = u, Thumb = t })
+        // the pictures that decode, at the strip's height; a title banner is left out
+        private async Task<List<BrowseShot>> Thumbs(IReadOnlyList<(string Thumb, string Large)> urls, int minWidth, Func<bool> current)
+        {
+            var thumbs = await Task.WhenAll(urls.Select(u => _host.Images.GetAsync(new[] { u.Thumb }, 1, Pixels(ShotHeight), current, minWidth)));
+            return urls.Zip(thumbs, (u, t) => new BrowseShot { Url = u.Large, Thumb = t })
                 .Where(s => s.Thumb != null && s.Thumb.Width <= MaxShotAspect * s.Thumb.Height).ToList();
-            if (Details == details && details.ShotsRepo == repo && shots.Count > 0) details.Shots = shots;
         }
 
         // a screenshot clicked: shown large over the panel

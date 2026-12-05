@@ -379,6 +379,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
+                    <TextBlock Text="{Binding ShotsCredit}" Tag="{Binding ShotsCredit}" Style="{StaticResource HiddenText}" Margin="20,0,20,0"
+                               FontSize="12" Foreground="{DynamicResource TextBrushDarker}"/>
+
                     <StackPanel Margin="20,0,20,0">
                         <StackPanel Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
                             <TextBlock Text="About the game" Style="{StaticResource PanelHeading}"/>

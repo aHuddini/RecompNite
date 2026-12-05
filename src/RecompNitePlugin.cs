@@ -74,6 +74,8 @@ namespace RecompNite
             // compressed replies: the catalog is about 3 MB gzipped against 11 MB plain
             var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
+            // Playnite's own IGDB backend, from its IGDB add-on's settings
+            var igdb = new IgdbClient(fetcher, Igdb.ReadEndpoint(api.Paths.ConfigurationPath));
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
             _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
             _images = new ImageFetcher(Path.Combine(dataPath, "images"), new HttpClientHandler(), userAgent);
@@ -129,6 +131,7 @@ namespace RecompNite
                 ChooseProject = ChooseProjectFromView,
                 LibraryCover = LibraryCover,
                 Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
+                Igdb = igdb.GetScreenshotsAsync,
                 LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
                 SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
                 Images = new TileImages(_images, new Thumbnails(Path.Combine(dataPath, Common.Constants.ThumbnailFolder), Path.Combine(bundled, Common.Constants.ThumbnailFolder)))

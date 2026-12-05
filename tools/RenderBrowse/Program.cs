@@ -68,6 +68,7 @@ namespace RenderBrowse
                 Run = (a, e) => Task.CompletedTask,
                 ChooseProject = (e, a) => true,
                 Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
+                Igdb = new IgdbClient(readmes, Igdb.ReadEndpoint(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite"))).GetScreenshotsAsync,
                 // as a player might have left them: Wii closed
                 LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("wii")] = true },
                 Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),

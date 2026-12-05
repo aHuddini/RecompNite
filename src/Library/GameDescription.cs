@@ -20,6 +20,8 @@ namespace RecompNite.Library
         public IReadOnlyList<string> Features { get; private set; }
         public string Needs { get; private set; }
         public bool HasAbout => Summary != null || Facts != null;
+        // the game on IGDB, for its screenshots; null when the catalog has no id
+        public long? Igdb { get; private set; }
 
         public static GameDescription For(LibraryEntry e, RlApp project)
         {
@@ -36,7 +38,8 @@ namespace RecompNite.Library
                 Facts = facts.Count == 0 ? null : string.Join(" · ", facts),
                 Blurb = Text(project.Blurb),
                 Features = features.Count == 0 ? null : features,
-                Needs = Text(project.Needs) ?? Text(project.Boot?.Files?.What)
+                Needs = Text(project.Needs) ?? Text(project.Boot?.Files?.What),
+                Igdb = about?.Igdb > 0 ? about.Igdb : null
             };
         }
 

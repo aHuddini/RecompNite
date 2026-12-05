@@ -1,0 +1,52 @@
+{
+    "data":  {
+                 "id":  1030,
+                 "name":  "The Legend of Zelda: Majora\u0027s Mask",
+                 "artworks_expanded":  [
+                                           {
+                                               "height":  600,
+                                               "image_id":  "ijtyvuzc7nruijjnhb3z",
+                                               "url":  "//images.igdb.com/igdb/image/upload/t_thumb/ijtyvuzc7nruijjnhb3z.jpg",
+                                               "width":  450,
+                                               "artwork_type":  1
+                                           },
+                                           {
+                                               "height":  480,
+                                               "image_id":  "jkiwacooqfrtotvqlxba",
+                                               "url":  "//images.igdb.com/igdb/image/upload/t_thumb/jkiwacooqfrtotvqlxba.jpg",
+                                               "width":  390,
+                                               "artwork_type":  1
+                                           }
+                                       ],
+                 "screenshots_expanded":  [
+                                              {
+                                                  "alpha_channel":  true,
+                                                  "height":  240,
+                                                  "image_id":  "sckeax",
+                                                  "url":  "//images.igdb.com/igdb/image/upload/t_thumb/sckeax.jpg",
+                                                  "width":  320
+                                              },
+                                              {
+                                                  "alpha_channel":  true,
+                                                  "height":  240,
+                                                  "image_id":  "sckeay",
+                                                  "url":  "//images.igdb.com/igdb/image/upload/t_thumb/sckeay.jpg",
+                                                  "width":  320
+                                              },
+                                              {
+                                                  "alpha_channel":  true,
+                                                  "height":  240,
+                                                  "image_id":  "sckeaz",
+                                                  "url":  "//images.igdb.com/igdb/image/upload/t_thumb/sckeaz.jpg",
+                                                  "width":  320
+                                              },
+                                              {
+                                                  "alpha_channel":  true,
+                                                  "height":  240,
+                                                  "image_id":  "sckeb0",
+                                                  "url":  "//images.igdb.com/igdb/image/upload/t_thumb/sckeb0.jpg",
+                                                  "width":  320
+                                              }
+                                          ]
+             }
+}

@@ -46,6 +46,8 @@ namespace RecompNite.UI
         public Action<IReadOnlyDictionary<string, bool>> SaveCollapsed { get; set; }
         // a port's README text from the cached fetcher, by its README's addresses in order; null when there is none
         public Func<IReadOnlyList<string>, CancellationToken, Task<string>> Readme { get; set; }
+        // a game's screenshots on IGDB, by its IGDB id; throws when IGDB can't be reached and nothing is cached
+        public Func<long, CancellationToken, Task<IReadOnlyList<RecompNite.Net.IgdbImage>>> Igdb { get; set; }
         public TileImages Images { get; set; }
     }
 }
