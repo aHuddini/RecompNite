@@ -156,6 +156,27 @@ namespace RecompNite.Playnite
             }
         }
 
+        // "Locate existing install…": a folder installed before RecompNite, accepted only when the project's program is inside;
+        // when the catalog names none there, the player picks it, as after an install. Returns the record; null when the player stopped.
+        public static InstallRecord Locate(PortHost host, LibraryEntry entry, RlApp app, string gameName)
+        {
+            var folder = host.Dialogs.SelectFolder();
+            if (string.IsNullOrEmpty(folder)) return null;
+            folder = Path.GetFullPath(folder);
+
+            var program = ProgramResolver.Resolve(app, folder) ?? AskForProgram(host.Dialogs, folder, app, gameName);
+            if (program == null) return null;
+
+            var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
+            var record = new InstallRecord
+            {
+                AppId = app.Id, Folder = folder, Program = program, Located = true,
+                Kind = DownloadKindResolver.Resolve(app, Installability.Windows(app.Assets), curatedKind)
+            };
+            host.Installs.Put(record);
+            return record;
+        }
+
         // false when the malware scan flagged the download and the player chose not to go on
         internal static bool ConfirmScan(IDialogsFactory dialogs, RlApp app, string gameName, string goOnText)
         {

@@ -36,6 +36,24 @@ namespace RecompNite.Tests.Playnite
 
         private static LibraryEntry Entry(RlApp app) => new LibraryEntry { GameId = "g", Name = "Game", Projects = new List<RlApp> { app }, DefaultProjectId = app.Id };
 
+        // about half the ports name no program in the catalog
+        [Test]
+        public void Locate_CatalogNamesNoProgram_AsksForIt()
+        {
+            var app = new RlApp { Id = "someport", Name = "Some Port" };
+            var folder = Path.Combine(_root, "Games", "Some Port");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "port.exe"), "");
+            _dialogs.Folders.Enqueue(folder);
+            _dialogs.Files.Enqueue(Path.Combine(folder, "port.exe"));
+
+            var record = RecompNiteInstallController.Locate(_host, Entry(app), app, "Game");
+
+            Assert.That(record?.Program, Is.EqualTo("port.exe"));
+            Assert.That(record.Located, Is.True);
+            Assert.That(_host.Installs.Get(app.Id)?.Folder, Is.EqualTo(folder));
+        }
+
         [Test]
         public void InstallProject_FolderAlreadyHoldsFiles_PlayerSaysNo_ChangesNothing()
         {

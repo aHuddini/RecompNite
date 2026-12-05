@@ -321,28 +321,11 @@ namespace RecompNite
         private void ChangeGameFile(Game game, LibraryEntry entry) =>
             RecompNitePlayController.ChangeGameFile(_host, game.Name, ProjectFor(entry, out _));
 
-        // a folder installed before RecompNite; accepted only when the project's program is inside
         private void LocateInstall(Game game, LibraryEntry entry)
         {
             var app = ProjectFor(entry, out _);
-            var folder = PlayniteApi.Dialogs.SelectFolder();
-            if (string.IsNullOrEmpty(folder)) return;
-            folder = Path.GetFullPath(folder);
-
-            var program = ProgramResolver.Resolve(app, folder);
-            if (program == null)
-            {
-                PlayniteApi.Dialogs.ShowErrorMessage(RecompNiteInstallController.ProjectName(app) + " was not found in " + folder + ".", game.Name);
-                return;
-            }
-
-            var curatedKind = entry.IsCurated && app.Id == entry.DefaultProjectId ? entry.Curated?.Kind : null;
-            var record = new InstallRecord
-            {
-                AppId = app.Id, Folder = folder, Program = program, Located = true,
-                Kind = DownloadKindResolver.Resolve(app, Installability.Windows(app.Assets), curatedKind)
-            };
-            _installs.Put(record);
+            var record = RecompNiteInstallController.Locate(_host, entry, app, game.Name);
+            if (record == null) return;
             _installs.SelectProject(game.GameId, app.Id);
             SetInstalled(game, record);
         }
