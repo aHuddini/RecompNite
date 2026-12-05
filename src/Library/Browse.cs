@@ -98,13 +98,12 @@ namespace RecompNite.Library
         public static bool TopBarOnOneLine(double available, double searchMinWidth, double filtersWidth) =>
             available >= searchMinWidth + filtersWidth;
 
-        // How far the top bar keeps from the right edge of its pane so the window's caption buttons, which Playnite draws
-        // over sidebar views, cover none of it. All in the pane's coordinates; 0 when they do not overlap the bar.
-        public static double CaptionInset(double paneWidth, double barTop, double barBottom, double captionLeft, double captionTop, double captionBottom)
-        {
-            if (captionBottom <= barTop || captionTop >= barBottom) return 0;
-            return Math.Max(0, paneWidth - captionLeft);
-        }
+        // How far down the view starts so that nothing in the window's caption row, which Playnite draws over sidebar
+        // views, is under it: the row's bottom, else its buttons', else a typical caption height. Relative to the view's
+        // top; 0 when the row ends above it.
+        public static double CaptionTop(double? rowBottom, double? buttonsBottom, double fallback) =>
+            Math.Max(0, rowBottom ?? buttonsBottom ?? fallback);
+
         // the first one is the main action
         public static IReadOnlyList<BrowseAction> Actions(bool inLibrary, bool installed, bool updateKnown)
         {
@@ -117,11 +116,11 @@ namespace RecompNite.Library
                 : new[] { BrowseAction.Install, BrowseAction.AddToLibrary };
         }
 
-        // the origins the entries come from, as (origin, name) by name; an origin the catalog does not name shows its id
-        public static IReadOnlyList<KeyValuePair<string, string>> Platforms(IEnumerable<LibraryEntry> entries, IReadOnlyDictionary<string, string> names)
+        // the origins the entries come from, as (origin, short name) by name: the same names as the tiles' platform pill
+        public static IReadOnlyList<KeyValuePair<string, string>> Platforms(IEnumerable<LibraryEntry> entries)
         {
             return entries.Select(e => e.Origin).Where(o => !string.IsNullOrEmpty(o)).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(o => new KeyValuePair<string, string>(o, names != null && names.TryGetValue(o, out var n) && !string.IsNullOrWhiteSpace(n) ? n : o))
+                .Select(o => new KeyValuePair<string, string>(o, PlatformMap.ShortName(o)))
                 .OrderBy(p => p.Value, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
     }

@@ -22,14 +22,11 @@ namespace RecompNite.UI
         public const double PanelHeroHeight = BrowseViewModel.HeroHeight;
         // Tuning: the narrowest the search box gets before the filters move to a second line
         public const double SearchMinWidth = 200;
-        // Tuning: the top bar's own margin; its right side grows to clear the window's buttons
-        private static readonly Thickness BarMargin = new Thickness(20, 16, 20, 10);
-        // Tuning: right inset when a theme's window buttons can't be found (Playnite's three are 3 x ~46 wide)
-        private const double FallbackCaptionInset = 150;
+        // Tuning: the view's top inset when a theme's window buttons can't be found; Playnite's caption row is about 30 high
+        private const double FallbackCaptionHeight = 32;
         // Tuning: a row is kept this much short of the viewport, so rounding never pushes a tile past the edge
         private const double RowSlack = 1;
 
-        // Playnite's names for its window buttons (MainWindowStyle.xaml)
         private static readonly string[] CaptionButtons = { "PART_ButtonMinimize", "PART_ButtonMaximize", "PART_ButtonClose" };
 
         private readonly BrowseViewModel _vm;
@@ -77,35 +74,44 @@ namespace RecompNite.UI
             if (e.WidthChanged) LayoutTopBar();
         }
 
-        // after the layout pass, when the window's buttons and the bar have their new places
+        // after the layout pass, when the window's caption row and the bar have their new places
         private void LayoutTopBar() => Dispatcher.BeginInvoke(new Action(() =>
         {
-            var margin = BarMargin;
-            margin.Right += CaptionInset();
-            if (TopBar.Margin != margin) TopBar.Margin = margin;
+            var top = new Thickness(0, CaptionTop(), 0, 0);
+            if (Root.Margin != top) Root.Margin = top;
 
             var filters = FilterArea.Children.Cast<UIElement>().Sum(c => c.DesiredSize.Width) + 12;
             // from the pane, not the bar: a bar too narrow for one line still measures as wide as its contents
-            var oneLine = Browse.TopBarOnOneLine(Pane.ActualWidth - margin.Left - margin.Right, SearchMinWidth, filters);
+            var oneLine = Browse.TopBarOnOneLine(Pane.ActualWidth - TopBar.Margin.Left - TopBar.Margin.Right, SearchMinWidth, filters);
             Grid.SetRow(FilterArea, oneLine ? 0 : 1);
             Grid.SetColumn(FilterArea, oneLine ? 1 : 0);
             Grid.SetColumnSpan(FilterArea, oneLine ? 1 : 2);
             FilterArea.Margin = oneLine ? new Thickness(12, 0, 0, 0) : new Thickness(0, 8, 0, 0);
         }), DispatcherPriority.Loaded);
 
-        private double CaptionInset()
+        // Playnite draws its caption row (title, window buttons, whatever a theme adds there) over the sidebar view; the
+        // view starts below it. Measured from this control, whose own place the inset does not move.
+        private double CaptionTop()
         {
-            if (_window == null || !Pane.IsVisible) return 0;
+            if (_window == null) return 0;
             var buttons = FindCaptionButtons(_window).Where(b => b.IsVisible && !IsAncestorOf(b)).ToList();
-            if (buttons.Count == 0) return FallbackCaptionInset;
-
-            var bounds = buttons.Select(b => b.TransformToVisual(Pane).TransformBounds(new Rect(b.RenderSize)))
-                                .Aggregate(Rect.Union);
-            return Browse.CaptionInset(Pane.ActualWidth, BarMargin.Top, BarMargin.Top + TopBar.ActualHeight,
-                                       bounds.Left, bounds.Top, bounds.Bottom);
+            double? Bottom(FrameworkElement e) => e.TransformToVisual(this).TransformBounds(new Rect(e.RenderSize)).Bottom;
+            var row = buttons.Count == 0 ? null : CaptionRow(buttons[0]);
+            return Browse.CaptionTop(row == null ? null : Bottom(row), buttons.Count == 0 ? null : buttons.Max(Bottom), FallbackCaptionHeight);
         }
 
-        // by name in the window's template, else anywhere in its tree for themes that move them
+        // the first container of the buttons that spans the window, unless it also holds this view
+        private FrameworkElement CaptionRow(FrameworkElement button)
+        {
+            var width = (VisualTreeHelper.GetChildrenCount(_window) > 0 ? VisualTreeHelper.GetChild(_window, 0) as FrameworkElement : null)?.ActualWidth ?? _window.ActualWidth;
+            for (var node = VisualTreeHelper.GetParent(button) as FrameworkElement; node != null; node = VisualTreeHelper.GetParent(node) as FrameworkElement)
+            {
+                if (node.IsAncestorOf(this)) return null;
+                if (node.ActualWidth >= width * 0.9) return node;
+            }
+            return null;
+        }
+        // by Playnite's names (MainWindowStyle.xaml) in the window's template, else anywhere in its tree for themes that move them
         private static List<FrameworkElement> FindCaptionButtons(Window window)
         {
             var found = CaptionButtons.Select(n => window.Template?.FindName(n, window) as FrameworkElement).Where(b => b != null).ToList();

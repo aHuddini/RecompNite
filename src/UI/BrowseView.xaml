@@ -30,15 +30,16 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
+    <!-- the top margin is set in code: below the window's caption row -->
+    <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
         <DockPanel x:Name="Pane" SizeChanged="Pane_SizeChanged">
-            <!-- the right margin and the filters' line are set in code: clear of the window buttons, wrapped when narrow -->
-            <Grid x:Name="TopBar" DockPanel.Dock="Top" Margin="20,16,20,10" SizeChanged="TopBar_SizeChanged">
+            <!-- the filters move to a second line in code when the search box would get too narrow -->
+            <Grid x:Name="TopBar" DockPanel.Dock="Top" Margin="20,12,20,10" SizeChanged="TopBar_SizeChanged">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MinWidth="{x:Static ui:BrowseView.SearchMinWidth}"/>
                     <ColumnDefinition Width="Auto"/>

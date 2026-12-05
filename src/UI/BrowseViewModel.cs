@@ -47,7 +47,7 @@ namespace RecompNite.UI
         }
 
         // reads where the game stands now; true when its pictures changed with its project
-        internal bool Apply(LibraryEntry entry, BrowseHost host, IReadOnlyDictionary<string, LibraryGame> library)
+        internal bool Apply(LibraryEntry entry, BrowseHost host, IReadOnlyDictionary<string, LibraryGame> library, IReadOnlyDictionary<string, string> platformNames)
         {
             var first = Entry == null;
             var oldPictures = first ? null : CoverUrl + " " + IconUrl;
@@ -59,7 +59,8 @@ namespace RecompNite.UI
             Installed = inLibrary && game.Installed;
             var tag = Installed ? host.UpdateTag(Project.Id) : null;
             UpdateTag = tag != null && UpdateService.IsUpdate(Record, new GhRelease { TagName = tag }) ? tag : null;
-            Pills = PillBuilder.ForTile(entry, Project, Record, Installed, UpdateTag);
+            Pills = PillBuilder.ForTile(entry, entry.Origin != null && platformNames != null && platformNames.TryGetValue(entry.Origin, out var platform) ? platform : null,
+                Record, inLibrary, Installed, UpdateTag);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -154,6 +155,7 @@ namespace RecompNite.UI
         private BrowseDetails _details;
         private string _status;
         private bool _loading;
+        private IReadOnlyDictionary<string, string> _platformNames;
 
         public BrowseViewModel(BrowseHost host)
         {
@@ -220,6 +222,7 @@ namespace RecompNite.UI
         // a new list of games; tiles of games still listed keep their pictures
         public void SetCatalog(BrowseCatalog catalog)
         {
+            _platformNames = catalog.PlatformNames;
             var old = _all.GroupBy(t => t.Entry.GameId).ToDictionary(g => g.Key, g => g.First());
             var library = _host.Library();
             _all = Browse.Order(catalog.Entries).Select(e =>
@@ -228,7 +231,7 @@ namespace RecompNite.UI
                 Apply(tile, e, library);
                 return tile;
             }).ToList();
-            Platforms = new[] { AllPlatforms }.Concat(Browse.Platforms(catalog.Entries, catalog.PlatformNames)).ToList();
+            Platforms = new[] { AllPlatforms }.Concat(Browse.Platforms(catalog.Entries)).ToList();
             OnPropertyChanged(nameof(Platforms));
             Status = null;
             Filter(true);
@@ -256,7 +259,7 @@ namespace RecompNite.UI
 
         private void Apply(BrowseTile tile, LibraryEntry entry, IReadOnlyDictionary<string, LibraryGame> library)
         {
-            if (!tile.Apply(entry, _host, library)) return;
+            if (!tile.Apply(entry, _host, library, _platformNames)) return;
             tile.Cover = null;
             if (tile.Realized) LoadCover(tile);
         }

@@ -121,7 +121,7 @@ namespace RenderBrowse
 
         private static List<BrowseRow<BrowseTile>> TileRows(BrowseViewModel vm) => vm.Rows.Where(r => r.Header == null).ToList();
 
-        // off screen, in a window whose template carries stand-ins for Playnite's three window buttons, top right
+        // off screen, in a window whose template carries a stand-in for Playnite's caption row
         private static (Window, BrowseViewModel) Open(BrowseHost host, int width, int height)
         {
             var vm = new BrowseViewModel(host);
@@ -138,30 +138,55 @@ namespace RenderBrowse
             return (window, vm);
         }
 
+        // Playnite's caption row as it draws it over the content: full width, a title, the window buttons right, and here
+        // a stand-in for anything else a theme or Playnite puts there (a sync button), tinted so the render shows what
+        // would be underneath
         private static ControlTemplate CaptionTemplate()
         {
             var template = new ControlTemplate(typeof(Window));
             var root = new FrameworkElementFactory(typeof(Grid));
             root.SetValue(Panel.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
             root.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
-            var strip = new FrameworkElementFactory(typeof(StackPanel));
-            strip.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
-            strip.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
-            strip.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
+
+            var row = new FrameworkElementFactory(typeof(DockPanel));
+            row.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
+            row.SetValue(DockPanel.LastChildFillProperty, false);
+            row.SetValue(Panel.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0x40, 0x40)));
+
+            var buttons = new FrameworkElementFactory(typeof(StackPanel));
+            buttons.SetValue(DockPanel.DockProperty, Dock.Right);
+            buttons.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
             foreach (var (name, glyph) in new[] { ("PART_ButtonMinimize", "\uE921"), ("PART_ButtonMaximize", "\uE922"), ("PART_ButtonClose", "\uE8BB") })
-            {
-                var button = new FrameworkElementFactory(typeof(Button), name);
-                button.SetValue(FrameworkElement.WidthProperty, 46.0);
-                button.SetValue(FrameworkElement.HeightProperty, 32.0);
-                button.SetValue(Control.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
-                button.SetValue(Control.FontSizeProperty, 10.0);
-                button.SetValue(Control.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0x40, 0x40)));
-                button.SetValue(ContentControl.ContentProperty, glyph);
-                strip.AppendChild(button);
-            }
-            root.AppendChild(strip);
+                buttons.AppendChild(CaptionButton(name, glyph, 46));
+            row.AppendChild(buttons);
+
+            var title = new FrameworkElementFactory(typeof(TextBlock), "PART_TextTitle");
+            title.SetValue(DockPanel.DockProperty, Dock.Left);
+            title.SetValue(TextBlock.TextProperty, "Playnite");
+            title.SetValue(FrameworkElement.MarginProperty, new Thickness(10, 0, 0, 0));
+            title.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            title.SetValue(TextBlock.ForegroundProperty, Brushes.White);
+            row.AppendChild(title);
+            var sync = CaptionButton(null, "\uE895", 46);
+            sync.SetValue(DockPanel.DockProperty, Dock.Left);
+            sync.SetValue(FrameworkElement.MarginProperty, new Thickness(12, 0, 0, 0));
+            row.AppendChild(sync);
+
+            root.AppendChild(row);
             template.VisualTree = root;
             return template;
+        }
+
+        private static FrameworkElementFactory CaptionButton(string name, string glyph, double width)
+        {
+            var button = new FrameworkElementFactory(typeof(Button), name);
+            button.SetValue(FrameworkElement.WidthProperty, width);
+            button.SetValue(FrameworkElement.HeightProperty, 32.0);
+            button.SetValue(Control.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
+            button.SetValue(Control.FontSizeProperty, 10.0);
+            button.SetValue(Control.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0x40, 0x40)));
+            button.SetValue(ContentControl.ContentProperty, glyph);
+            return button;
         }
         // Playnite's default desktop theme values, for the DynamicResources the view uses
         private static void PlayniteLook(ResourceDictionary r)

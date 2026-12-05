@@ -75,7 +75,7 @@ namespace RecompNite.Tests.Library
 
             var pills = PillBuilder.For(entry, ghostship, null, null);
 
-            Assert.That(pills.Select(p => p.Text).Take(4), Is.EqualTo(new[] { "Curated", "Recommended", "Great", "97% players" }));
+            Assert.That(pills.Select(p => p.Text).Take(4), Is.EqualTo(new[] { "Curated", "Recommended", "Great", "97% positive on RecompLauncher" }));
         }
 
         [Test]

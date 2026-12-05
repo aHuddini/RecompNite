@@ -99,15 +99,15 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void CaptionInset_ClearsWindowButtonsOverTheBar_OnlyWhenTheyOverlapIt()
+        public void CaptionTop_BelowTheCaptionRow_ElseItsButtons_ElseTheFallback()
         {
-            // bar 16..48 high in a 1000 wide pane; Playnite's buttons 3..35 high from x 850
-            Assert.That(Browse.CaptionInset(1000, 16, 48, 850, 3, 35), Is.EqualTo(150));
-            // the buttons sit above the bar
-            Assert.That(Browse.CaptionInset(1000, 40, 72, 850, 3, 35), Is.EqualTo(0));
-            // the details panel pushed the bar left of them
-            Assert.That(Browse.CaptionInset(600, 16, 48, 850, 3, 35), Is.EqualTo(0));
+            Assert.That(Browse.CaptionTop(31, 29, 32), Is.EqualTo(31));
+            Assert.That(Browse.CaptionTop(null, 29, 32), Is.EqualTo(29));
+            Assert.That(Browse.CaptionTop(null, null, 32), Is.EqualTo(32));
+            // a theme that already places the view below the row
+            Assert.That(Browse.CaptionTop(-40, -42, 32), Is.EqualTo(0));
         }
+
         [Test]
         public void Actions_FollowWhereTheGameStands()
         {
@@ -118,36 +118,48 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Platforms_TheOriginsPresent_ByName_UnnamedShowTheirId()
+        public void Platforms_TheOriginsPresent_ByShortName_UnknownShowTheirIdInCapitals()
         {
-            var entries = new[] { Entry("a", "A", 1, origin: "xbox"), Entry("b", "B", 1, origin: "n64"), Entry("c", "C", 1, origin: "n64"), Entry("d", "D", 1, origin: "odd") };
-            var names = new Dictionary<string, string> { ["xbox"] = "Xbox", ["n64"] = "Nintendo 64" };
+            var entries = new[] { Entry("a", "A", 1, origin: "x360"), Entry("b", "B", 1, origin: "n64"), Entry("c", "C", 1, origin: "N64"), Entry("d", "D", 1, origin: "odd") };
 
-            var platforms = Browse.Platforms(entries, names);
+            var platforms = Browse.Platforms(entries);
 
-            Assert.That(platforms.Select(p => p.Key), Is.EqualTo(new[] { "n64", "odd", "xbox" }));
-            Assert.That(platforms.Select(p => p.Value), Is.EqualTo(new[] { "Nintendo 64", "odd", "Xbox" }));
+            Assert.That(platforms.Select(p => p.Value), Is.EqualTo(new[] { "N64", "ODD", "Xbox 360" }));
+            Assert.That(platforms.Select(p => p.Key), Is.EqualTo(new[] { "n64", "odd", "x360" }));
+        }
+
+        [TestCase("xbox", "Xbox")]
+        [TestCase("X360", "Xbox 360")]
+        [TestCase("gc", "GameCube")]
+        [TestCase("ds", "NDS")]
+        [TestCase("pc", "PC")]
+        [TestCase(" newthing ", "NEWTHING")]
+        [TestCase("", null)]
+        [TestCase(null, null)]
+        public void ShortName_KnownOrigins_UnknownInCapitals(string origin, string name)
+        {
+            Assert.That(PlatformMap.ShortName(origin), Is.EqualTo(name));
         }
 
         [Test]
-        public void TilePills_StateThenRating_AtMostThree()
+        public void TilePills_PlatformThenOneState_NoRatingsAiOrScan()
         {
-            var app = new RlApp
-            {
-                Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "red" } },
-                Boot = new RlBoot { Multiplayer = "online" }
-            };
+            var app = new RlApp { Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "red" } } };
             var entry = new LibraryEntry
             {
-                GameId = "g", Name = "G", IsCurated = true,
+                GameId = "g", Name = "G", Origin = "x360", IsCurated = true,
                 Curated = new CuratedEntry { Rating = "Playable", Ai = new RlAi { Uses = new List<string>() } },
                 Title = new RlTitle { Why = "97% from players" }, Projects = new[] { app }, DefaultProjectId = "p"
             };
             var record = new InstallRecord { AppId = "p", Tag = "v1" };
+            IEnumerable<string> Texts(IEnumerable<Pill> pills) => pills.Select(p => p.Text);
 
-            Assert.That(PillBuilder.ForTile(entry, app, null, false, null).Select(p => p.Text), Is.EqualTo(new[] { "Playable", "Scan: red", "No AI" }));
-            Assert.That(PillBuilder.ForTile(entry, app, record, true, null).Select(p => p.Text), Is.EqualTo(new[] { "Installed", "Playable", "Scan: red" }));
-            Assert.That(PillBuilder.ForTile(entry, app, record, true, "v2")[0].Text, Is.EqualTo("Update"));
-        }
-    }
+            Assert.That(Texts(PillBuilder.ForTile(entry, "Xbox 360", null, false, false, null)), Is.EqualTo(new[] { "Xbox 360" }));
+            Assert.That(PillBuilder.ForTile(entry, "Xbox 360", null, false, false, null)[0].Tooltip, Is.EqualTo("Xbox 360"));
+            Assert.That(Texts(PillBuilder.ForTile(entry, null, null, true, false, null)), Is.EqualTo(new[] { "Xbox 360", "In library" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Update" }));
+            // the same release is no update
+            Assert.That(Texts(PillBuilder.ForTile(entry, null, record, true, true, "v1")), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
+        }    }
 }

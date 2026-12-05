@@ -64,29 +64,26 @@ namespace RecompNite.Library
             return pills;
         }
 
-        // what fits a tile, at most three: installed or an update, the rating, a red scan, then AI use when stated
-        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, InstallRecord record, bool installed, string latestTag)
+        // what a tile shows: the platform the port comes from, then where the game stands, if anywhere (an update, else
+        // installed, else in the library). Ratings, AI use and scan results are in the panel.
+        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, string platformName, InstallRecord record, bool inLibrary, bool installed, string latestTag)
         {
             var pills = new List<Pill>();
-            if (installed)
-                pills.Add(!string.IsNullOrEmpty(latestTag) && UpdateService.IsUpdate(record, new GhRelease { TagName = latestTag })
-                    ? new Pill { Text = "Update", Kind = PillKind.Info, Tooltip = latestTag }
-                    : new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = record?.Folder });
-            var rating = Rating(e) ?? Players(e);
-            if (rating != null) pills.Add(rating);
-            if (ScanPolicy.Evaluate(project) == ScanVerdict.Block) pills.Add(ScanRed());
-            var ai = Ai(e, project);
-            if (ai.Kind != PillKind.Neutral) pills.Add(ai);
-            return pills.Take(3).ToList();
+            var platform = PlatformMap.ShortName(e.Origin);
+            if (platform != null) pills.Add(new Pill { Text = platform, Kind = PillKind.Neutral, Tooltip = string.IsNullOrWhiteSpace(platformName) ? null : platformName });
+            if (installed && !string.IsNullOrEmpty(latestTag) && UpdateService.IsUpdate(record, new GhRelease { TagName = latestTag }))
+                pills.Add(new Pill { Text = "Update", Kind = PillKind.Info, Tooltip = latestTag });
+            else if (installed) pills.Add(new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = record?.Folder });
+            else if (inLibrary) pills.Add(new Pill { Text = "In library", Kind = PillKind.Neutral });
+            return pills;
         }
-
         private static Pill Rating(LibraryEntry e) => string.IsNullOrWhiteSpace(e.Curated?.Rating) ? null
             : new Pill { Text = e.Curated.Rating.Trim(), Kind = PillKind.Info, Tooltip = "Rated by RecompNite" };
 
         private static Pill Players(LibraryEntry e)
         {
             var score = PlayerScore.Parse(e.Title?.Why);
-            return score == null ? null : new Pill { Text = score + "% players", Kind = PillKind.Info, Tooltip = "Player rating from RecompLauncher" };
+            return score == null ? null : new Pill { Text = score + "% positive on RecompLauncher", Kind = PillKind.Info, Tooltip = "Player rating from RecompLauncher" };
         }
 
         // neutral only when not stated

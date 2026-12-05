@@ -137,14 +137,16 @@ wins over the catalog and is labelled as RecompNite's. `rating` is the owner's c
 - A "Recomps" sidebar item (the badge's navy R) opens a grid of **every** game RecompNite knows, full list included
   whatever the setting, so the whole catalog can be browsed without filling the library. Curated games first in
   curated order, then by the recommended project's stars.
-- Search (game and project names), All / Curated / In library / Installed, and a platform list from the catalog's
-  origin names. Tiles: cover (else icon, else a plain tile), name, the pills that fit one line.
+- Two sections, Curated then All games. Search (game and project names), All / Curated / In library / Installed, and a
+  platform list by short name (N64, Xbox 360). Tiles: cover (else icon, else a plain tile), name, the platform pill
+  and one state pill (Update, else Installed, else In library); ratings, AI use and scan results are in the panel.
 - A tile opens a panel: hero, cover, name, actions by state (not in library: Install, Add to library; in library:
   Install, Show in library; installed: Play, Update when one was announced, Show in library), the project list (a
   change works like "Choose project…"), pills, facts, blurb, needs. Install, play and update go through Playnite's
   API so the controllers run. A game added here is remembered as kept, and the sync never removes it.
-- Images: the badge pass's download (https only, 4 MB cap) and header-checked decode, at tile size, six at a time,
-  only for tiles on screen; a 300-image memory cache and a 200 MB disk cache.
+- Images: header-checked decode at the drawn size, six downloads at a time, only for tiles on screen. Covers come from
+  a 336x504 thumbnail cache, the add-on's curated thumbnails or Playnite's own copy before any download; content-hashed
+  links are never fetched twice. The view starts below Playnite's caption row, which is drawn over sidebar views.
 
 ## AI usage
 
@@ -253,7 +255,7 @@ coloured by meaning and always with text (never colour alone):
 | `Curated` / `RecompLauncher` | which list the game came from |
 | `Recommended` | the selected default project |
 | `Complete` `Great` `Playable` `Rough` | curated rating |
-| `97% players` | catalog player rating, when stated |
+| `97% positive on RecompLauncher` | catalog player rating, when stated |
 | `AI: code` `AI: art` `AI: text` `AI: not stated` `No AI` | AI usage (tooltip says who stated it) |
 | `Online` `Local` `Online + Local` | multiplayer; no pill when not stated |
 | `Checked` | download verified against the catalog checksum |
