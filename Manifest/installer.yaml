@@ -13,5 +13,6 @@ Packages:
       - '[New] A small R on every RecompNite game''s icon.'
       - '[New] Install, play, update and uninstall ports from Playnite.'
       - '[New] Save backups when RecompNite knows where the saves are, with restore.'
+      - '[New] A Recomps view in the desktop sidebar to browse, add and install every port.'
       - '[Known Issue] 7z downloads are untested on real files.'
       - '[Known Issue] Extra discs and keys some ports ask for are not supported yet.'

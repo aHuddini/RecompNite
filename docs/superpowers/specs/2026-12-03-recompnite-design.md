@@ -132,6 +132,20 @@ wins over the catalog and is labelled as RecompNite's. `rating` is the owner's c
   stars, last release date, release count, what it needs. Curated pick first.
 - Switching project on an installed game: offer to install the new one alongside; Play uses the selected one.
 
+## Recomps view (desktop sidebar)
+
+- A "Recomps" sidebar item (the badge's navy R) opens a grid of **every** game RecompNite knows, full list included
+  whatever the setting, so the whole catalog can be browsed without filling the library. Curated games first in
+  curated order, then by the recommended project's stars.
+- Search (game and project names), All / Curated / In library / Installed, and a platform list from the catalog's
+  origin names. Tiles: cover (else icon, else a plain tile), name, the pills that fit one line.
+- A tile opens a panel: hero, cover, name, actions by state (not in library: Install, Add to library; in library:
+  Install, Show in library; installed: Play, Update when one was announced, Show in library), the project list (a
+  change works like "Choose project…"), pills, facts, blurb, needs. Install, play and update go through Playnite's
+  API so the controllers run. A game added here is remembered as kept, and the sync never removes it.
+- Images: the badge pass's download (https only, 4 MB cap) and header-checked decode, at tile size, six at a time,
+  only for tiles on screen; a 300-image memory cache and a 200 MB disk cache.
+
 ## AI usage
 
 From the project's `ai` object (or curated override):

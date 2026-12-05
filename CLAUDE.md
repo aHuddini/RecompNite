@@ -52,17 +52,19 @@ offline it reuses the last one and fails only when there is none.
 
 Curate: `powershell -ExecutionPolicy Bypass -File scripts/curate.ps1` opens a page (`scripts/out/curator.html`) to edit `catalog/curated.json`; rebuild and package to bundle the list.
 
+Recomps view render (the owner reviews UI by image): `dotnet run -c Release --project tools/RenderBrowse -- <folder>` writes `sidebar-grid.png` and `sidebar-details.png` from the catalog snapshot, without Playnite. Read them after any change to the view.
+
 ## Architecture
 
 Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: `docs/superpowers/specs/2026-12-03-recompnite-design.md`.
 
 Three layers: decision and format logic carries no dialogs, UI or plugin object and is unit-tested; disk and process work sits in the same folders behind plain paths; only `Playnite/`, `UI/` and the entry point `RecompNitePlugin.cs` talk to Playnite dialogs and notifications. Playnite classes never decide, UI classes only show.
 
-- **Pure logic** (unit-tested): `Catalog` (parse RecompLauncher's catalog), `Curated` (the owner's list), `Library` (entries, classifiers, pills, metadata), `Install` (asset matching, extraction, checksums, install records, update planning), `Launch` (manifest to program, arguments, environment), `Saves` (where saves live, backup, restore).
-- **Network**: `Net` holds the cached fetcher (6 h, `If-None-Match`, gzip, back-off on 403/408/429/5xx, mirrors tried in order only when the source fails) and the GitHub releases client. Catalog and curated list share it; User-Agent `RecompNite/<version>`, no personal details.
+- **Pure logic** (unit-tested): `Catalog` (parse RecompLauncher's catalog), `Curated` (the owner's list), `Library` (entries, classifiers, pills, metadata, the Recomps view's order, search, filters and actions in `Browse`), `Install` (asset matching, extraction, checksums, install records, update planning), `Launch` (manifest to program, arguments, environment), `Saves` (where saves live, backup, restore).
+- **Network**: `Net` holds the cached fetcher (6 h, `If-None-Match`, gzip, back-off on 403/408/429/5xx, mirrors tried in order only when the source fails) and the GitHub releases client. Catalog and curated list share it; `ImageFetcher` downloads catalog images (https only, 4 MB cap) into one cache the icon badges and the Recomps view share; User-Agent `RecompNite/<version>`, no personal details.
   Catalog order: recomplauncher.com, then the `catalog-mirror` branch (`.github/workflows/catalog-mirror.yml`, daily; inert until the GitHub repo exists), then the cache, then the shipped snapshot. With no cache and no refresh asked for, the snapshot is used without a download; it is never copied into the cache.
-- **Playnite**: `Playnite` holds the install, uninstall and play controllers, the save and update actions and the icon badge pass. They reach the plugin through the narrow `PortHost` (a bag of delegates: dialogs, install store, current project, notifications), never the plugin itself.
-- **UI**: `UI` (project picker, release history, pills, file prompt, icon badge drawing) and `Settings` (full list on/off, catalog refresh interval, install folder).
+- **Playnite**: `Playnite` holds the install, uninstall and play controllers, the save and update actions and the icon badge pass. They reach the plugin through the narrow `PortHost` (a bag of delegates: dialogs, install store, current project, notifications), never the plugin itself. `RecompsSidebar` puts the Recomps view in the desktop sidebar and refreshes it on library events.
+- **UI**: `UI` (project picker, release history, pills, file prompt, icon badge drawing, `SafeImage` for every remote image decode, and the Recomps view, which reaches the plugin only through `BrowseHost`) and `Settings` (full list on/off, catalog refresh interval, install folder).
 - **Sources**: `RecompNite` (the bundled and online curated list) and `RecompLauncher` (the full catalog). Attribution text: `Constants.Attribution`.
 - **Constants**: shared and outside-world values in `Constants.cs`; one class's tuning is a `private const` / `static readonly` under `// Tuning` at the top of that class (fetch back-off, extraction limits, prepare timeout).
 - **Packaging**: the `.pext` carries `RecompNite.dll`, `catalog/curated.json`, `catalog/pc-catalog.json`, SharpCompress and the DLLs it needs. Playnite ships the SDK and Newtonsoft.Json, so those stay out.
