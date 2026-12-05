@@ -50,9 +50,9 @@ Output: `pext/RecompNite-<version>.pext`.
 
 ## Architecture
 
-Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: the design spec.
+Entry point: `src/RecompNitePlugin.cs` (a `LibraryPlugin`). Shared values: `src/Common/Constants.cs`. Detail: `docs/superpowers/specs/2026-12-03-recompnite-design.md`.
 
-Three layers; pure logic never touches Playnite or the disk, Playnite classes never decide, UI classes only show.
+Three layers: decision and format logic carries no dialogs, UI or plugin object and is unit-tested; disk and process work sits in the same folders behind plain paths; only `Playnite/` and `UI/` talk to Playnite dialogs and notifications. Playnite classes never decide, UI classes only show.
 
 - **Pure logic** (unit-tested): `Catalog` (parse RecompLauncher's catalog), `Curated` (the owner's list), `Library` (entries, classifiers, pills, metadata), `Install` (asset matching, extraction, checksums, install records, update planning), `Launch` (manifest to program, arguments, environment), `Saves` (where saves live, backup, restore).
 - **Network**: `Net` holds the cached fetcher (6 h, `If-None-Match`, back-off on 403/408/429/5xx) and the GitHub releases client. Catalog and curated list share it; User-Agent `RecompNite/<version>`, no personal details.

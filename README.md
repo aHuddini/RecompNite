@@ -12,9 +12,9 @@ A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Re
 
 ## Labels
 
-- **AI:** says what AI was used for and who said so; "AI: not stated" never means "no AI".
+- **AI:** says what AI was used for (hover for who said so); "AI: not stated" never means "no AI".
 - **Scan:** "Scan: red" means the malware scan flagged the download (you must confirm to install it); "Scan: not clear" means no clear result.
-- **Multiplayer:** Online, Local, or both; no label when the port does not say.
+- **Multiplayer:** Online, Local, Online + Local, or a plain "Multiplayer" when the port only says multiplayer or co-op; no label when there is none or it is not stated.
 - **Rating:** RecompNite's verdict (Complete, Great, Playable, Rough) and the players' percentage when RecompLauncher states one.
 
 ## Playing
@@ -22,7 +22,7 @@ A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Re
 - **Install:** pick a project, RecompNite downloads, checks and unpacks it.
 - **Play:** launches the port the way its developer describes, asking once for your game file if needed.
 - **Update:** a notification says when a new release is out; one menu click updates and keeps your saves.
-- **Saves:** backed up after every session and before updates or uninstalls; restore from the game menu.
+- **Saves:** backed up after every session when RecompNite knows where the saves are (otherwise "Set save folder…" in the game menu), and before updates or uninstalls; restore from the game menu.
 
 ## Install the add-on
 
