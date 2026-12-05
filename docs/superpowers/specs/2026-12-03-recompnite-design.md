@@ -170,7 +170,8 @@ The classifier is pure and unit-tested; unknown tags are ignored.
   `.zip`, ~250 an `.exe` / `.msi` / `.rar` / `.7z` / `.tar.*`. Handled as:
   - **Archive** (`.zip`, `.7z`, `.rar`, `.tar.gz`, `.tar.xz`): extracted with **SharpCompress** (MIT, fully managed,
     no native DLL), shipped in the `.pext`. Pin a version whose `lib` targets .NET Framework and ship its
-    dependencies. A single top-level folder inside the archive is flattened.
+    dependencies. A single top-level folder inside the archive is flattened, unless a catalog path for the app
+    (start or setup program, `boot.start`, `{install}/…` in args or saves) runs through it.
   - **Single program** (`.exe` with `boot.kind` `single-exe` / `portable` / unset): copied into the project folder
     and run as the program. *(My call for unset: most bare `.exe` releases are the game itself; ponytail — a port
     that turns out to be an installer is fixed by a curated `kind` override.)*

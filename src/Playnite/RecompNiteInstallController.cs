@@ -105,7 +105,7 @@ namespace RecompNite.Playnite
                     // an unpack is not cut off half-way; a cancel during it is honoured below, and undoes it
                     a.IsIndeterminate = true;
                     a.Text = "Unpacking " + ProjectName(app) + "…";
-                    if (kind == DownloadKind.Archive) ArchiveExtractor.ExtractOver(download.FilePath, target, null);
+                    if (kind == DownloadKind.Archive) ArchiveExtractor.ExtractOver(download.FilePath, target, null, ProgramResolver.CatalogTopFolders(app));
                     else host.Installer.PlaceSingleProgram(download.FilePath, target, Path.GetFileName(download.FilePath));
                     folder = target;
                 }, new GlobalProgressOptions("Downloading " + ProjectName(app) + "…", true));

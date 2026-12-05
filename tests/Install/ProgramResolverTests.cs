@@ -32,6 +32,26 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public void CatalogTopFolders_NamesTheFirstFolderOfEveryInstallPath()
+        {
+            var app = new RlApp
+            {
+                Boot = new RlBoot { Start = "Root.exe" },
+                Launcher = new RlManifest
+                {
+                    Prepare = new RlPrepare { Program = new List<string> { @"Setup\prep.exe" } },
+                    Start = new RlStart { Args = new List<string> { "--data={install}/Data/x", "--fullscreen" } },
+                    Saves = new List<string> { "{install}\\Saves\\*.sav" }
+                }
+            };
+
+            var tops = ProgramResolver.CatalogTopFolders(app);
+
+            Assert.That(tops, Is.EquivalentTo(new[] { "Setup", "Data", "Saves" }));
+            Assert.That(tops.Contains("saves"), Is.True);
+        }
+
+        [Test]
         public void Resolve_ManifestProgramFirst()
         {
             Touch(@"bin\Game.exe");

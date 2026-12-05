@@ -141,7 +141,7 @@ namespace RecompNite.Playnite
                     var apply = dialogs.ActivateGlobalProgress(a =>
                     {
                         a.Text = "Updating files…";
-                        UpdateService.ApplyFiles(_host.Installer, kind, download.FilePath, record.Folder, record.Program, backupDir);
+                        UpdateService.ApplyFiles(_host.Installer, kind, download.FilePath, record.Folder, record.Program, backupDir, ProgramResolver.CatalogTopFolders(app));
                     }, new GlobalProgressOptions("Updating " + name + "…", false));
                     if (apply.Error != null) return Failed(game, apply.Error);
                 }

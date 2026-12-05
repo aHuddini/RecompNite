@@ -115,14 +115,15 @@ namespace RecompNite.Install
         private static bool IsLink(DirectoryInfo dir) => (dir.Attributes & FileAttributes.ReparsePoint) != 0;
 
         // Puts the downloaded files in the folder, the ones they replace copied to backupDir first. An archive unpacks over
-        // the folder (files it does not hold stay); a single program replaces the old one.
-        public static void ApplyFiles(PortInstaller installer, DownloadKind kind, string downloaded, string folder, string oldProgram, string backupDir)
+        // the folder (files it does not hold stay, and a top folder keepTopFolders names stays); a single program replaces the old one.
+        public static void ApplyFiles(PortInstaller installer, DownloadKind kind, string downloaded, string folder, string oldProgram, string backupDir,
+            ICollection<string> keepTopFolders = null)
         {
             var refusal = BackupRefusal(folder, backupDir);
             if (refusal != null) throw new InvalidOperationException(refusal);
             if (kind == DownloadKind.Archive)
             {
-                ArchiveExtractor.ExtractOver(downloaded, folder, backupDir);
+                ArchiveExtractor.ExtractOver(downloaded, folder, backupDir, keepTopFolders);
                 return;
             }
 

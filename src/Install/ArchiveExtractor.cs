@@ -38,8 +38,8 @@ namespace RecompNite.Install
         // the folder but not in the archive are left alone; files about to be overwritten are copied to
         // overwriteBackupDir first (when given, and never over a backup that is already there). If the
         // unpack fails part way, files it created are removed and files it backed up are put back.
-        // Returns the relative paths written.
-        public static IReadOnlyList<string> ExtractOver(string archivePath, string folder, string overwriteBackupDir)
+        // A single top folder is flattened unless keepTopFolders names it (case ignored). Returns the relative paths written.
+        public static IReadOnlyList<string> ExtractOver(string archivePath, string folder, string overwriteBackupDir, ICollection<string> keepTopFolders = null)
         {
             var root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var writer = new EntryWriter(overwriteBackupDir);
@@ -47,7 +47,7 @@ namespace RecompNite.Install
                 : Path.GetFullPath(overwriteBackupDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             try
             {
-                Extract(archivePath, root, backupRoot, writer);
+                Extract(archivePath, root, backupRoot, keepTopFolders, writer);
                 return writer.Written;
             }
             catch
@@ -57,7 +57,7 @@ namespace RecompNite.Install
             }
         }
 
-        private static void Extract(string archivePath, string root, string backupRoot, EntryWriter writer)
+        private static void Extract(string archivePath, string root, string backupRoot, ICollection<string> keep, EntryWriter writer)
         {
             IArchive archive = null;
             // tar.xz and tar.bz2 are not recognised as archives at all; they are read as a stream below
@@ -72,7 +72,7 @@ namespace RecompNite.Install
                 if (asArchive)
                 {
                     var entries = archive.Entries.Where(IsFile).ToList();
-                    plan = Plan(root, backupRoot, entries.Cast<IEntry>().ToList());
+                    plan = Plan(root, backupRoot, keep, entries.Cast<IEntry>().ToList());
                     if (archive.Type == ArchiveType.Zip || (archive.Type == ArchiveType.Rar && !archive.IsSolid))
                     {
                         for (int i = 0; i < plan.Count; i++)
@@ -89,7 +89,7 @@ namespace RecompNite.Install
                     {
                         var entries = new List<IEntry>();
                         while (reader.MoveToNextEntry()) if (IsFile(reader.Entry)) entries.Add(reader.Entry);
-                        plan = Plan(root, backupRoot, entries);
+                        plan = Plan(root, backupRoot, keep, entries);
                     }
                     open = () => ReaderFactory.Open(archivePath);
                 }
@@ -114,7 +114,7 @@ namespace RecompNite.Install
         // symlinks and hard links are never created
         private static bool IsFile(IEntry e) => !e.IsDirectory && string.IsNullOrEmpty(e.LinkTarget);
 
-        private static List<Item> Plan(string root, string backupRoot, List<IEntry> entries)
+        private static List<Item> Plan(string root, string backupRoot, ICollection<string> keep, List<IEntry> entries)
         {
             var items = entries.Select(e => new Item { Key = e.Key, IsEncrypted = e.IsEncrypted, Segments = Split(e.Key) }).ToList();
             if (items.Any(i => i.IsEncrypted)) throw new EncryptedArchiveException();
@@ -125,8 +125,10 @@ namespace RecompNite.Install
                     i.Segments = new string[0];
 
             var named = items.Where(i => i.Segments.Length > 0).ToList();
-            // flatten only when everything sits under one folder; a root file means the layout is deliberate
-            var strip = named.Count > 0 && named.All(i => i.Segments.Length > 1 && i.Segments[0] == named[0].Segments[0]) ? 1 : 0;
+            // flatten only when everything sits under one folder; a root file, or a catalog path through that folder, means the layout is deliberate
+            var top = named.Count > 0 ? named[0].Segments[0] : null;
+            var strip = top != null && named.All(i => i.Segments.Length > 1 && i.Segments[0] == top)
+                && !(keep ?? new string[0]).Contains(top, StringComparer.OrdinalIgnoreCase) ? 1 : 0;
             foreach (var i in named)
             {
                 i.Target = ResolveInside(root, string.Join(Path.DirectorySeparatorChar.ToString(), i.Segments.Skip(strip)), i.Key);

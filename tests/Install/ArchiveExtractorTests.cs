@@ -64,6 +64,22 @@ namespace RecompNite.Tests.Install
             Assert.That(written, Is.EquivalentTo(new[] { "Game.exe", Path.Combine("data", "x.bin") }));
         }
 
+        // shaped like rac-its-how-you-use-it: the catalog's program sits inside the archive's one top folder
+        [Test]
+        public void Extract_SingleTopFolder_TheCatalogNames_IsKept()
+        {
+            const string top = "RaC Its How You Use It";
+            var zip = Build("rac.zip", ArchiveType.Zip, CompressionType.Deflate, E(top + "/" + top + ".exe", "exe"), E(top + "/data/x.bin", "bin"));
+            var app = new RecompNite.Catalog.RlApp
+            {
+                Launcher = new RecompNite.Catalog.RlManifest { Start = new RecompNite.Catalog.RlStart { Program = new List<string> { top + "/" + top + ".exe" } } }
+            };
+
+            ArchiveExtractor.ExtractOver(zip, _folder, null, ProgramResolver.CatalogTopFolders(app));
+
+            Assert.That(ProgramResolver.Resolve(app, _folder), Is.EqualTo(Path.Combine(top, top + ".exe")));
+        }
+
         [Test]
         public void Extract_RootFiles_StayAtRoot()
         {
