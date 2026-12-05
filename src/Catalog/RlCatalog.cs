@@ -93,6 +93,11 @@ namespace RecompNite.Catalog
         [JsonProperty("url")] public string Url { get; set; }
         [JsonProperty("name")] public string Name { get; set; }
         [JsonProperty("released")] public string Released { get; set; }
+        [JsonProperty("summary")] public string Summary { get; set; }
+        [JsonProperty("developer")] public string Developer { get; set; }
+        [JsonProperty("publisher")] public string Publisher { get; set; }
+        [JsonProperty("genres"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Genres { get; set; }
+        [JsonProperty("series")] public string Series { get; set; }
     }
 
     public class RlBoot

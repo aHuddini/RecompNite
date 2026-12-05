@@ -77,11 +77,20 @@ namespace RecompNite.UI
         public bool IsMain { get; set; }
     }
 
+    // one picture from a port's README
+    public class BrowseShot
+    {
+        public string Url { get; set; }
+        public ImageSource Thumb { get; set; }
+    }
+
     // the open game's panel
     public class BrowseDetails : ObservableObject
     {
         private readonly BrowseHost _host;
         private ImageSource _hero;
+        private ImageSource _shot;
+        private IReadOnlyList<BrowseShot> _shots;
         private bool _busy;
 
         public BrowseTile Tile { get; }
@@ -89,8 +98,22 @@ namespace RecompNite.UI
         public ProjectRow Project { get; private set; }
         public bool ManyProjects => Projects.Count > 1;
         public IReadOnlyList<BrowseActionItem> Actions { get; private set; }
-        public string Blurb => string.IsNullOrWhiteSpace(Project.App.Blurb) ? null : Project.App.Blurb.Trim();
+        public GameDescription Description { get; private set; }
         public string HeroUrl => GameMetadataMapper.HeroUrl(Tile.Entry, Tile.Project);
+
+        // the README's pictures; null while loading and when there are none
+        public IReadOnlyList<BrowseShot> Shots
+        {
+            get => _shots;
+            set { _shots = value; OnPropertyChanged(); }
+        }
+
+        // the picture shown large over the panel; null when none is
+        public ImageSource Shot
+        {
+            get => _shot;
+            set { _shot = value; OnPropertyChanged(); }
+        }
 
         public ImageSource Hero
         {
@@ -106,6 +129,9 @@ namespace RecompNite.UI
 
         public bool Idle => !_busy;
 
+        // the repo the strip was loaded for
+        internal string ShotsRepo { get; set; }
+
         public BrowseDetails(BrowseTile tile, BrowseHost host)
         {
             Tile = tile;
@@ -117,6 +143,7 @@ namespace RecompNite.UI
         {
             Projects = ProjectPickerWindow.RowsFor(Tile.Entry, _host.Installed, false);
             Project = Projects.FirstOrDefault(r => r.App.Id == Tile.Project.Id) ?? Projects[0];
+            Description = GameDescription.For(Tile.Entry, Project.App);
             var actions = Browse.Actions(Tile.InLibrary, Tile.Installed, Tile.UpdateTag != null);
             Actions = actions.Select((a, i) => new BrowseActionItem { Action = a, Text = Label(a), IsMain = i == 0 }).ToList();
             OnPropertyChanged(string.Empty);
@@ -143,6 +170,11 @@ namespace RecompNite.UI
         public const int CoverHeight = 252;
         public const int HeroWidth = 440;
         public const int HeroHeight = 248;
+        public const int ShotHeight = 110;
+        // a README picture narrower than this is a logo, icon or badge, not a screenshot
+        private const int MinShotWidth = 300;
+        // wider than 32:9 is a title banner, not a screenshot
+        private const double MaxShotAspect = 3.6;
 
         private static readonly IReadOnlyList<BrowseRow<BrowseTile>> NoRows = new List<BrowseRow<BrowseTile>>();
         private static readonly KeyValuePair<string, string> AllPlatforms = new KeyValuePair<string, string>("", "All platforms");
@@ -256,11 +288,16 @@ namespace RecompNite.UI
             if (details == null) return;
             var hero = details.HeroUrl;
             details.Refresh();
-            // another project has its own picture
+            // another project has its own pictures
             if (details.HeroUrl != hero)
             {
                 details.Hero = null;
                 LoadHero(details);
+            }
+            if (details.Project.App.Repo != details.ShotsRepo)
+            {
+                details.Shots = null;
+                LoadShots(details);
             }
         }
 
@@ -359,6 +396,7 @@ namespace RecompNite.UI
             var details = new BrowseDetails(tile, _host);
             Details = details;
             LoadHero(details);
+            LoadShots(details);
         }
 
         public void OpenCurrent()
@@ -386,6 +424,34 @@ namespace RecompNite.UI
             finally { tile.CoverLoading = false; }
             // a project chosen meanwhile has its own cover
             if (image != null && url == tile.CoverUrl) tile.Cover = image;
+        }
+
+        // the README's screenshots, fetched when the panel opens; any failure just means no strip
+        private async void LoadShots(BrowseDetails details)
+        {
+            var repo = details.Project.App.Repo;
+            details.ShotsRepo = repo;
+            var addresses = ReadmeImages.ReadmeUrls(repo);
+            if (addresses == null || _host.Readme == null) return;
+            string readme;
+            try { readme = await _host.Readme(addresses, CancellationToken.None); }
+            catch (Exception) { return; }
+            var urls = ReadmeImages.Extract(readme, repo);
+            if (urls.Count == 0 || Details != details || details.ShotsRepo != repo) return;
+
+            var thumbs = await Task.WhenAll(urls.Select(u => _host.Images.GetAsync(new[] { u }, 1, Pixels(ShotHeight), () => Details == details, MinShotWidth)));
+            var shots = urls.Zip(thumbs, (u, t) => new BrowseShot { Url = u, Thumb = t })
+                .Where(s => s.Thumb != null && s.Thumb.Width <= MaxShotAspect * s.Thumb.Height).ToList();
+            if (Details == details && details.ShotsRepo == repo && shots.Count > 0) details.Shots = shots;
+        }
+
+        // a screenshot clicked: shown large over the panel
+        public async void ShowShot(BrowseShot shot)
+        {
+            var details = _details;
+            if (details == null) return;
+            var image = await _host.Images.GetAsync(new[] { shot.Url }, Pixels(HeroWidth), 1, () => Details == details);
+            if (Details == details) details.Shot = image;
         }
 
         private async void LoadHero(BrowseDetails details)

@@ -14,9 +14,9 @@ namespace RecompNite.Net
     public class ImageFetcher
     {
         // Tuning
-        // catalog icons and covers are 80-250 KB; a larger reply is not an image worth drawing, and the cap bounds what a
-        // hostile host can make RecompNite hold in memory
-        private const int MaxImageBytes = 4 * 1024 * 1024;
+        // catalog icons and covers are 80-250 KB, but README screenshots are full-size PNGs (a 1440p one is 4-5 MB); the
+        // cap bounds what a hostile host can make RecompNite hold in memory
+        private const int MaxImageBytes = 16 * 1024 * 1024;
         private static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(30);
 
         private readonly string _cacheDir;

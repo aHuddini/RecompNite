@@ -51,6 +51,7 @@ namespace RenderBrowse
             var records = new Dictionary<string, InstallRecord> { [installed.Id] = new InstallRecord { AppId = installed.Id, Tag = "v0.9", Folder = @"C:\Ports\x", Checked = true } };
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
+            var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
             var host = new BrowseHost
             {
                 Load = ct => Task.FromResult(new BrowseCatalog
@@ -64,6 +65,7 @@ namespace RenderBrowse
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
                 ChooseProject = (e, a) => true,
+                Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
                 // as a player might have left them: Wii closed; All games is closed until opened
                 LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("wii")] = true },
                 Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),
@@ -106,12 +108,23 @@ namespace RenderBrowse
             ((ListBox)view.FindName("Tiles")).ScrollIntoView(vm.Rows.First());
             Pump(() => false, TimeSpan.FromMilliseconds(300));
 
-            // a curated game with a README full of screenshots
+            // curated games and the screenshots in their recommended project's README (OpenTricky's has seven)
             var shown = TileRows(vm).SelectMany(r => r.Items).ToList();
-            vm.Open(shown.FirstOrDefault(t => t.Project.Repo?.IndexOf("Zelda64Recomp", StringComparison.OrdinalIgnoreCase) >= 0) ?? shown[0]);
-            Pump(() => vm.Details?.Hero != null, ImageWait);
+            void OpenGame(string name, string file)
+            {
+                vm.Open(shown.First(t => t.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0), Browse.CuratedKey);
+                Pump(() => vm.Details?.Hero != null && vm.Details.Shots != null, ImageWait);
+                Pump(() => false, TimeSpan.FromMilliseconds(400));
+                Save(window, 1, Path.Combine(output, file));
+                Console.WriteLine(vm.Details.Project.App.Repo + ": " + (vm.Details.Shots?.Count ?? 0) + " screenshots");
+            }
+            OpenGame("Majora", "sidebar-details-zelda.png");
+            OpenGame("SSX Tricky", "sidebar-details.png");
+            vm.ShowShot(vm.Details.Shots[0]);
+            Pump(() => vm.Details.Shot != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(window, 1, Path.Combine(output, "sidebar-details.png"));
+            Save(window, 1, Path.Combine(output, "sidebar-shot.png"));
+            vm.Details.Shot = null;
             var missing = TileRows(vm).Take(4).SelectMany(r => r.Items).Count(t => t.Cover == null);
             Console.WriteLine("covers not loaded in the first rows: " + missing + "; hero " + (vm.Details?.Hero == null ? "not loaded" : "loaded"));
             window.Close();

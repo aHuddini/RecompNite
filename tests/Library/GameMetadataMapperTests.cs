@@ -70,6 +70,56 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Map_Description_AboutTheGameFirst_ThenThePort_AllCatalogTextEncoded()
+        {
+            var (entry, project) = Tricky(true);
+            project.About = new RlAbout
+            {
+                Summary = "A <b>snowboarding</b> game.", Released = "2001-11-05", Developer = "EA Canada",
+                Genres = new System.Collections.Generic.List<string> { "Sport", " ", "Racing" }, Series = "SSX"
+            };
+            project.Features = new System.Collections.Generic.List<string> { "Widescreen <i>", "", "60 fps" };
+
+            var html = GameMetadataMapper.Map(entry, project, null).Description;
+
+            Assert.That(html, Does.StartWith("<h2>About the game</h2><p>A &lt;b&gt;snowboarding&lt;/b&gt; game.</p><p>2001 &#183; EA Canada &#183; Sport, Racing &#183; SSX</p><h2>This port</h2>"));
+            Assert.That(html, Does.Contain("<ul><li>Widescreen &lt;i&gt;</li><li>60 fps</li></ul>"));
+            Assert.That(html.IndexOf("<h2>This port</h2>"), Is.LessThan(html.IndexOf("What you need")));
+        }
+
+        [Test]
+        public void Map_Description_NoAboutData_NoEmptyHeadingsOrList()
+        {
+            var (entry, project) = Tricky(true);
+            project.About = new RlAbout { Name = "SSX Tricky" };
+            project.Features = null;
+            project.Needs = " ";
+            project.Boot = null;
+
+            var html = GameMetadataMapper.Map(entry, project, null).Description;
+
+            Assert.That(html, Does.Not.Contain("About the game").And.Not.Contain("<ul>").And.Not.Contain("What you need"));
+            Assert.That(html, Does.StartWith("<h2>This port</h2>"));
+        }
+
+        [Test]
+        public void Description_MissingFieldsAreNull_FactsSkipWhatIsMissing()
+        {
+            var (entry, project) = Tricky(true);
+            project.About = new RlAbout { Released = "not a date", Series = "SSX" };
+            project.Blurb = "";
+            project.Features = new System.Collections.Generic.List<string> { "a", "A", "b" };
+
+            var d = GameDescription.For(entry, project);
+
+            Assert.That(d.Summary, Is.Null);
+            Assert.That(d.Facts, Is.EqualTo("SSX"));
+            Assert.That(d.HasAbout, Is.True);
+            Assert.That(d.Blurb, Is.Null);
+            Assert.That(d.Features, Is.EqualTo(new[] { "a", "b" }));
+        }
+
+        [Test]
         public void Map_Installed_SetsInstallDirectory()
         {
             var (entry, project) = Tricky(true);

@@ -52,7 +52,7 @@ offline it reuses the last one and fails only when there is none.
 
 Curate: `powershell -ExecutionPolicy Bypass -File scripts/curate.ps1` opens a page (`scripts/out/curator.html`) to edit `catalog/curated.json`; rebuild and package to bundle the list.
 
-Recomps view render (the owner reviews UI by image): `dotnet run -c Release --project tools/RenderBrowse -- <folder>` writes `sidebar-grid.png`, `sidebar-details.png`, `sidebar-narrow.png` (150%) and `sidebar-wrap.png` from the catalog snapshot, without Playnite, under a stand-in for Playnite's caption row (title, sync button, window buttons); the view must start below it. Read them after any change to the view.
+Recomps view render (the owner reviews UI by image): `dotnet run -c Release --project tools/RenderBrowse -- <folder>` writes `sidebar-grid.png`, `sidebar-sections.png` (one platform closed), `sidebar-details.png` + `sidebar-shot.png` (README screenshots, so online), `sidebar-details-zelda.png`, `sidebar-narrow.png` (150%) and `sidebar-wrap.png` from the catalog snapshot, without Playnite, under a stand-in for Playnite's caption row (title, sync button, window buttons); the view must start below it. Read them after any change to the view.
 
 ## Architecture
 

@@ -17,8 +17,9 @@ namespace RecompNite.UI
         // an icon file holds a handful of sizes
         private const int MaxFrames = 16;
 
-        // the largest frame, scaled down (never up) to just cover width x height; null when unreadable or over the limits
-        public static BitmapSource Read(byte[] bytes, int width, int height)
+        // the largest frame, scaled down (never up) to just cover width x height; null when unreadable, over the limits, or
+        // narrower than minWidth (a README's icons and badges, when screenshots are wanted)
+        public static BitmapSource Read(byte[] bytes, int width, int height, int minWidth = 0)
         {
             if (bytes == null) return null;
             try
@@ -30,6 +31,7 @@ namespace RecompNite.UI
                     if (decoder.Frames.Count == 0 || decoder.Frames.Count > MaxFrames) return null;
                     var frame = decoder.Frames.OrderByDescending(f => f.PixelWidth).First();
                     if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0 || frame.PixelWidth > MaxSourceSide || frame.PixelHeight > MaxSourceSide) return null;
+                    if (frame.PixelWidth < minWidth) return null;
 
                     var scale = Math.Max((double)width / frame.PixelWidth, (double)height / frame.PixelHeight);
                     var source = scale < 1 ? new TransformedBitmap(frame, new ScaleTransform(scale, scale)) : (BitmapSource)frame;

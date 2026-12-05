@@ -20,6 +20,7 @@ namespace RecompNite.UI
         public static readonly Thickness RowMargin = new Thickness(12, 0, 0, 0);
         public const double PanelWidth = BrowseViewModel.HeroWidth;
         public const double PanelHeroHeight = BrowseViewModel.HeroHeight;
+        public const double ShotHeight = BrowseViewModel.ShotHeight;
         // Tuning: the narrowest the search box gets before the filters move to a second line
         public const double SearchMinWidth = 200;
         // Tuning: the view's top inset when a theme's window buttons can't be found; Playnite's caption row is about 30 high
@@ -207,6 +208,16 @@ namespace RecompNite.UI
             if ((sender as FrameworkElement)?.DataContext is BrowseActionItem item) await _vm.RunAsync(item.Action);
         }
 
+        private void Shot_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is BrowseShot shot) _vm.ShowShot(shot);
+        }
+
+        private void ShotClose_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (_vm.Details != null) _vm.Details.Shot = null;
+        }
+
         private void Close_Click(object sender, RoutedEventArgs e)
         {
             _vm.Close();
@@ -223,6 +234,13 @@ namespace RecompNite.UI
 
         private void View_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // a large screenshot closes first
+            if (e.Key == Key.Escape && _vm.Details?.Shot != null)
+            {
+                _vm.Details.Shot = null;
+                e.Handled = true;
+                return;
+            }
             // an open drop-down takes its own Escape
             if (e.Key == Key.Escape && _vm.Details != null && !(e.OriginalSource is ComboBoxItem))
             {

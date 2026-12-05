@@ -128,6 +128,7 @@ namespace RecompNite
                 Run = RunBrowseActionAsync,
                 ChooseProject = ChooseProjectFromView,
                 LibraryCover = LibraryCover,
+                Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
                 LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
                 SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
                 Images = new TileImages(_images, new Thumbnails(Path.Combine(dataPath, Common.Constants.ThumbnailFolder), Path.Combine(bundled, Common.Constants.ThumbnailFolder)))

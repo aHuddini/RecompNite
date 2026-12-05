@@ -44,6 +44,8 @@ namespace RecompNite.UI
         // which grid sections the player opened or closed (section key to closed), kept between sessions
         public Func<IDictionary<string, bool>> LoadCollapsed { get; set; }
         public Action<IReadOnlyDictionary<string, bool>> SaveCollapsed { get; set; }
+        // a port's README text from the cached fetcher, by its README's addresses in order; null when there is none
+        public Func<IReadOnlyList<string>, CancellationToken, Task<string>> Readme { get; set; }
         public TileImages Images { get; set; }
     }
 }

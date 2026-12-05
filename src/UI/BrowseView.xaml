@@ -28,6 +28,12 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="PanelHeading" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,18,0,6"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Style>
         <!-- a section's heading row: click, Enter or Space opens or closes it; only on heading rows -->
         <Style x:Key="SectionHeader" TargetType="Button">
             <Setter Property="Margin" Value="14,14,0,4"/>
@@ -179,6 +185,7 @@
         <Border Grid.Column="1" Width="{x:Static ui:BrowseView.PanelWidth}" DataContext="{Binding Details}" Tag="{Binding}"
                 Style="{StaticResource Hidden}" Background="{DynamicResource GridItemBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelSeparatorBrush}" BorderThickness="1,0,0,0">
+            <Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,0,20">
                     <Grid Height="{x:Static ui:BrowseView.PanelHeroHeight}">
@@ -222,12 +229,59 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel Margin="20,10,20,0">
+                    <!-- the port's README pictures; nothing when it has none -->
+                    <ItemsControl ItemsSource="{Binding Shots}" Tag="{Binding Shots}" Style="{StaticResource Hidden}" Margin="20,6,0,0" Focusable="False">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ItemsPresenter Margin="0,0,0,6"/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="Shot_Click" Margin="0,0,8,0" Cursor="Hand" ToolTip="{Binding Url}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Box" BorderThickness="2" BorderBrush="Transparent">
+                                                <Image Source="{Binding Thumb}" Height="{x:Static ui:BrowseView.ShotHeight}" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Margin="20,0,20,0">
+                        <StackPanel Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
+                            <TextBlock Text="About the game" Style="{StaticResource PanelHeading}"/>
+                            <TextBlock Text="{Binding Description.Summary}" Tag="{Binding Description.Summary}" Style="{StaticResource HiddenText}"
+                                       TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="{Binding Description.Facts}" Tag="{Binding Description.Facts}" Style="{StaticResource HiddenText}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                        </StackPanel>
+
+                        <TextBlock Text="This port" Style="{StaticResource PanelHeading}"/>
                         <ComboBox x:Name="ProjectChoice" ItemsSource="{Binding Projects}" DisplayMemberPath="Name"
                                   SelectedValuePath="App.Id" SelectedValue="{Binding Project.App.Id, Mode=OneWay}"
                                   SelectionChanged="Project_SelectionChanged"
                                   Visibility="{Binding ManyProjects, Converter={StaticResource Visible}}"/>
-                        <TextBlock Text="{Binding Project.Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding Project.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextBrush}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -241,14 +295,33 @@
                         </TextBlock>
                         <TextBlock Text="{Binding Project.Facts}" Margin="0,6,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
                         <ui:PillsControl Pills="{Binding Project.Pills}"/>
-                        <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
-                                   Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{Binding Blurb}" Tag="{Binding Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
+                        <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{Binding Project.Needs}" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                        <ItemsControl ItemsSource="{Binding Description.Features}" Tag="{Binding Description.Features}" Style="{StaticResource Hidden}"
+                                      Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="•" Margin="2,0,8,0" Foreground="{DynamicResource TextBrushDarker}"/>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
+                                   Margin="0,10,0,0" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource TextBrush}"/>
+                        <StackPanel Tag="{Binding Description.Needs}" Style="{StaticResource Hidden}">
+                            <TextBlock Text="What you need" Style="{StaticResource PanelHeading}" FontSize="14"/>
+                            <TextBlock Text="{Binding Description.Needs}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+            <!-- one picture large; a click or Esc closes it -->
+            <Grid Tag="{Binding Shot}" Style="{StaticResource Hidden}" Background="#E0000000" Cursor="Hand" MouseLeftButtonUp="ShotClose_Click">
+                <Image Source="{Binding Shot}" Stretch="Uniform" Margin="12" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Grid>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

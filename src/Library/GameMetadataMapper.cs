@@ -100,8 +100,19 @@ namespace RecompNite.Library
                 Paragraph(text);
             }
 
-            Paragraph(project.Blurb);
-            Section("What you need", !string.IsNullOrWhiteSpace(project.Needs) ? project.Needs : project.Boot?.Files?.What);
+            // the game first, then the port; every catalog string is encoded
+            var d = GameDescription.For(e, project);
+            if (d.HasAbout)
+            {
+                html.Append("<h2>About the game</h2>");
+                Paragraph(d.Summary);
+                Paragraph(d.Facts);
+            }
+            html.Append("<h2>This port</h2>");
+            Paragraph(d.Blurb);
+            if (d.Features != null)
+                html.Append("<ul>").Append(string.Concat(d.Features.Select(f => "<li>" + Enc(f) + "</li>"))).Append("</ul>");
+            Section("What you need", d.Needs);
             Section("First run", project.Boot?.PlayerNote);
             Section("AI use", ai.Sentence);
             var mp = PillBuilder.MultiplayerText(multiplayer);

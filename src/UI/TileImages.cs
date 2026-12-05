@@ -88,8 +88,9 @@ namespace RecompNite.UI
             return image;
         }
 
-        // A picture shown one at a time (the panel's): the first of urls that can be read, through the download cache
-        public async Task<ImageSource> GetAsync(IEnumerable<string> urls, int width, int height, Func<bool> wanted)
+        // A picture in the panel: the first of urls that can be read (and is at least minWidth wide), full size through
+        // the download cache
+        public async Task<ImageSource> GetAsync(IEnumerable<string> urls, int width, int height, Func<bool> wanted, int minWidth = 0)
         {
             foreach (var url in urls)
             {
@@ -106,7 +107,7 @@ namespace RecompNite.UI
                     byte[] bytes;
                     try { bytes = await _fetcher.FetchAsync(url, CancellationToken.None).ConfigureAwait(false); }
                     catch (Exception) { continue; }
-                    image = SafeImage.Read(bytes, width, height);
+                    image = SafeImage.Read(bytes, width, height, minWidth);
                 }
                 finally
                 {
