@@ -36,7 +36,27 @@ namespace RecompNite.Tests.UI
             Assert.That(output.PixelHeight, Is.EqualTo(128));
             Assert.That(Pixel(output, 4, 4), Is.EqualTo(Color.FromRgb(0, 255, 0)));
             // inside the block, clear of the R and the rounded corner
-            Assert.That(Pixel(output, 85, 110), Is.EqualTo(Color.FromRgb(0xE5, 0x53, 0x3D)));
+            Assert.That(Pixel(output, 85, 110), Is.EqualTo(Color.FromRgb(0x1E, 0x3A, 0x8A)));
+        }
+
+        [Test]
+        public void IsStyle1Badge_KnowsTheRedBlock_NotTheCurrentOne()
+        {
+            var red = BitmapSource.Create(128, 128, 96, 96, PixelFormats.Bgra32, null, Fill(128 * 128, 0x3D, 0x53, 0xE5), 128 * 4);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(red));
+            byte[] png;
+            using (var ms = new MemoryStream()) { encoder.Save(ms); png = ms.ToArray(); }
+
+            Assert.That(BadgeRenderer.IsStyle1Badge(png), Is.True);
+            Assert.That(BadgeRenderer.IsStyle1Badge(BadgeRenderer.Render(null)), Is.False);
+        }
+
+        private static byte[] Fill(int count, byte b, byte g, byte r)
+        {
+            var pixels = new byte[count * 4];
+            for (var i = 0; i < pixels.Length; i += 4) { pixels[i] = b; pixels[i + 1] = g; pixels[i + 2] = r; pixels[i + 3] = 255; }
+            return pixels;
         }
 
         [Test]

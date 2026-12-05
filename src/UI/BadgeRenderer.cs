@@ -12,6 +12,10 @@ namespace RecompNite.UI
     // bottom-right corner. WPF drawing: call it on an STA thread.
     public static class BadgeRenderer
     {
+        // the drawing's version: bump it when the look changes, and games still wearing an older badge RecompNite drew are
+        // badged again. 1: red block; 2: dark blue block with a light outline.
+        public const int Style = 2;
+
         // Tuning
         // Playnite shows icons from 16 to 64 px; 128 stays sharp at all of them
         private const int Size = 128;
@@ -19,8 +23,9 @@ namespace RecompNite.UI
         private const double BlockFraction = 0.38;
         private const double CornerFraction = 0.2;
         private const double Inset = 3;
-        // a dark ring so the block stands out on light icons
-        private const double OutlineWidth = 2;
+        // a thin light ring so the dark block stands out on dark icons; navy alone already contrasts with light ones
+        private const double OutlineWidth = 1.5;
+        private const byte OutlineAlpha = 0x6B; // about 42% white
         private const double LetterFraction = 0.62;
         // Header limits, checked before any pixel is decoded: a hostile image can declare huge dimensions or thousands of
         // frames to exhaust memory. Catalog icons are 512 px and covers about 1000 px; 4096 bounds a full decode at 64 MB.
@@ -28,8 +33,12 @@ namespace RecompNite.UI
         // an icon file holds a handful of sizes
         private const int MaxFrames = 16;
 
-        private static readonly Brush BlockFill = Frozen(Color.FromRgb(0xE5, 0x53, 0x3D));
-        private static readonly Brush Outline = Frozen(Color.FromRgb(0x1A, 0x1A, 0x1A));
+        // dark blue reads as a label; the first style's red looked like a warning on every game
+        private static readonly Brush BlockFill = Frozen(Color.FromRgb(0x1E, 0x3A, 0x8A));
+        private static readonly Brush Outline = Frozen(Color.FromArgb(OutlineAlpha, 0xFF, 0xFF, 0xFF));
+        // style 1's fill, and a point inside its block clear of the R and the corners, to recognise icons it drew
+        private static readonly Color Style1Fill = Color.FromRgb(0xE5, 0x53, 0x3D);
+        private const int Style1ProbeX = 85, Style1ProbeY = 110;
         private static readonly Brush PlainTile = Frozen(Color.FromRgb(0x2B, 0x2D, 0x31));
         private static readonly Typeface Letter = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
 
@@ -56,6 +65,28 @@ namespace RecompNite.UI
             {
                 // remote bytes: the decoders throw a range of types for formats they do not know or files they cannot read
                 return null;
+            }
+        }
+
+        // whether png is an icon style 1 drew: its size, and its block's red at a point the R and the corners never reach
+        public static bool IsStyle1Badge(byte[] png)
+        {
+            try
+            {
+                using (var stream = new MemoryStream(png))
+                {
+                    var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None);
+                    if (decoder.Frames.Count != 1) return false;
+                    var frame = decoder.Frames[0];
+                    if (frame.PixelWidth != Size || frame.PixelHeight != Size) return false;
+                    var pixel = new byte[4];
+                    new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0).CopyPixels(new Int32Rect(Style1ProbeX, Style1ProbeY, 1, 1), pixel, 4, 0);
+                    return pixel[2] == Style1Fill.R && pixel[1] == Style1Fill.G && pixel[0] == Style1Fill.B && pixel[3] == 0xFF;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

@@ -114,9 +114,10 @@ wins over the catalog and is labelled as RecompNite's. `rating` is the owner's c
 - **Metadata:** cover, icon, background from the catalog's `cover`, `icon`, `hero`; links to the project repo, the
   RecompLauncher page and IGDB; description built from `blurb`, "What you need" (`needs` / `boot.files.what`), the
   first-run note (`boot.player_note`), AI usage, multiplayer and rating. Release date from `about.released`.
-- **Icon badge:** every RecompNite game's icon gets a small red "R" block (bottom right) once, drawn on the catalog's
-  icon, else its cover, else a plain dark tile; `badges.json` remembers badged games, so an icon the player changes
-  later is left alone.
+- **Icon badge:** every RecompNite game's icon gets a small dark blue "R" block (bottom right) once, drawn on the
+  catalog's icon, else its cover, else a plain dark tile; `badges.json` remembers each badged game with the style and
+  the database file written, so an icon the player changes later is left alone. When the style changes, a game is
+  redrawn from its source only while its icon is still RecompNite's file.
 - **Features field:** multiplayer as Playnite Features ("Online Multiplayer", "Local Multiplayer") so the existing
   filter works. Nothing added when not stated.
 - **Scores:** `CommunityScore` = the player percentage when the catalog states one. *(It appears only inside the

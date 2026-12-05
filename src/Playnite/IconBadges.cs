@@ -17,7 +17,8 @@ using RecompNite.UI;
 
 namespace RecompNite.Playnite
 {
-    // Puts the "R" block on the icon of every RecompNite game, once per game. Downloads the catalog's icon (else cover),
+    // Puts the "R" block on the icon of every RecompNite game, once per game (again only when the drawing changed and
+    // the icon is still the one RecompNite wrote). Downloads the catalog's icon (else cover),
     // renders on a dedicated STA thread so Playnite's UI thread never waits, and swaps the game's icon file.
     // Failures are logged and the game is tried again on the next pass.
     public class IconBadges
@@ -59,7 +60,10 @@ namespace RecompNite.Playnite
                 var map = LoadMap();
                 // an unreadable map would badge again icons the player has since changed
                 if (map == null) return;
-                var jobs = IconBadgePlan.Plan(games, map.Keys);
+                var current = games.Select(g => (g.Id, g.Icon, g.Cover, _db.Games.Get(g.Id)?.Icon)).ToList();
+                IReadOnlyList<(Guid Id, IReadOnlyList<string> Sources)> jobs = null;
+                // recognising a first-style badge decodes the icon file, which WPF does on an STA thread
+                await OnStaThread(() => jobs = IconBadgePlan.Plan(current, map, BadgeRenderer.Style, IsStyle1Badge)).ConfigureAwait(false);
                 if (jobs.Count == 0) return;
                 Directory.CreateDirectory(_cacheDir);
 
@@ -85,9 +89,10 @@ namespace RecompNite.Playnite
                             if (ct.IsCancellationRequested) return;
                             try
                             {
-                                if (Badge(job.Id, job.Sources, ct, out var used))
+                                var file = Badge(job.Id, job.Sources, ct, out var used);
+                                if (file != null)
                                 {
-                                    map[job.Id] = used ?? "";
+                                    map[job.Id] = new BadgeRecord { Source = used ?? "", Style = BadgeRenderer.Style, File = file };
                                     badged++;
                                 }
                                 foreach (var url in job.Sources) File.Delete(CachePath(url));
@@ -114,8 +119,9 @@ namespace RecompNite.Playnite
             }
         }
 
-        // false when the game is gone; throws when an image could not be fetched or Playnite did not take the file
-        private bool Badge(Guid id, IReadOnlyList<string> sources, CancellationToken ct, out string used)
+        // the database file written, or null when the game is gone; throws when an image could not be fetched or
+        // Playnite did not take the file. Always drawn from the source image, never over an older badge.
+        private string Badge(Guid id, IReadOnlyList<string> sources, CancellationToken ct, out string used)
         {
             used = null;
             byte[] png = null;
@@ -134,7 +140,7 @@ namespace RecompNite.Playnite
             if (png == null) png = BadgeRenderer.Render(null);
 
             var game = _db.Games.Get(id);
-            if (game == null) return false;
+            if (game == null) return null;
             var temp = Path.Combine(_workDir, id.ToString("N") + ".png");
             File.WriteAllBytes(temp, png);
             try
@@ -145,7 +151,7 @@ namespace RecompNite.Playnite
                 game.Icon = file;
                 _db.Games.Update(game);
                 if (IsDatabaseFile(old) && old != file) _db.RemoveFile(old);
-                return true;
+                return file;
             }
             finally
             {
@@ -184,13 +190,20 @@ namespace RecompNite.Playnite
             return !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !Path.IsPathRooted(path);
         }
 
-        // game id -> the image link the badge was drawn on ("" for the plain tile); null when the file cannot be read
-        private Dictionary<Guid, string> LoadMap()
+        private bool IsStyle1Badge(string icon)
+        {
+            if (!IsDatabaseFile(icon)) return false;
+            var path = _db.GetFullFilePath(icon);
+            return File.Exists(path) && BadgeRenderer.IsStyle1Badge(File.ReadAllBytes(path));
+        }
+
+        // game id -> what was drawn; null when the file cannot be read
+        private Dictionary<Guid, BadgeRecord> LoadMap()
         {
             try
             {
-                if (!File.Exists(_mapFile)) return new Dictionary<Guid, string>();
-                return JsonConvert.DeserializeObject<Dictionary<Guid, string>>(File.ReadAllText(_mapFile)) ?? new Dictionary<Guid, string>();
+                if (!File.Exists(_mapFile)) return new Dictionary<Guid, BadgeRecord>();
+                return IconBadgePlan.ParseMap(File.ReadAllText(_mapFile));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
             {
@@ -199,7 +212,7 @@ namespace RecompNite.Playnite
             }
         }
 
-        private void SaveMap(Dictionary<Guid, string> map)
+        private void SaveMap(Dictionary<Guid, BadgeRecord> map)
         {
             try { AtomicFile.WriteAllText(_mapFile, JsonConvert.SerializeObject(map, Formatting.Indented)); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
