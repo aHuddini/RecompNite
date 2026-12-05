@@ -76,49 +76,105 @@ namespace RecompNite.Tests.Library
         private static readonly Func<string, string> Heading = o => o == "n64" ? "Nintendo 64" : o == "x360" ? "Xbox 360" : "Arcade";
 
         [Test]
-        public void Group_CuratedThenEachPlatformByHeadingThenAllGames()
+        public void Group_CuratedThenAllGamesThenPlatformsByCount_TiesByName()
         {
             var curated = new[] { ("Mm", "n64") };
             var byName = new[] { ("Banjo", "n64"), ("Halo", "x360"), ("Mm", "n64"), ("Pong", "arcade") };
 
             var sections = Browse.Group(curated, byName, g => g.Item2, Heading, false);
 
-            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "Arcade", "Nintendo 64", "Xbox 360", "All games" }));
+            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
+            Assert.That(sections[1].Items.Count, Is.EqualTo(4));
             Assert.That(sections[2].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
-            Assert.That(sections[4].Items.Count, Is.EqualTo(4));
-            // the Curated filter: nothing repeats the curated games
-            Assert.That(Browse.Group(curated, curated, g => g.Item2, Heading, true).Select(s => s.Key), Is.EqualTo(new[] { Browse.CuratedKey }));
+            // one platform chosen: its section alone
+            Assert.That(Browse.Group(curated, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
         }
 
-        [Test]
-        public void Sections_HeadersOwnRows_ClosedSectionsKeepOnlyTheirHeader_EmptySectionsLeftOut()
+        private static readonly BrowseSection<int>[] FourSections =
         {
-            var sections = new[]
-            {
-                new BrowseSection<int> { Key = "curated", Header = "Curated", Items = new[] { 1, 2, 3 } },
-                new BrowseSection<int> { Key = "platform:n64", Header = "Nintendo 64", Items = new int[0] },
-                new BrowseSection<int> { Key = "platform:x360", Header = "Xbox 360", Items = new[] { 4 } },
-                new BrowseSection<int> { Key = "all", Header = "All games", Items = new[] { 1, 2, 3, 4 } }
-            };
+            new BrowseSection<int> { Key = "curated", Header = "Curated", Items = new[] { 1, 2 } },
+            new BrowseSection<int> { Key = "platform:n64", Header = "Nintendo 64", Items = new int[0] },
+            new BrowseSection<int> { Key = "platform:x360", Header = "Xbox 360", Items = new[] { 4 } },
+            new BrowseSection<int> { Key = "all", Header = "All games", Items = new[] { 1, 2, 3, 4, 5 } }
+        };
 
-            var rows = Browse.Sections(sections, 2, key => key == "platform:x360" || key == "all");
+        [Test]
+        public void Sections_EachAHeadingWithItsCountAndOneShelf_ShowAllOnlyWhereAShelfOverflows()
+        {
+            var rows = Browse.Sections(FourSections, 2, key => false, key => false, false);
 
-            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, null, "Xbox 360", "All games" }));
-            Assert.That(rows.Where(r => r.Header == null).Select(r => r.Items.Count), Is.EqualTo(new[] { 2, 1 }));
-            Assert.That(rows.Where(r => r.Header != null).Select(r => r.Collapsed), Is.EqualTo(new[] { false, true, true }));
-            Assert.That(rows.Select(r => r.Key).Distinct(), Is.EqualTo(new[] { "curated", "platform:x360", "all" }));
+            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, "Xbox 360", null, "All games", null }));
+            Assert.That(rows.Where(r => r.IsHeading).Select(r => r.Count), Is.EqualTo(new[] { 2, 1, 5 }));
+            Assert.That(rows.Where(r => !r.IsHeading).Select(r => (r.Shelf, r.Items.Count)), Is.EqualTo(new[] { (true, 2), (true, 1), (true, 5) }));
+            Assert.That(rows.Where(r => r.IsHeading).Select(r => r.CanExpand), Is.EqualTo(new[] { false, false, true }));
         }
 
         [Test]
-        public void IsCollapsed_AllGamesStartsClosed_OthersOpen_ThePlayersChoiceWins()
+        public void Sections_ShowAllWrapsIntoRows_ClosedKeepsOnlyItsHeading_PinnedIsAlwaysTheFullGrid()
+        {
+            var rows = Browse.Sections(FourSections, 2, key => key == "platform:x360", key => key == "all", false);
+
+            Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, "Xbox 360", "All games", null, null, null }));
+            Assert.That(rows.Where(r => r.Key == "all" && !r.IsHeading).Select(r => (r.Shelf, r.Items.Count)), Is.EqualTo(new[] { (false, 2), (false, 2), (false, 1) }));
+            var all = rows.Single(r => r.Header == "All games");
+            Assert.That((all.Expanded, all.CanExpand), Is.EqualTo((true, true)));
+            // closed: nothing to show more of
+            Assert.That(rows.Single(r => r.Header == "Xbox 360").CanExpand, Is.False);
+
+            var pinned = Browse.Sections(FourSections.Skip(3), 2, key => true, key => false, true);
+            Assert.That(pinned.Select(r => (r.Pinned, r.Collapsed, r.Shelf, r.Items.Count)),
+                Is.EqualTo(new[] { (true, false, false, 0), (false, false, false, 2), (false, false, false, 2), (false, false, false, 1) }));
+            Assert.That(pinned[0].CanExpand, Is.False);
+        }
+
+        [Test]
+        public void Choices_EverySectionStartsOpenAsAShelf_ThePlayersChoicesWin()
         {
             var none = new Dictionary<string, bool>();
-            var chosen = new Dictionary<string, bool> { [Browse.AllGamesKey] = false, [Browse.PlatformKey("N64")] = true };
+            var chosen = new Dictionary<string, bool>();
+            Browse.SetCollapsed(chosen, Browse.PlatformKey("N64"), true);
+            Browse.SetExpanded(chosen, Browse.AllGamesKey, true);
 
-            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.True);
-            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.False);
-            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, chosen), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.False);
+            Assert.That(Browse.IsExpanded(Browse.AllGamesKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.True);
+            Assert.That(Browse.IsExpanded(Browse.PlatformKey("n64"), chosen), Is.False);
+            Assert.That(Browse.IsExpanded(Browse.AllGamesKey, chosen), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, chosen), Is.False);
+        }
+
+        // up and down between shelves keep the place on screen, not the place in the list
+        [TestCase(0, 6, 1, 2, TestName = "Move_DownFromAScrolledShelf_SamePlaceOnScreen")]
+        [TestCase(1, 2, -1, 6, TestName = "Move_UpIntoAScrolledShelf_SamePlaceOnScreen")]
+        public void Move_BetweenShelves(int row, int column, int dy, int expectedColumn)
+        {
+            Assert.That(Browse.Move(new[] { 20, 20 }, row, column, 0, dy, new[] { 4, 0 }), Is.EqualTo((row + dy, expectedColumn)));
+        }
+
+        [Test]
+        public void Move_DownIntoAShortShelf_LandsOnItsLast()
+        {
+            Assert.That(Browse.Move(new[] { 20, 3 }, 0, 10, 0, 1, new[] { 5, 0 }), Is.EqualTo((1, 2)));
+        }
+
+        // tiles 100 wide in a 350-wide shelf
+        [TestCase(0, 0, 0, TestName = "ShelfOffset_AlreadyInView_Stays")]
+        [TestCase(5, 0, 250, TestName = "ShelfOffset_RightOfView_EndsAtTheRight")]
+        [TestCase(1, 250, 100, TestName = "ShelfOffset_LeftOfView_StartsAtTheLeft")]
+        public void ShelfOffset_BringsATileIntoView(int index, double offset, double expected)
+        {
+            Assert.That(Browse.ShelfOffset(index, 100, offset, 350), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ShelfPage_WholeTilesAScreenAtATime_NeverBeforeTheStart_StartIsTheFirstMostlyShown()
+        {
+            Assert.That(Browse.ShelfPage(0, 350, 100, 1), Is.EqualTo(300));
+            Assert.That(Browse.ShelfPage(130, 350, 100, 1), Is.EqualTo(400));
+            Assert.That(Browse.ShelfPage(250, 350, 100, -1), Is.EqualTo(0));
+            Assert.That(Browse.ShelfPage(0, 50, 100, 1), Is.EqualTo(100));
+            Assert.That(Browse.ShelfStart(140, 100), Is.EqualTo(1));
+            Assert.That(Browse.ShelfStart(160, 100), Is.EqualTo(2));
         }
 
         // tile rows only, headers left out: a short curated row of 2, then rows of 3, 3 and 1

@@ -34,9 +34,10 @@
             <Setter Property="Margin" Value="0,18,0,6"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         </Style>
-        <!-- a section's heading row: click, Enter or Space opens or closes it; only on heading rows -->
+        <!-- a section's name and how many games it holds now: click, Enter or Space opens or closes it -->
         <Style x:Key="SectionHeader" TargetType="Button">
             <Setter Property="Margin" Value="14,14,0,4"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -46,11 +47,16 @@
                                 <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="12" Width="18"
                                            VerticalAlignment="Center" Foreground="{DynamicResource TextBrushDarker}"/>
                                 <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                <TextBlock Text="{Binding Count, StringFormat=N0}" FontSize="15" Margin="10,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextBrushDarker}"/>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding Collapsed}" Value="True">
                                 <Setter TargetName="Chevron" Property="Text" Value="&#xE76C;"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Pinned}" Value="True">
+                                <Setter TargetName="Chevron" Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
@@ -63,11 +69,142 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Header}" Value="{x:Null}">
+                <DataTrigger Binding="{Binding Pinned}" Value="True">
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                    <Setter Property="Focusable" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- a section's shelf or all of it, wrapped; only where that shows more -->
+        <Style x:Key="ShowAll" TargetType="Button">
+            <Setter Property="Margin" Value="0,14,20,4"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="Transparent" Padding="6,2" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                            <TextBlock x:Name="Label" Text="Show all" FontSize="14" Foreground="{DynamicResource TextBrushDarker}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Expanded}" Value="True">
+                                <Setter TargetName="Label" Property="Text" Value="Show less"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CanExpand}" Value="False">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- a shelf's page arrows, over its ends; shown in code only where there is more that way -->
+        <Style x:Key="ShelfArrow" TargetType="Button">
+            <Setter Property="Width" Value="{x:Static ui:BrowseView.ArrowWidth}"/>
+            <Setter Property="Height" Value="{x:Static ui:BrowseView.ArrowHeight}"/>
+            <Setter Property="Margin" Value="{x:Static ui:BrowseView.ArrowMargin}"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="#B0000000" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontFamily="Segoe MDL2 Assets"
+                                              TextElement.FontSize="18" TextElement.Foreground="White"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#E8000000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="Tile">
+            <Grid x:Name="Tile" Width="{x:Static ui:BrowseView.TileWidth}" Margin="{x:Static ui:BrowseView.TileMargin}"
+                  Background="Transparent" Cursor="Hand" ToolTip="{Binding Name}"
+                  Loaded="Tile_Loaded" Unloaded="Tile_Unloaded" MouseLeftButtonUp="Tile_Click">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
+                    <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+                <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
+                        BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
+                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
+                        BorderBrush="{DynamicResource GlyphBrush}"
+                        Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
+                <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
+                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                <!-- one line: a pill that would wrap is left out rather than cut -->
+                <ui:PillsControl Grid.Row="2" Pills="{Binding Pills}" Height="22" ClipToBounds="True"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- the three kinds of row: a heading, a section's shelf, a row of a section shown all -->
+        <DataTemplate x:Key="HeadingRow">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="Head" Style="{StaticResource SectionHeader}" Click="Header_Click"/>
+                <Button x:Name="Full" Grid.Column="1" Style="{StaticResource ShowAll}" Click="Full_Click"/>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ShelfRow">
+            <Grid Margin="{x:Static ui:BrowseView.RowMargin}">
+                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource Tile}" Focusable="False"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
+                              VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
+                              PreviewMouseWheel="Shelf_PreviewMouseWheel" ScrollViewer.ScrollChanged="Shelf_ScrollChanged">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                <ItemsPresenter/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Button Style="{StaticResource ShelfArrow}" Tag="-1" HorizontalAlignment="Left" Content="&#xE76B;" Click="ShelfPage_Click"/>
+                <Button Style="{StaticResource ShelfArrow}" Tag="1" HorizontalAlignment="Right" Content="&#xE76C;" Click="ShelfPage_Click"/>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="GridRow">
+            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource Tile}" Margin="{x:Static ui:BrowseView.RowMargin}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </DataTemplate>
     </UserControl.Resources>
 
     <!-- the top margin is set in code: below the window's caption row -->
@@ -110,7 +247,7 @@
             </Grid>
 
             <Grid>
-                <ListBox x:Name="Tiles" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                <ListBox x:Name="Tiles" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
                          VirtualizingPanel.ScrollUnit="Pixel" KeyboardNavigation.DirectionalNavigation="None"
@@ -126,7 +263,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <ContentPresenter HorizontalAlignment="Left"/>
+                                        <ContentPresenter/>
                                     </ControlTemplate>
                                 </Setter.Value>
                             </Setter>
@@ -134,46 +271,21 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel>
-                                <Button Style="{StaticResource SectionHeader}" Click="Header_Click"/>
-                                <ItemsControl ItemsSource="{Binding Items}" Margin="{x:Static ui:BrowseView.RowMargin}" Focusable="False">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid x:Name="Tile" Width="{x:Static ui:BrowseView.TileWidth}" Margin="{x:Static ui:BrowseView.TileMargin}"
-                                                  Background="Transparent" Cursor="Hand" ToolTip="{Binding Name}"
-                                                  Loaded="Tile_Loaded" Unloaded="Tile_Unloaded" MouseLeftButtonUp="Tile_Click">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto"/>
-                                                    <RowDefinition Height="Auto"/>
-                                                    <RowDefinition Height="Auto"/>
-                                                </Grid.RowDefinitions>
-                                                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
-                                                    <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                </Border>
-                                                <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
-                                                        BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
-                                                <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
-                                                        BorderBrush="{DynamicResource GlyphBrush}"
-                                                        Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
-                                                <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
-                                                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
-                                                <!-- one line: a pill that would wrap is left out rather than cut -->
-                                                <ui:PillsControl Grid.Row="2" Pills="{Binding Pills}" Height="22" ClipToBounds="True"/>
-                                            </Grid>
-                                            <DataTemplate.Triggers>
-                                                <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
-                                                </Trigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
+                            <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                                <ContentControl.Style>
+                                    <Style TargetType="ContentControl">
+                                        <Setter Property="ContentTemplate" Value="{StaticResource GridRow}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Shelf}" Value="True">
+                                                <Setter Property="ContentTemplate" Value="{StaticResource ShelfRow}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                <Setter Property="ContentTemplate" Value="{StaticResource HeadingRow}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ContentControl.Style>
+                            </ContentControl>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

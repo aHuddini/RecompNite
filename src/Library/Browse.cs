@@ -9,21 +9,26 @@ namespace RecompNite.Library
 
     public enum BrowseAction { Install, AddToLibrary, Play, Update, ShowInLibrary }
 
-    // a row of the grid: a section heading (Items empty) or a row of tiles (Header null); Key names the section it is in
+    // A row of the page: a section heading (Items empty), the section's shelf (one sideways row of all its games) or,
+    // once the player asks to see them all, a row of the wrapped grid. Key names the section it is in.
     public class BrowseRow<T>
     {
-        public string Key { get; }
-        public string Header { get; }
-        public bool Collapsed { get; }
-        public IReadOnlyList<T> Items { get; }
+        private static readonly T[] None = new T[0];
 
-        public BrowseRow(string key, string header, bool collapsed, IReadOnlyList<T> items)
-        {
-            Key = key;
-            Header = header;
-            Collapsed = collapsed;
-            Items = items;
-        }
+        public string Key { get; set; }
+        public IReadOnlyList<T> Items { get; set; } = None;
+        public bool Shelf { get; set; }
+
+        // a heading's: its name, how many games it holds now, and its two switches
+        public string Header { get; set; }
+        public bool IsHeading => Header != null;
+        public int Count { get; set; }
+        public bool Collapsed { get; set; }
+        public bool Expanded { get; set; }
+        // "Show all" would show more than the shelf does
+        public bool CanExpand { get; set; }
+        // the one platform chosen in the drop-down: always open, always whole, no switches
+        public bool Pinned { get; set; }
     }
 
     // one section of the grid before it is cut into rows
@@ -59,22 +64,35 @@ namespace RecompNite.Library
 
         public static string PlatformKey(string origin) => "platform:" + (origin ?? "").Trim().ToLowerInvariant();
 
-        // every section starts open except All games, which repeats the whole list; the player's own choice wins
+        // The player's choices per section, kept in one map: closed under the section's key, "Show all" under "full:" and
+        // the key. Every section starts open, as a shelf.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
-            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key == AllGamesKey;
+            choices != null && choices.TryGetValue(key, out var collapsed) && collapsed;
 
-        // The grid's sections: Curated in the curated order; then one per platform, by heading; then All games. Every
-        // section but Curated is alphabetical (byName is already). curatedOnly: the Curated filter, nothing else repeats it.
+        public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
+            choices != null && choices.TryGetValue(FullKey(key), out var full) && full;
+
+        public static void SetCollapsed(IDictionary<string, bool> choices, string key, bool collapsed) => choices[key] = collapsed;
+
+        public static void SetExpanded(IDictionary<string, bool> choices, string key, bool expanded) => choices[FullKey(key)] = expanded;
+
+        private static string FullKey(string key) => "full:" + key;
+
+        // The page's sections: Curated in the curated order, All games, then one per platform, the most games first (ties
+        // by heading). Every section but Curated is alphabetical (byName is already). platformOnly: one platform was
+        // chosen, and the platform's own section is all there is.
         public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> curated, IReadOnlyList<T> byName, Func<T, string> origin,
-            Func<string, string> heading, bool curatedOnly)
+            Func<string, string> heading, bool platformOnly)
         {
-            var sections = new List<BrowseSection<T>> { new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated } };
-            if (curatedOnly) return sections;
-            sections.AddRange(byName.GroupBy(i => PlatformKey(origin(i)))
+            var platforms = byName.GroupBy(i => PlatformKey(origin(i)))
                 .Select(g => new BrowseSection<T> { Key = g.Key, Header = heading(origin(g.First())), Items = g.ToList() })
-                .OrderBy(s => s.Header, StringComparer.CurrentCultureIgnoreCase));
-            sections.Add(new BrowseSection<T> { Key = AllGamesKey, Header = Constants.AllGamesSection, Items = byName });
-            return sections;
+                .OrderByDescending(s => s.Items.Count).ThenBy(s => s.Header, StringComparer.CurrentCultureIgnoreCase);
+            if (platformOnly) return platforms.ToList();
+            return new[]
+            {
+                new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated },
+                new BrowseSection<T> { Key = AllGamesKey, Header = Constants.AllGamesSection, Items = byName }
+            }.Concat(platforms).ToList();
         }
 
         // search matches the game's name or any of its projects', ignoring case, spaces and punctuation; origin null: any
@@ -98,24 +116,52 @@ namespace RecompNite.Library
             return rows;
         }
 
-        // the grid's rows: a heading row before each section's rows of tiles, which a collapsed section leaves out; a
-        // section with nothing to show is left out whole
-        public static IReadOnlyList<BrowseRow<T>> Sections<T>(IEnumerable<BrowseSection<T>> sections, int perRow, Func<string, bool> collapsed)
+        // The page's rows: a heading per section, then its games, as one shelf or, shown all, wrapped perRow to a row;
+        // a closed section keeps only its heading, and a section with nothing to show is left out whole. pinned: the
+        // sections are always open and whole.
+        public static IReadOnlyList<BrowseRow<T>> Sections<T>(IEnumerable<BrowseSection<T>> sections, int perRow,
+            Func<string, bool> collapsed, Func<string, bool> expanded, bool pinned)
         {
             var rows = new List<BrowseRow<T>>();
             foreach (var s in sections.Where(s => s.Items.Count > 0))
             {
-                var closed = collapsed(s.Key);
-                rows.Add(new BrowseRow<T>(s.Key, s.Header, closed, new T[0]));
-                if (!closed) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T>(s.Key, null, false, r)));
+                var closed = !pinned && collapsed(s.Key);
+                var full = pinned || expanded(s.Key);
+                rows.Add(new BrowseRow<T>
+                {
+                    Key = s.Key, Header = s.Header, Count = s.Items.Count, Collapsed = closed, Expanded = full, Pinned = pinned,
+                    CanExpand = !pinned && !closed && (full || s.Items.Count > perRow)
+                });
+                if (closed) continue;
+                if (full) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T> { Key = s.Key, Items = r }));
+                else rows.Add(new BrowseRow<T> { Key = s.Key, Items = s.Items, Shelf = true });
             }
             return rows;
         }
 
+        // A shelf's scroll offset that shows its tile at index whole, moving it as little as it can.
+        public static double ShelfOffset(int index, double stride, double offset, double viewport)
+        {
+            var left = index * stride;
+            if (left < offset) return left;
+            return left + stride > offset + viewport ? left + stride - viewport : offset;
+        }
+
+        // the arrows at a shelf's ends: a screen of whole tiles on (direction 1) or back (-1), lined up on a tile
+        public static double ShelfPage(double offset, double viewport, double stride, int direction)
+        {
+            var step = Math.Max(1, Math.Floor(viewport / stride)) * stride;
+            return Math.Max(0, Math.Round((offset + direction * step) / stride, MidpointRounding.AwayFromZero) * stride);
+        }
+
+        // the first tile mostly on screen
+        public static int ShelfStart(double offset, double stride) => (int)Math.Round(offset / stride, MidpointRounding.AwayFromZero);
+
         // The tile an arrow key leads to, over the rows of tiles (headings left out). Left and right run on across rows;
-        // up and down keep the column, landing on the last tile of a shorter row; at an edge it stays. Row -1 is "none
-        // yet", which any key turns into the first tile.
-        public static (int Row, int Column) Move(IReadOnlyList<int> rowLengths, int row, int column, int dx, int dy)
+        // up and down keep the place on screen, landing on the last tile of a shorter row; at an edge it stays. starts:
+        // each row's first tile on screen, for shelves scrolled sideways; none, all 0. Row -1 is "none yet", which any
+        // key turns into the first tile.
+        public static (int Row, int Column) Move(IReadOnlyList<int> rowLengths, int row, int column, int dx, int dy, IReadOnlyList<int> starts = null)
         {
             if (rowLengths.Count == 0) return (-1, -1);
             if (row < 0) return (0, 0);
@@ -131,7 +177,8 @@ namespace RecompNite.Library
             }
             var next = row + dy;
             if (dy == 0 || next < 0 || next >= rowLengths.Count) return (row, column);
-            return (next, Math.Min(column, rowLengths[next] - 1));
+            int Start(int r) => starts == null ? 0 : starts[r];
+            return (next, Math.Max(0, Math.Min(Start(next) + column - Start(row), rowLengths[next] - 1)));
         }
 
         // the search box keeps its minimum beside the filters, or the filters go to a second line

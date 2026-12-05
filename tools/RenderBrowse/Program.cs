@@ -20,9 +20,10 @@ using RecompNite.UI;
 
 namespace RenderBrowse
 {
-    // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes
-    // sidebar-grid.png, sidebar-details.png and sidebar-narrow.png (1000x800 at 150%) and sidebar-wrap.png (760 wide). Covers download from the catalog's hosts; offline the tiles stay plain.
-    // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out]
+    // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
+    // -scrolled (a shelf a page along), -search, -showall, -platform, -details(-zelda), -shot, -narrow (1000x800 at 150%)
+    // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
+    // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
     {
         private const int Width = 1400, Height = 900, NarrowWidth = 1000, NarrowHeight = 800;
@@ -33,6 +34,7 @@ namespace RenderBrowse
         {
             var root = FindRepoRoot();
             var output = args.Length > 0 ? args[0] : Path.Combine(root, "scripts", "out");
+            var prefix = args.Length > 1 ? args[1] : "sidebar";
             Directory.CreateDirectory(output);
 
             var catalog = CatalogParser.Parse(File.ReadAllText(Path.Combine(root, "catalog", "pc-catalog.json")));
@@ -66,7 +68,7 @@ namespace RenderBrowse
                 Run = (a, e) => Task.CompletedTask,
                 ChooseProject = (e, a) => true,
                 Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
-                // as a player might have left them: Wii closed; All games is closed until opened
+                // as a player might have left them: Wii closed
                 LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("wii")] = true },
                 Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),
                     new Thumbnails(Path.Combine(cache, "thumbs"), Path.Combine(root, "catalog", "thumbs")))
@@ -77,39 +79,65 @@ namespace RenderBrowse
             PlayniteLook(app.Resources);
 
             var (window, vm) = Open(host, Width, Height);
+            var view = (FrameworkElement)window.Content;
+            var tiles = (ListBox)view.FindName("Tiles");
             Pump(() => vm.Rows.Count > 0, TimeSpan.FromSeconds(10));
-            Pump(() => TileRows(vm).Take(4).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
-            Save(window, 1, Path.Combine(output, "sidebar-grid.png"));
+            void Settle()
+            {
+                Pump(() => false, TimeSpan.FromMilliseconds(300));
+                Pump(() => ShownTiles(view).All(t => t.Cover != null), ImageWait);
+                Pump(() => false, TimeSpan.FromMilliseconds(300));
+            }
+            string Headings() => string.Join(", ", vm.Rows.Where(r => r.IsHeading).Select(r => r.Header + " " + r.Count + (r.Collapsed ? " (closed)" : r.Expanded ? " (all)" : "")));
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-default.png"));
+            Console.WriteLine("default: " + Headings());
+            Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
 
-            int Shown() => TileRows(vm).Sum(r => r.Items.Count);
-            Console.WriteLine("shown: all " + Shown() + ", per row " + TileRows(vm)[0].Items.Count + ", sections " + string.Join(" + ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header)));
-            vm.Search = "zelda";
-            Console.WriteLine("search zelda: " + Shown());
-            vm.Search = "";
+            // the All games shelf a page along: both arrows
+            var allShelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf && r.Key == Browse.AllGamesKey);
+            var allViewer = (ScrollViewer)VisualTreeHelper.GetChild(allShelf, 0);
+            allViewer.ScrollToHorizontalOffset(Browse.ShelfPage(0, allViewer.ViewportWidth, BrowseViewModel.CoverWidth + 16, 1));
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-scrolled.png"));
+
             vm.Show = BrowseShow.Curated;
-            Console.WriteLine("curated: " + Shown() + ", sections " + string.Join(" + ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header)));
+            Console.WriteLine("curated: " + Headings());
             vm.Show = BrowseShow.Installed;
-            Console.WriteLine("installed: " + Shown());
+            Console.WriteLine("installed: " + Headings());
             vm.Show = BrowseShow.All;
 
-            // the sections for one search: platforms open, Wii closed, All games closed
-            var view = (FrameworkElement)window.Content;
+            // a search narrows every shelf; Wii was left closed
             ((TextBox)view.FindName("SearchBox")).Text = "zelda";
             Pump(() => vm.Search == "zelda", TimeSpan.FromSeconds(5));
-            // scrolled to the end, where the closed sections are
-            ((ListBox)view.FindName("Tiles")).ScrollIntoView(vm.Rows.Last());
-            Pump(() => false, TimeSpan.FromMilliseconds(500));
-            Pump(() => TileRows(vm).Skip(TileRows(vm).Count - 3).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
-            Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(window, 1, Path.Combine(output, "sidebar-sections.png"));
-            Console.WriteLine("zelda sections: " + string.Join(", ", vm.Rows.Where(r => r.Header != null).Select(r => r.Header + (r.Collapsed ? " (closed)" : ""))));
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-search.png"));
+            Console.WriteLine("zelda: " + Headings());
             ((TextBox)view.FindName("SearchBox")).Text = "";
             Pump(() => vm.Search == "", TimeSpan.FromSeconds(5));
-            ((ListBox)view.FindName("Tiles")).ScrollIntoView(vm.Rows.First());
+
+            // Show all on Nintendo 64: its heading and the first rows of its grid
+            var n64 = Browse.PlatformKey("n64");
+            vm.ToggleFull(n64);
+            var heading = vm.Rows.ToList().FindIndex(r => r.Key == n64 && r.IsHeading);
+            tiles.ScrollIntoView(vm.Rows[heading + 2]);
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-showall.png"));
+            Console.WriteLine("n64 shown all: " + vm.Rows.Count(r => r.Key == n64 && !r.IsHeading) + " rows");
+            vm.ToggleFull(n64);
+            tiles.ScrollIntoView(vm.Rows.First());
+
+            // one platform from the drop-down: that section alone, whole
+            var platforms = Find<ComboBox>(view, c => true);
+            platforms.SelectedValue = vm.Platforms.First(p => p.Value == "N64").Key;
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-platform.png"));
+            Console.WriteLine("platform: " + Headings());
+            platforms.SelectedValue = "";
             Pump(() => false, TimeSpan.FromMilliseconds(300));
 
-            // curated games and the screenshots in their recommended project's README (OpenTricky's has seven)
-            var shown = TileRows(vm).SelectMany(r => r.Items).ToList();
+            // curated games and the screenshots in their recommended project's README
+            var shown = vm.Rows.SelectMany(r => r.Items).ToList();
             void OpenGame(string name, string file)
             {
                 vm.Open(shown.First(t => t.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0), Browse.CuratedKey);
@@ -118,31 +146,29 @@ namespace RenderBrowse
                 Save(window, 1, Path.Combine(output, file));
                 Console.WriteLine(vm.Details.Project.App.Repo + ": " + (vm.Details.Shots?.Count ?? 0) + " screenshots");
             }
-            OpenGame("Majora", "sidebar-details-zelda.png");
-            OpenGame("SSX Tricky", "sidebar-details.png");
+            OpenGame("Majora", prefix + "-details-zelda.png");
+            OpenGame("SSX Tricky", prefix + "-details.png");
             vm.ShowShot(vm.Details.Shots[0]);
             Pump(() => vm.Details.Shot != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(window, 1, Path.Combine(output, "sidebar-shot.png"));
+            Save(window, 1, Path.Combine(output, prefix + "-shot.png"));
             vm.Details.Shot = null;
-            var missing = TileRows(vm).Take(4).SelectMany(r => r.Items).Count(t => t.Cover == null);
-            Console.WriteLine("covers not loaded in the first rows: " + missing + "; hero " + (vm.Details?.Hero == null ? "not loaded" : "loaded"));
             window.Close();
 
             // 150%: the same layout in DIPs, drawn at 1.5x
             var (narrow, narrowVm) = Open(host, NarrowWidth, NarrowHeight);
             Pump(() => narrowVm.Rows.Count > 0, TimeSpan.FromSeconds(10));
-            Pump(() => TileRows(narrowVm).Take(3).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(narrow, 1.5, Path.Combine(output, "sidebar-narrow.png"));
-            Console.WriteLine("narrow per row " + TileRows(narrowVm)[0].Items.Count);
+            Pump(() => ShownTiles((FrameworkElement)narrow.Content).All(t => t.Cover != null), ImageWait);
+            Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow.png"));
             narrow.Close();
 
             // narrower still: the filters take a second line
             var (wrap, wrapVm) = Open(host, 760, 600);
-            Pump(() => TileRows(wrapVm).Take(2).SelectMany(r => r.Items).All(t => t.Cover != null), ImageWait);
+            Pump(() => wrapVm.Rows.Count > 0, TimeSpan.FromSeconds(10));
             Pump(() => false, TimeSpan.FromMilliseconds(300));
-            Save(wrap, 1, Path.Combine(output, "sidebar-wrap.png"));
+            Pump(() => ShownTiles((FrameworkElement)wrap.Content).All(t => t.Cover != null), ImageWait);
+            Save(wrap, 1, Path.Combine(output, prefix + "-wrap.png"));
             wrap.Close();
 
             var thumbs = new DirectoryInfo(Path.Combine(cache, "thumbs")).GetFiles();
@@ -150,7 +176,29 @@ namespace RenderBrowse
             return 0;
         }
 
-        private static List<BrowseRow<BrowseTile>> TileRows(BrowseViewModel vm) => vm.Rows.Where(r => r.Header == null).ToList();
+        // the tiles on screen now: the ones the lists have made
+        private static List<BrowseTile> ShownTiles(FrameworkElement view)
+        {
+            var found = new List<BrowseTile>();
+            void Walk(DependencyObject node)
+            {
+                if (node is FrameworkElement fe && fe.Name == "Tile" && fe.DataContext is BrowseTile tile && fe.IsVisible) found.Add(tile);
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) Walk(VisualTreeHelper.GetChild(node, i));
+            }
+            Walk(view);
+            return found;
+        }
+
+        private static T Find<T>(DependencyObject node, Func<T, bool> match) where T : DependencyObject
+        {
+            if (node is T t && match(t)) return t;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var found = Find(VisualTreeHelper.GetChild(node, i), match);
+                if (found != null) return found;
+            }
+            return null;
+        }
 
         // off screen, in a window whose template carries a stand-in for Playnite's caption row
         private static (Window, BrowseViewModel) Open(BrowseHost host, int width, int height)

@@ -18,6 +18,12 @@ namespace RecompNite.UI
         public const double TileCoverHeight = BrowseViewModel.CoverHeight;
         public static readonly Thickness TileMargin = new Thickness(8);
         public static readonly Thickness RowMargin = new Thickness(12, 0, 0, 0);
+        // a tile and its margins, the step a shelf scrolls in
+        private static readonly double Stride = TileWidth + TileMargin.Left + TileMargin.Right;
+        // Tuning: a shelf's page arrows, centred on the covers
+        public const double ArrowWidth = 36;
+        public const double ArrowHeight = 72;
+        public static readonly Thickness ArrowMargin = new Thickness(0, TileMargin.Top + (TileCoverHeight - ArrowHeight) / 2, 0, 0);
         public const double PanelWidth = BrowseViewModel.HeroWidth;
         public const double PanelHeroHeight = BrowseViewModel.HeroHeight;
         public const double ShotHeight = BrowseViewModel.ShotHeight;
@@ -38,6 +44,7 @@ namespace RecompNite.UI
             _vm = vm;
             InitializeComponent();
             DataContext = vm;
+            vm.Refiltered += () => Find<ScrollViewer>(Tiles, v => true)?.ScrollToTop();
             Loaded += async (s, e) =>
             {
                 HookWindow(Window.GetWindow(this));
@@ -137,10 +144,56 @@ namespace RecompNite.UI
             if (_vm.SetPerRow(Browse.PerRow(usable, TileWidth + TileMargin.Left + TileMargin.Right))) BringCurrentIntoView();
         }
 
+        // the current tile's row on the page and, on a shelf, the tile on the shelf
         private void BringCurrentIntoView()
         {
             var row = _vm.CurrentRow();
-            if (row != null) Tiles.ScrollIntoView(row);
+            if (row == null) return;
+            Tiles.ScrollIntoView(row);
+            if (!row.Shelf) return;
+            Tiles.UpdateLayout();
+            var shelf = Find<ItemsControl>(Tiles.ItemContainerGenerator.ContainerFromItem(row) as DependencyObject, i => i.DataContext == row);
+            var viewer = ShelfViewer(shelf);
+            if (viewer == null) return;
+            var index = row.Items.ToList().IndexOf(_vm.Current);
+            viewer.ScrollToHorizontalOffset(Browse.ShelfOffset(index, Stride, viewer.HorizontalOffset, viewer.ViewportWidth));
+        }
+
+        private static ScrollViewer ShelfViewer(ItemsControl shelf) =>
+            shelf != null && VisualTreeHelper.GetChildrenCount(shelf) > 0 ? VisualTreeHelper.GetChild(shelf, 0) as ScrollViewer : null;
+
+        // a shelf scrolled: its arrows show where there is more, and up and down land where it now is
+        private void Shelf_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            e.Handled = true;
+            if (!(sender is ItemsControl shelf) || !(e.OriginalSource is ScrollViewer viewer) || !(shelf.DataContext is BrowseRow<BrowseTile> row)) return;
+            foreach (var arrow in ((Panel)shelf.Parent).Children.OfType<Button>())
+            {
+                var more = (string)arrow.Tag == "-1" ? viewer.HorizontalOffset > 0.5 : viewer.HorizontalOffset < viewer.ScrollableWidth - 0.5;
+                arrow.Visibility = more ? Visibility.Visible : Visibility.Collapsed;
+            }
+            _vm.ShelfScrolled(row.Key, Browse.ShelfStart(viewer.HorizontalOffset, Stride));
+        }
+
+        // Shift+wheel runs along a shelf; the plain wheel always scrolls the page, never a shelf
+        private void Shelf_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            e.Handled = true;
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+            {
+                var viewer = ShelfViewer(sender as ItemsControl);
+                viewer?.ScrollToHorizontalOffset(viewer.HorizontalOffset - e.Delta / (double)Mouse.MouseWheelDeltaForOneLine * Stride);
+                return;
+            }
+            var page = Find<ScrollViewer>(Tiles, v => true);
+            page?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = page });
+        }
+
+        private void ShelfPage_Click(object sender, RoutedEventArgs e)
+        {
+            var arrow = (Button)sender;
+            var viewer = ShelfViewer(((Panel)arrow.Parent).Children.OfType<ItemsControl>().FirstOrDefault());
+            viewer?.ScrollToHorizontalOffset(Browse.ShelfPage(viewer.HorizontalOffset, viewer.ViewportWidth, Stride, (string)arrow.Tag == "-1" ? -1 : 1));
         }
 
         private void Tile_Loaded(object sender, RoutedEventArgs e)
@@ -168,30 +221,35 @@ namespace RecompNite.UI
             return null;
         }
 
-        private void Header_Click(object sender, RoutedEventArgs e)
+        private void Header_Click(object sender, RoutedEventArgs e) => Switch(sender, _vm.Toggle);
+
+        private void Full_Click(object sender, RoutedEventArgs e) => Switch(sender, _vm.ToggleFull);
+
+        // a heading's switch: the rows are rebuilt, then the same switch has focus again, once it has a container
+        private void Switch(object sender, Action<string> toggle)
         {
-            if (!((sender as FrameworkElement)?.DataContext is BrowseRow<BrowseTile> row)) return;
+            if (!(sender is Button button) || !(button.DataContext is BrowseRow<BrowseTile> row)) return;
             var key = row.Key;
-            _vm.Toggle(key);
-            // the rows were rebuilt: focus the same heading again, once it has a container
+            var name = button.Name;
+            toggle(key);
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                var index = _vm.Rows.ToList().FindIndex(r => r.Key == key && r.Header != null);
+                var index = _vm.Rows.ToList().FindIndex(r => r.Key == key && r.IsHeading);
                 if (index < 0) return;
                 Tiles.ScrollIntoView(_vm.Rows[index]);
                 Tiles.UpdateLayout();
-                var container = Tiles.ItemContainerGenerator.ContainerFromIndex(index) as DependencyObject;
-                FindButton(container)?.Focus();
+                Find<Button>(Tiles.ItemContainerGenerator.ContainerFromIndex(index) as DependencyObject, b => b.Name == name)?.Focus();
             }), DispatcherPriority.Loaded);
         }
 
-        private static Button FindButton(DependencyObject node)
+        // the first element under node, depth first, that matches
+        private static T Find<T>(DependencyObject node, Func<T, bool> match) where T : DependencyObject
         {
             if (node == null) return null;
-            if (node is Button b) return b;
+            if (node is T t && match(t)) return t;
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
             {
-                var found = FindButton(VisualTreeHelper.GetChild(node, i));
+                var found = Find(VisualTreeHelper.GetChild(node, i), match);
                 if (found != null) return found;
             }
             return null;
@@ -280,8 +338,7 @@ namespace RecompNite.UI
 
         private void Move(int dx, int dy)
         {
-            var row = _vm.Move(dx, dy);
-            if (row != null) Tiles.ScrollIntoView(row);
+            if (_vm.Move(dx, dy) != null) BringCurrentIntoView();
             // from a heading back to the tiles: Enter opens the current game again
             if (!Tiles.IsKeyboardFocused) Tiles.Focus();
         }

@@ -193,12 +193,14 @@ namespace RecompNite.UI
         private bool _loading;
         private IReadOnlyDictionary<string, string> _platformNames;
         private string _currentKey;
-        private readonly Dictionary<string, bool> _collapsed;
+        private readonly Dictionary<string, bool> _choices;
+        // each shelf's first tile on screen, by section, for up and down; cleared with the rows
+        private readonly Dictionary<string, int> _starts = new Dictionary<string, int>();
 
         public BrowseViewModel(BrowseHost host)
         {
             _host = host;
-            _collapsed = new Dictionary<string, bool>(_host.LoadCollapsed?.Invoke() ?? new Dictionary<string, bool>());
+            _choices = new Dictionary<string, bool>(_host.LoadCollapsed?.Invoke() ?? new Dictionary<string, bool>());
         }
 
         public bool HasGames => _all.Count > 0;
@@ -216,19 +218,28 @@ namespace RecompNite.UI
         public string Search
         {
             get => _search;
-            set { _search = value ?? ""; Filter(); }
+            set { _search = value ?? ""; Refilter(); }
         }
 
         public string Origin
         {
             get => _origin;
-            set { _origin = value ?? ""; Filter(); }
+            set { _origin = value ?? ""; Refilter(); }
         }
 
         public BrowseShow Show
         {
             get => _show;
-            set { _show = value; Filter(); }
+            set { _show = value; Refilter(); }
+        }
+
+        // the player changed the search or a filter: the page starts again from the top
+        public event Action Refiltered;
+
+        private void Refilter()
+        {
+            Filter();
+            Refiltered?.Invoke();
         }
 
         public BrowseDetails Details
@@ -329,10 +340,12 @@ namespace RecompNite.UI
 
         private void BuildRows()
         {
+            var onePlatform = _origin.Length > 0;
             var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown, t => t.Name).ToList(),
-                t => t.Entry.Origin, PlatformHeading, _show == BrowseShow.Curated);
-            Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _collapsed));
-            _tileRows = Rows.Where(r => r.Header == null).ToList();
+                t => t.Entry.Origin, PlatformHeading, onePlatform);
+            Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
+            _starts.Clear();
+            _tileRows = Rows.Where(r => !r.IsHeading).ToList();
             OnPropertyChanged(nameof(Rows));
         }
 
@@ -344,10 +357,21 @@ namespace RecompNite.UI
         // a section heading clicked: open or closed, remembered for next time
         public void Toggle(string key)
         {
-            _collapsed[key] = !Browse.IsCollapsed(key, _collapsed);
-            _host.SaveCollapsed?.Invoke(_collapsed);
+            Browse.SetCollapsed(_choices, key, !Browse.IsCollapsed(key, _choices));
+            _host.SaveCollapsed?.Invoke(_choices);
             BuildRows();
         }
+
+        // "Show all" or "Show less": the whole section wrapped, or its shelf; remembered for next time
+        public void ToggleFull(string key)
+        {
+            Browse.SetExpanded(_choices, key, !Browse.IsExpanded(key, _choices));
+            _host.SaveCollapsed?.Invoke(_choices);
+            BuildRows();
+        }
+
+        // a shelf scrolled sideways: where up and down land in it
+        public void ShelfScrolled(string key, int start) => _starts[key] = start;
 
         // The row holding the current tile, to bring into view; null when there is none. A game shows in more than one
         // section: the one it was picked in, while that is still on screen.
@@ -363,7 +387,8 @@ namespace RecompNite.UI
         {
             var row = CurrentRow();
             var at = row == null ? -1 : _tileRows.IndexOf(row);
-            var (r, c) = Browse.Move(_tileRows.Select(x => x.Items.Count).ToList(), at, at < 0 ? -1 : row.Items.TakeWhile(t => t != _current).Count(), dx, dy);
+            var (r, c) = Browse.Move(_tileRows.Select(x => x.Items.Count).ToList(), at, at < 0 ? -1 : row.Items.TakeWhile(t => t != _current).Count(), dx, dy,
+                _tileRows.Select(x => x.Shelf && _starts.TryGetValue(x.Key, out var start) ? start : 0).ToList());
             if (r < 0) return null;
             var tile = _tileRows[r].Items[c];
             if (_details != null) Open(tile, _tileRows[r].Key);
