@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -13,6 +9,7 @@ using Newtonsoft.Json;
 using Playnite.SDK;
 using RecompNite.Common;
 using RecompNite.Library;
+using RecompNite.Net;
 using RecompNite.UI;
 
 namespace RecompNite.Playnite
@@ -26,29 +23,22 @@ namespace RecompNite.Playnite
         // Tuning
         // polite to the image host, and enough to badge a first full list in a minute or two
         private const int MaxDownloads = 4;
-        // catalog icons and covers are 80-250 KB; a larger reply is not an image worth drawing, and the cap bounds what a
-        // hostile host can make RecompNite hold in memory
-        private const int MaxImageBytes = 4 * 1024 * 1024;
-        private static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(30);
 
         private static readonly ILogger _logger = LogManager.GetLogger();
 
         private readonly IGameDatabaseAPI _db;
         private readonly string _mapFile;
-        private readonly string _cacheDir;
         private readonly string _workDir;
-        private readonly HttpClient _http;
+        private readonly ImageFetcher _images;
         private int _running;
 
-        public IconBadges(IGameDatabaseAPI db, string dataPath, HttpMessageHandler handler, string userAgent)
+        // images: the download cache shared with the Recomps view
+        public IconBadges(IGameDatabaseAPI db, string dataPath, ImageFetcher images)
         {
             _db = db;
-            var folder = Path.Combine(dataPath, "badges");
+            _workDir = Path.Combine(dataPath, "badges");
             _mapFile = Path.Combine(dataPath, "badges.json");
-            _cacheDir = Path.Combine(folder, "cache");
-            _workDir = folder;
-            _http = new HttpClient(handler) { Timeout = DownloadTimeout, MaxResponseContentBufferSize = MaxImageBytes };
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+            _images = images;
         }
 
         // games: Playnite id with the catalog's icon and cover links. A pass already running makes this one a no-op.
@@ -65,7 +55,7 @@ namespace RecompNite.Playnite
                 // recognising a first-style badge decodes the icon file, which WPF does on an STA thread
                 await OnStaThread(() => jobs = IconBadgePlan.Plan(current, map, BadgeRenderer.Style, IsStyle1Badge)).ConfigureAwait(false);
                 if (jobs.Count == 0) return;
-                Directory.CreateDirectory(_cacheDir);
+                Directory.CreateDirectory(_workDir);
 
                 // every game's first choice, a few at a time; a fallback is fetched only when the first cannot be drawn
                 using (var gate = new SemaphoreSlim(MaxDownloads))
@@ -73,7 +63,7 @@ namespace RecompNite.Playnite
                     await Task.WhenAll(jobs.Where(j => j.Sources.Count > 0).Select(async j =>
                     {
                         await gate.WaitAsync(ct).ConfigureAwait(false);
-                        try { await FetchAsync(j.Sources[0], ct).ConfigureAwait(false); }
+                        try { await _images.FetchAsync(j.Sources[0], ct).ConfigureAwait(false); }
                         catch (Exception ex) when (!(ex is OperationCanceledException)) { }
                         finally { gate.Release(); }
                     })).ConfigureAwait(false);
@@ -95,7 +85,7 @@ namespace RecompNite.Playnite
                                     map[job.Id] = new BadgeRecord { Source = used ?? "", Style = BadgeRenderer.Style, File = file };
                                     badged++;
                                 }
-                                foreach (var url in job.Sources) File.Delete(CachePath(url));
+                                foreach (var url in job.Sources) _images.Forget(url);
                             }
                             catch (Exception ex)
                             {
@@ -127,7 +117,7 @@ namespace RecompNite.Playnite
             byte[] png = null;
             foreach (var url in sources)
             {
-                var bytes = FetchAsync(url, ct).GetAwaiter().GetResult();
+                var bytes = _images.FetchAsync(url, ct).GetAwaiter().GetResult();
                 if (bytes == null) continue;
                 png = BadgeRenderer.Render(bytes);
                 if (png != null)
@@ -157,31 +147,6 @@ namespace RecompNite.Playnite
             {
                 File.Delete(temp);
             }
-        }
-
-        // null when the host says the image is not there; throws on anything that may pass (offline, timeout, server error)
-        private async Task<byte[]> FetchAsync(string url, CancellationToken ct)
-        {
-            var path = CachePath(url);
-            if (File.Exists(path)) return File.ReadAllBytes(path);
-
-            using (var response = await _http.GetAsync(url, ct).ConfigureAwait(false))
-            {
-                // a redirect may not lead off https
-                if (response.RequestMessage.RequestUri.Scheme != Uri.UriSchemeHttps) return null;
-                var status = response.StatusCode;
-                if (status == HttpStatusCode.NotFound || status == HttpStatusCode.Gone || status == HttpStatusCode.Forbidden) return null;
-                response.EnsureSuccessStatusCode();
-                var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                AtomicFile.WriteAllBytes(path, bytes);
-                return bytes;
-            }
-        }
-
-        private string CachePath(string url)
-        {
-            using (var sha = SHA1.Create())
-                return Path.Combine(_cacheDir, string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(url)).Select(b => b.ToString("x2"))));
         }
 
         // Playnite keeps its own files as "<game id>\<file>"; a link or a full path is not Playnite's to delete

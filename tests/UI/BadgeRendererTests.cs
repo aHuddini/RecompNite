@@ -68,6 +68,23 @@ namespace RecompNite.Tests.UI
             Assert.That(Pixel(output, 4, 4), Is.EqualTo(Color.FromRgb(0x2B, 0x2D, 0x31)));
         }
 
+        // the Recomps view decodes covers at tile size through the same header-checked read
+        [Test]
+        public void SafeImageRead_ScalesDownToCoverTheSize_NeverUp()
+        {
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(300, 100, 96, 96, PixelFormats.Bgra32, null, new byte[300 * 100 * 4], 300 * 4)));
+            byte[] png;
+            using (var ms = new MemoryStream()) { encoder.Save(ms); png = ms.ToArray(); }
+
+            var small = SafeImage.Read(png, 30, 30);
+            var large = SafeImage.Read(png, 600, 600);
+
+            Assert.That((small.PixelWidth, small.PixelHeight), Is.EqualTo((90, 30)));
+            Assert.That(small.IsFrozen, Is.True);
+            Assert.That((large.PixelWidth, large.PixelHeight), Is.EqualTo((300, 100)));
+        }
+
         [Test]
         public void Render_UnreadableBytes_ReturnsNull()
         {

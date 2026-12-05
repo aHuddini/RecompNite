@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -27,11 +26,6 @@ namespace RecompNite.UI
         private const double OutlineWidth = 1.5;
         private const byte OutlineAlpha = 0x6B; // about 42% white
         private const double LetterFraction = 0.62;
-        // Header limits, checked before any pixel is decoded: a hostile image can declare huge dimensions or thousands of
-        // frames to exhaust memory. Catalog icons are 512 px and covers about 1000 px; 4096 bounds a full decode at 64 MB.
-        private const int MaxSourceSide = 4096;
-        // an icon file holds a handful of sizes
-        private const int MaxFrames = 16;
 
         // dark blue reads as a label; the first style's red looked like a warning on every game
         private static readonly Brush BlockFill = Frozen(Color.FromRgb(0x1E, 0x3A, 0x8A));
@@ -46,26 +40,8 @@ namespace RecompNite.UI
         public static byte[] Render(byte[] source)
         {
             if (source == null) return Draw(null);
-            try
-            {
-                using (var stream = new MemoryStream(source))
-                {
-                    // DelayCreation with no cache reads only the headers here; pixels are decoded when drawn
-                    var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None);
-                    if (decoder.Frames.Count == 0 || decoder.Frames.Count > MaxFrames) return null;
-                    // an icon file can hold several sizes: take the largest
-                    var frame = decoder.Frames.OrderByDescending(f => f.PixelWidth).First();
-                    if (!Acceptable(frame.PixelWidth, frame.PixelHeight)) return null;
-                    // decode straight to about the output size rather than the full image
-                    var scale = (double)Size / Math.Min(frame.PixelWidth, frame.PixelHeight);
-                    return Draw(scale < 1 ? new TransformedBitmap(frame, new ScaleTransform(scale, scale)) : (BitmapSource)frame);
-                }
-            }
-            catch (Exception)
-            {
-                // remote bytes: the decoders throw a range of types for formats they do not know or files they cannot read
-                return null;
-            }
+            var image = SafeImage.Read(source, Size, Size);
+            return image == null ? null : Draw(image);
         }
 
         // whether png is an icon style 1 drew: its size, and its block's red at a point the R and the corners never reach
@@ -89,9 +65,6 @@ namespace RecompNite.UI
                 return false;
             }
         }
-
-        private static bool Acceptable(int width, int height) =>
-            width > 0 && height > 0 && width <= MaxSourceSide && height <= MaxSourceSide;
 
         private static byte[] Draw(BitmapSource image)
         {

@@ -41,6 +41,8 @@ namespace RecompNite
         private readonly PortHost _host;
         private readonly UpdateActions _updates;
         private readonly IconBadges _badges;
+        // the image download cache the icon badges and the Recomps view share
+        private readonly ImageFetcher _images;
         private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
         // app id -> the tag already announced this session, so a dismissed notification is not raised again every check
         private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
@@ -70,7 +72,8 @@ namespace RecompNite
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
             _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
-            _badges = new IconBadges(api.Database, dataPath, new HttpClientHandler(), userAgent);
+            _images = new ImageFetcher(Path.Combine(dataPath, "images"), new HttpClientHandler(), userAgent);
+            _badges = new IconBadges(api.Database, dataPath, _images);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
             var installer = new PortInstaller(new GitHubReleasesClient(fetcher),

@@ -34,7 +34,10 @@ namespace RecompNite.Tests.Net
             Requests.Add(request);
             var next = _replies.Dequeue();
             if (next is Exception ex) throw ex;
-            return Task.FromResult((HttpResponseMessage)next);
+            // as the real handler does; callers read it to see where a redirect led
+            var response = (HttpResponseMessage)next;
+            response.RequestMessage = request;
+            return Task.FromResult(response);
         }
     }
 }
