@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Renders the Recomps view to PNG without Playnite; how to run it is at the top of Program.cs.
+         Not part of RecompNite.sln, so the build and test runs skip it. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net462</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <RootNamespace>RenderBrowse</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\RecompNite.csproj" />
+    </ItemGroup>
+</Project>
