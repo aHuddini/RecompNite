@@ -133,7 +133,7 @@ namespace RecompNite.Playnite
                 if (program == null) return kind == DownloadKind.Installer ? null : Undo();
 
                 var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind,
-                    Located = kind != DownloadKind.Installer && place.HeldFiles };
+                    Checked = download.Checked, Located = kind != DownloadKind.Installer && place.HeldFiles };
                 host.Installs.Put(record);
                 host.Notify(gameName + ": installed " + ProjectName(app) + " " + release.TagName + ". "
                     + (download.Checked ? "Checked by RecompLauncher." : "Not checked."));

@@ -9,6 +9,8 @@ namespace RecompNite.Install
         public string Tag { get; set; }
         public string Program { get; set; }
         public DownloadKind Kind { get; set; }
+        // the installed download matched the catalog's checksum; false for older records, located installs and unchecked releases
+        public bool Checked { get; set; }
         public string GameFilePath { get; set; }
         public string PrepareDoneForTag { get; set; }
         public bool FirstRunNoteShown { get; set; }

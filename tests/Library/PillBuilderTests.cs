@@ -54,6 +54,19 @@ namespace RecompNite.Tests.Library
             Assert.That(pills.Any(p => p.Text == "Checked"), Is.False);
         }
 
+        // a release newer than the catalog's is downloaded unchecked, whatever the catalog publishes
+        [Test]
+        public void Pills_Installed_CheckedFollowsTheRecord()
+        {
+            var clear = App("green", "abc");
+
+            var unchecked_ = PillBuilder.For(EntryFor(clear), clear, new InstallRecord { AppId = "p", Tag = "v2" }, null);
+            var verified = PillBuilder.For(EntryFor(clear), clear, new InstallRecord { AppId = "p", Tag = "v1", Checked = true }, null);
+
+            Assert.That(unchecked_.Any(p => p.Text == "Checked"), Is.False);
+            Assert.That(verified.Any(p => p.Text == "Checked"), Is.True);
+        }
+
         [Test]
         public void Pills_Ghostship_Recommended_And97Players()
         {

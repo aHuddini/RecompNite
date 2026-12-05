@@ -163,6 +163,7 @@ namespace RecompNite.Playnite
                 updated.Tag = latest.TagName;
                 updated.Program = program;
                 updated.Kind = kind;
+                updated.Checked = download.Checked;
                 updated.Folder = folder;
                 _host.Installs.Put(updated);
                 if (folder != record.Folder) _host.MarkInstalled(game.Id, updated);

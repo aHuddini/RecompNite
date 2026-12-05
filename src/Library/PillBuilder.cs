@@ -43,8 +43,10 @@ namespace RecompNite.Library
 
             var scan = ScanPolicy.Evaluate(project);
             var file = Installability.Windows(project.Files);
-            if (scan == ScanVerdict.Clear && !string.IsNullOrEmpty(file?.Sha256))
-                Add("Checked", PillKind.Good, "The download is checked against the catalog checksum");
+            // installed: what was checked at install or update; not installed: what the catalog makes checkable
+            if (installed != null ? installed.Checked : scan == ScanVerdict.Clear && !string.IsNullOrEmpty(file?.Sha256))
+                Add("Checked", PillKind.Good, installed != null ? "The installed download matched the catalog checksum"
+                    : "The download is checked against the catalog checksum");
             if (scan == ScanVerdict.Block) Add("Scan: red", PillKind.Bad, "The malware scan flagged this download");
             else if (scan == ScanVerdict.Warn) Add("Scan: not clear", PillKind.Warn, "This download has no clear malware scan result");
 
