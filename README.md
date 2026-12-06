@@ -6,7 +6,7 @@
   <img src="branding/RecompNite-preview.png" alt="RecompNite" width="420">
 </p>
 
-A Playnite add-on for PC recomps and decomp ports: Zelda 64: Recompiled, Ship of Harkinian, OpenTricky and about 1,500 more. Browse them inside Playnite, add the ones you want to your library, and install, play and update the ports from there.
+A Playnite add-on for PC recomps and decomp ports: Unleashed Recompiled, OpenGOAL, OpenTricky and about 1,500 more. Browse them inside Playnite, add the ones you want to your library, and install, play and update the ports from there.
 
 You need your own copy of each original game. RecompNite never downloads, hosts or looks for game files. When a port needs one, it asks you where yours is.
 
