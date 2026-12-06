@@ -1,9 +1,11 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Plugins;
@@ -18,7 +20,6 @@ namespace RecompNite.Playnite
         // Tuning
         // a library update changes many games at once; the view refreshes once after they settle
         private static readonly TimeSpan RefreshDelay = TimeSpan.FromMilliseconds(400);
-        private static readonly Color BadgeBlue = Color.FromRgb(0x1E, 0x3A, 0x8A);
 
         private readonly IPlayniteAPI _api;
         private readonly Guid _pluginId;
@@ -44,20 +45,22 @@ namespace RecompNite.Playnite
             Closed = Close
         };
 
-        // the badge's dark blue block with its white R
+        // the extension's icon.png, shipped beside the dll; loaded into memory so the file isn't held open
         private static FrameworkElement Icon()
         {
-            var fill = new SolidColorBrush(BadgeBlue);
-            fill.Freeze();
-            return new Border
-            {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Background = fill,
-                Child = new TextBlock
-                {
-                    Text = "R", Foreground = Brushes.White, FontWeight = FontWeights.Black, FontSize = 14, FontFamily = new FontFamily("Segoe UI"),
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-                }
-            };
+            var image = new Image { Width = 22, Height = 22 };
+            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+            var path = Path.Combine(Path.GetDirectoryName(typeof(RecompsSidebar).Assembly.Location), "icon.png");
+            if (!File.Exists(path)) return image;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(path);
+            bitmap.DecodePixelWidth = 64;
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            image.Source = bitmap;
+            return image;
         }
 
         private Control Open()
