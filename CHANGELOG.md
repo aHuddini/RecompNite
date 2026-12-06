@@ -19,3 +19,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Recomps view in the desktop sidebar: a searchable, filterable grid of every game RecompNite knows, with a panel to add, install, play, update or change project; games added there stay when the full list is off.
 - Recomps view covers cached as tile-size thumbnails, taken from Playnite's own copy for library games and shipped with the add-on for curated games; content-hashed images never download twice.
 - Favorite heart and five-star rating in the Recomps view panel, kept in Playnite's own Favorite and User Score; a heart on favorited covers, a Favorites filter and a favorites count in the header.
+- Port tab release data (first release, latest tag and date, release count) and an update history of the newest five releases as plain text, with Show all opening the full history.

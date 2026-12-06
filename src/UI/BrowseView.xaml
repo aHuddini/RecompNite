@@ -579,6 +579,27 @@
 
                         <TextBlock Text="{Binding Project.Facts}" Margin="0,10,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
                         <ui:PillsControl Pills="{Binding Project.Pills}"/>
+                        <!-- the newest releases, as plain text: release notes are the port author's, never rendered or linked -->
+                        <StackPanel Tag="{Binding History}" Style="{StaticResource Hidden}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                    <Hyperlink Click="History_Click" Foreground="{DynamicResource GlyphBrush}">Show all</Hyperlink>
+                                </TextBlock>
+                                <TextBlock Text="Update history" Style="{StaticResource PanelHeading}" FontSize="14"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding History}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextBrush}"/>
+                                            <TextBlock Text="{Binding Excerpt}" Tag="{Binding Excerpt}" Style="{StaticResource HiddenText}" Margin="0,2,0,0"
+                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                         <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                         <ItemsControl ItemsSource="{Binding Description.Features}" Tag="{Binding Description.Features}" Style="{StaticResource Hidden}"

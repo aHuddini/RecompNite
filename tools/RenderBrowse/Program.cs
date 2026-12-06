@@ -23,7 +23,8 @@ namespace RenderBrowse
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
     // -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
-    // -favorites (the Favorites filter), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
+    // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
+    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -60,6 +61,9 @@ namespace RenderBrowse
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
             var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
+            var github = new GitHubReleasesClient(readmes);
+            // repos made up to have no releases, for -norelease
+            var bare = new HashSet<string>();
             var host = new BrowseHost
             {
                 Load = ct => Task.FromResult(new BrowseCatalog
@@ -78,6 +82,7 @@ namespace RenderBrowse
                 SetScore = (e, score) => Edit(library, e, g => { g.Score = score; return g; }),
                 ChooseProject = (e, a) => true,
                 Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
+                Releases = (repo, ct) => (bare.Contains(repo) ? Task.FromResult<IReadOnlyList<GhRelease>>(new GhRelease[0]) : github.GetReleasesAsync(repo, false, ct)),
                 Igdb = new IgdbClient(readmes, Igdb.ReadEndpoint(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite"))).GetScreenshotsAsync,
                 // as a player might have left them: Nintendo 64 opened
                 LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("n64")] = false },
@@ -226,6 +231,23 @@ namespace RenderBrowse
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Save(window, 1, Path.Combine(output, prefix + "-shot.png"));
             vm.Details.Shot = null;
+            // the Port tab: the port's own release data and its newest releases from GitHub (online)
+            vm.ShowTab(BrowseTab.Port);
+            Pump(() => vm.Details.History != null, ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-history.png"));
+            Console.WriteLine("history: " + vm.Details.Project.Facts + " | " + string.Join(" | ", (vm.Details.History ?? new ReleaseRow[0]).Select(r => r.Heading)));
+            // a port made up to have no release data and no releases: the stars alone, no history
+            var plain = shown.First(t => t.Entry.Projects.Count == 1 && t != single);
+            var bareApp = plain.Project;
+            bareApp.First = bareApp.ReleasedAt = bareApp.Released = bareApp.Tag = bareApp.Version = null;
+            bareApp.Releases = 0;
+            bare.Add(bareApp.Repo);
+            vm.Open(plain);
+            Pump(() => false, TimeSpan.FromMilliseconds(600));
+            Save(window, 1, Path.Combine(output, prefix + "-norelease.png"));
+            Console.WriteLine("no releases: " + plain.Name + ": " + vm.Details.Project.Facts + ", history " + (vm.Details.History?.Count ?? 0));
+            vm.ShowTab(BrowseTab.About);
             window.Close();
 
             // 150%: the same layout in DIPs, drawn at 1.5x

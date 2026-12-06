@@ -15,6 +15,8 @@ namespace RecompNite.Library
         public string Title { get; private set; }
         public string Body { get; private set; }
         public bool Prerelease { get; private set; }
+        // the body's first lines as plain text, for the panel; null when it has none
+        public string Excerpt => ReleaseNotes.Excerpt(Body);
         public string Heading => Tag + (Date.Length > 0 ? " · " + Date : "") + (Prerelease ? " · Pre-release" : "");
 
         // newest first; drafts are not public releases

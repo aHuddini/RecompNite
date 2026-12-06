@@ -135,6 +135,7 @@ namespace RecompNite.UI
         private ImageSource _shot;
         private IReadOnlyList<BrowseShot> _shots;
         private string _shotsCredit;
+        private IReadOnlyList<ReleaseRow> _history;
         private bool _busy;
         private BrowseTab _tab;
 
@@ -175,6 +176,17 @@ namespace RecompNite.UI
             get => _shotsCredit;
             set { _shotsCredit = value; OnPropertyChanged(); }
         }
+
+        // the Port tab's update history, newest first; null while loading, offline and when there are no releases
+        public IReadOnlyList<ReleaseRow> History
+        {
+            get => _history;
+            set { _history = value; OnPropertyChanged(); }
+        }
+
+        // the repo the history was asked for, and all its releases once they came, for "Show all"
+        internal string HistoryKey { get; set; }
+        internal IReadOnlyList<GhRelease> Releases { get; set; }
 
         // the picture shown large over the panel; null when none is
         public ImageSource Shot
@@ -257,6 +269,8 @@ namespace RecompNite.UI
         private const double MaxShotAspect = 3.6;
         // Tuning: a strip the player can scroll in one or two flicks
         private const int MaxShots = 8;
+        // Tuning: the Port tab's update history, the newest few releases; "Show all" opens the rest
+        private const int HistoryCount = 5;
         // IGDB's terms ask for credit where its pictures are shown
         private const string IgdbCredit = "Screenshots: IGDB";
 
@@ -405,6 +419,7 @@ namespace RecompNite.UI
                 details.ShotsCredit = null;
                 LoadShots(details);
             }
+            LoadHistory(details);
         }
 
         private void Apply(BrowseTile tile, LibraryEntry entry, IReadOnlyDictionary<string, LibraryGame> library)
@@ -540,6 +555,7 @@ namespace RecompNite.UI
             Details = details;
             LoadHero(details);
             LoadShots(details);
+            LoadHistory(details);
         }
 
         public void OpenCurrent()
@@ -553,7 +569,35 @@ namespace RecompNite.UI
         public void ShowTab(BrowseTab tab)
         {
             _tab = tab;
-            if (_details != null) _details.Tab = tab;
+            if (_details == null) return;
+            _details.Tab = tab;
+            LoadHistory(_details);
+        }
+
+        // The Port tab's update history, fetched once that tab shows a port (never for tiles or the whole catalog);
+        // offline or rate-limited it just stays away
+        private async void LoadHistory(BrowseDetails details)
+        {
+            var repo = details.Project.App.Repo;
+            if (!details.IsPort || _host.Releases == null || details.HistoryKey == repo) return;
+            details.HistoryKey = repo;
+            details.History = null;
+            details.Releases = null;
+            IReadOnlyList<GhRelease> releases;
+            try { releases = await _host.Releases(repo, CancellationToken.None); }
+            catch (Exception) { return; }
+            if (Details != details || details.HistoryKey != repo) return;
+            var rows = ReleaseRow.Build(releases);
+            if (rows.Count == 0) return;
+            details.Releases = releases;
+            details.History = rows.Take(HistoryCount).ToList();
+        }
+
+        // "Show all" under the update history: every release, in the history window
+        public void ShowHistory()
+        {
+            var details = _details;
+            if (details?.Releases != null) _host.ShowHistory?.Invoke(details.Tile.Entry, details.Project.App, details.Releases);
         }
 
         public void Realize(BrowseTile tile)

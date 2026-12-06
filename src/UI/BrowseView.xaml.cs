@@ -346,6 +346,8 @@ namespace RecompNite.UI
 
         private void Stars_MouseLeave(object sender, MouseEventArgs e) => _vm.Details?.ShowStars();
 
+        private void History_Click(object sender, RoutedEventArgs e) => _vm.ShowHistory();
+
         private void Shot_Click(object sender, RoutedEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is BrowseShot shot) _vm.ShowShot(shot);
