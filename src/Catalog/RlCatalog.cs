@@ -46,6 +46,9 @@ namespace RecompNite.Catalog
         [JsonProperty("version")] public string Version { get; set; }
         [JsonProperty("tag")] public string Tag { get; set; }
         [JsonProperty("released")] public string Released { get; set; }
+        // the port's latest release, to the second (UTC), and its first; the port's dates, never the game's
+        [JsonProperty("released_at")] public string ReleasedAt { get; set; }
+        [JsonProperty("first")] public string First { get; set; }
         // the title this app belongs to, null when it has none
         [JsonProperty("title")] public string Title { get; set; }
         [JsonProperty("stars")] public int Stars { get; set; }

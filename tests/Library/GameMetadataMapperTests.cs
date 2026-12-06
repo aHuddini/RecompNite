@@ -88,6 +88,22 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Map_ReleaseDate_IsTheGames_NeverThePorts()
+        {
+            var (entry, project) = Tricky(true);
+            project.Released = "2026-11-13";
+            project.ReleasedAt = "2026-11-13T12:17:52Z";
+            project.First = "2026-10-04";
+            project.About = new RlAbout { Released = "2001-11-05" };
+
+            Assert.That(GameMetadataMapper.Map(entry, project, null).ReleaseDate, Is.EqualTo(new ReleaseDate(2001, 11, 5)));
+
+            project.About = new RlAbout { Name = "SSX Tricky" };
+
+            Assert.That(GameMetadataMapper.Map(entry, project, null).ReleaseDate, Is.Null, "no game date: none, not the port's");
+        }
+
+        [Test]
         public void Map_Description_NoAboutData_NoEmptyHeadingsOrList()
         {
             var (entry, project) = Tricky(true);
