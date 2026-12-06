@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:RecompNite.UI"
              xmlns:lib="clr-namespace:RecompNite.Library"
+             xmlns:common="clr-namespace:RecompNite.Common"
              PreviewKeyDown="View_PreviewKeyDown">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
@@ -111,8 +112,7 @@
         <Style x:Key="ShelfArrow" TargetType="Button">
             <Setter Property="Width" Value="{x:Static ui:BrowseView.ArrowWidth}"/>
             <Setter Property="Height" Value="{x:Static ui:BrowseView.ArrowHeight}"/>
-            <Setter Property="Margin" Value="{x:Static ui:BrowseView.ArrowMargin}"/>
-            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Visibility" Value="Collapsed"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -162,7 +162,56 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- the three kinds of row: a heading, a section's shelf, a row of a section shown all -->
+        <!-- a shelf's column: two tiles, one above the other -->
+        <DataTemplate x:Key="ShelfColumn">
+            <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource Tile}" Focusable="False"/>
+        </DataTemplate>
+
+        <Style x:Key="StatFigure" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Style>
+        <Style x:Key="StatLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrushDarker}"/>
+        </Style>
+
+        <!-- the four kinds of row: the page's header, a heading, a section's shelf, a row of a section shown all -->
+        <DataTemplate x:Key="DashboardRow">
+            <StackPanel Margin="20,6,20,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <WrapPanel>
+                    <StackPanel Margin="0,0,48,6" VerticalAlignment="Bottom">
+                        <TextBlock Text="RecompNite" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="Recomp Catalog" FontSize="14" Foreground="{DynamicResource TextBrushDarker}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6" VerticalAlignment="Bottom">
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="{Binding Stats.Games, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
+                            <TextBlock Text="games" Style="{StaticResource StatLabel}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="{Binding Stats.Platforms, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
+                            <TextBlock Text="platforms" Style="{StaticResource StatLabel}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="{Binding Stats.InLibrary, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
+                            <TextBlock Text="in your library" Style="{StaticResource StatLabel}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Stats.Installed, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
+                            <TextBlock Text="installed" Style="{StaticResource StatLabel}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}">
+                    <Run Text="Currently sourced through RecompLauncher. Credits to the RecompLauncher team:"/>
+                    <Hyperlink Tag="{x:Static common:Constants.RecompLauncherSite}" Click="Link_Click" Foreground="{DynamicResource GlyphBrush}">recomplauncher.com</Hyperlink>
+                    <Run Text="·"/>
+                    <Hyperlink Tag="{x:Static common:Constants.RecompLauncherRepo}" Click="Link_Click" Foreground="{DynamicResource GlyphBrush}">GitHub</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="HeadingRow">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -175,7 +224,7 @@
         </DataTemplate>
         <DataTemplate x:Key="ShelfRow">
             <Grid Margin="{x:Static ui:BrowseView.RowMargin}">
-                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource Tile}" Focusable="False"
+                <ItemsControl ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource ShelfColumn}" Focusable="False"
                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
                               VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
                               PreviewMouseWheel="Shelf_PreviewMouseWheel" ScrollViewer.ScrollChanged="Shelf_ScrollChanged">
@@ -281,6 +330,9 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsHeading}" Value="True">
                                                 <Setter Property="ContentTemplate" Value="{StaticResource HeadingRow}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Dashboard}" Value="True">
+                                                <Setter Property="ContentTemplate" Value="{StaticResource DashboardRow}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

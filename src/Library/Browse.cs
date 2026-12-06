@@ -29,6 +29,20 @@ namespace RecompNite.Library
         public bool CanExpand { get; set; }
         // the one platform chosen in the drop-down: always open, always whole, no switches
         public bool Pinned { get; set; }
+
+        // the page's header, above every section
+        public bool Dashboard { get; set; }
+
+        private IReadOnlyList<IReadOnlyList<T>> _columns;
+        // a shelf's tiles as its columns, two to a column
+        public IReadOnlyList<IReadOnlyList<T>> Columns => Shelf ? _columns ?? (_columns = Browse.ShelfColumns(Items)) : null;
+    }
+
+    // one line of tiles the arrow keys move along: a grid row, or the top or bottom tiles of a shelf
+    public class BrowseLine<T>
+    {
+        public BrowseRow<T> Row { get; set; }
+        public IReadOnlyList<T> Tiles { get; set; }
     }
 
     // one section of the grid before it is cut into rows
@@ -64,10 +78,13 @@ namespace RecompNite.Library
 
         public static string PlatformKey(string origin) => "platform:" + (origin ?? "").Trim().ToLowerInvariant();
 
+        // a shelf is two tiles tall, so it holds two rows' worth on screen
+        public const int ShelfHeight = 2;
+
         // The player's choices per section, kept in one map: closed under the section's key, "Show all" under "full:" and
-        // the key. Every section starts open, as a shelf.
+        // the key. Platforms start open, as shelves; Curated and All games start closed, the platforms being the way in.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
-            choices != null && choices.TryGetValue(key, out var collapsed) && collapsed;
+            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key == CuratedKey || key == AllGamesKey;
 
         public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(FullKey(key), out var full) && full;
@@ -130,7 +147,7 @@ namespace RecompNite.Library
                 rows.Add(new BrowseRow<T>
                 {
                     Key = s.Key, Header = s.Header, Count = s.Items.Count, Collapsed = closed, Expanded = full, Pinned = pinned,
-                    CanExpand = !pinned && !closed && (full || s.Items.Count > perRow)
+                    CanExpand = !pinned && !closed && (full || s.Items.Count > perRow * ShelfHeight)
                 });
                 if (closed) continue;
                 if (full) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T> { Key = s.Key, Items = r }));
@@ -139,7 +156,37 @@ namespace RecompNite.Library
             return rows;
         }
 
-        // A shelf's scroll offset that shows its tile at index whole, moving it as little as it can.
+        // down then across, as a two-tile-tall shelf reads
+        public static IReadOnlyList<IReadOnlyList<T>> ShelfColumns<T>(IReadOnlyList<T> items) => Rows(items, ShelfHeight);
+
+        // The lines the arrow keys move along, top to bottom: a grid row is one, a shelf is its top tiles then its
+        // bottom ones (in a shelf's column order, a tile's column is its index / 2). Rows without tiles are left out.
+        public static IReadOnlyList<BrowseLine<T>> Lines<T>(IEnumerable<BrowseRow<T>> rows)
+        {
+            var lines = new List<BrowseLine<T>>();
+            foreach (var row in rows.Where(r => r.Items.Count > 0))
+            {
+                if (!row.Shelf)
+                {
+                    lines.Add(new BrowseLine<T> { Row = row, Tiles = row.Items });
+                    continue;
+                }
+                for (var line = 0; line < ShelfHeight && line < row.Items.Count; line++)
+                    lines.Add(new BrowseLine<T> { Row = row, Tiles = row.Items.Where((t, i) => i % ShelfHeight == line).ToList() });
+            }
+            return lines;
+        }
+
+        // A sideways swipe or tilt from Windows (positive is a swipe right, which moves the content left), a tile per
+        // wheel notch, kept within the shelf
+        public static double Swipe(double offset, int delta, double stride, double scrollable) =>
+            Math.Max(0, Math.Min(scrollable, offset + delta / 120.0 * stride));
+
+        // the shelf whose bounds hold the point; null when it is not over one
+        public static string ShelfAt(System.Windows.Point point, IEnumerable<(string Key, System.Windows.Rect Bounds)> shelves) =>
+            shelves.Where(s => s.Bounds.Contains(point)).Select(s => s.Key).FirstOrDefault();
+
+        // A shelf's scroll offset that shows its column at index whole, moving it as little as it can.
         public static double ShelfOffset(int index, double stride, double offset, double viewport)
         {
             var left = index * stride;
@@ -154,7 +201,7 @@ namespace RecompNite.Library
             return Math.Max(0, Math.Round((offset + direction * step) / stride, MidpointRounding.AwayFromZero) * stride);
         }
 
-        // the first tile mostly on screen
+        // the first column mostly on screen
         public static int ShelfStart(double offset, double stride) => (int)Math.Round(offset / stride, MidpointRounding.AwayFromZero);
 
         // The tile an arrow key leads to, over the rows of tiles (headings left out). Left and right run on across rows;

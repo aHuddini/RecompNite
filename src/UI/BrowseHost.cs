@@ -48,6 +48,8 @@ namespace RecompNite.UI
         public Func<IReadOnlyList<string>, CancellationToken, Task<string>> Readme { get; set; }
         // a game's screenshots on IGDB, by its IGDB id; throws when IGDB can't be reached and nothing is cached
         public Func<long, CancellationToken, Task<IReadOnlyList<RecompNite.Net.IgdbImage>>> Igdb { get; set; }
+        // an https address in the default browser
+        public Action<string> OpenUrl { get; set; }
         public TileImages Images { get; set; }
     }
 }

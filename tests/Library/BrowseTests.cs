@@ -128,19 +128,67 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Choices_EverySectionStartsOpenAsAShelf_ThePlayersChoicesWin()
+        public void Choices_PlatformsStartOpen_CuratedAndAllGamesClosed_ThePlayersChoicesWin()
         {
             var none = new Dictionary<string, bool>();
             var chosen = new Dictionary<string, bool>();
             Browse.SetCollapsed(chosen, Browse.PlatformKey("N64"), true);
+            Browse.SetCollapsed(chosen, Browse.CuratedKey, false);
             Browse.SetExpanded(chosen, Browse.AllGamesKey, true);
 
-            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, none), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.True);
             Assert.That(Browse.IsExpanded(Browse.AllGamesKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.True);
-            Assert.That(Browse.IsExpanded(Browse.PlatformKey("n64"), chosen), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, chosen), Is.False);
             Assert.That(Browse.IsExpanded(Browse.AllGamesKey, chosen), Is.True);
-            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, chosen), Is.False);
+            Assert.That(Browse.IsExpanded(Browse.PlatformKey("n64"), chosen), Is.False);
+        }
+
+        [Test]
+        public void ShelfColumns_TwoTilesEach_ReadingDownThenAcross()
+        {
+            Assert.That(Browse.ShelfColumns(new[] { 1, 2, 3, 4, 5 }), Is.EqualTo(new[] { new[] { 1, 2 }, new[] { 3, 4 }, new[] { 5 } }));
+            Assert.That(Browse.ShelfColumns(new int[0]), Is.Empty);
+        }
+
+        [Test]
+        public void Lines_AShelfIsItsTopAndBottomTiles_AGridRowIsOne_HeadingsLeftOut()
+        {
+            var rows = new[]
+            {
+                new BrowseRow<int> { Key = "a", Header = "A" },
+                new BrowseRow<int> { Key = "a", Shelf = true, Items = new[] { 1, 2, 3, 4, 5 } },
+                new BrowseRow<int> { Key = "b", Shelf = true, Items = new[] { 6 } },
+                new BrowseRow<int> { Key = "c", Items = new[] { 7, 8 } }
+            };
+
+            var lines = Browse.Lines(rows);
+
+            Assert.That(lines.Select(l => (l.Row.Key, l.Tiles)), Is.EqualTo(new[]
+            {
+                ("a", (IReadOnlyList<int>)new[] { 1, 3, 5 }), ("a", new[] { 2, 4 }), ("b", new[] { 6 }), ("c", new[] { 7, 8 })
+            }));
+        }
+
+        // a swipe from Windows: positive is a swipe right, which moves the content left
+        [TestCase(0, 120, 100, 500, 100, TestName = "Swipe_Right_MovesAlong")]
+        [TestCase(100, -60, 100, 500, 50, TestName = "Swipe_Left_MovesBack")]
+        [TestCase(30, -120, 100, 500, 0, TestName = "Swipe_PastTheStart_StopsThere")]
+        [TestCase(480, 240, 100, 500, 500, TestName = "Swipe_PastTheEnd_StopsThere")]
+        public void Swipe(double offset, int delta, double stride, double scrollable, double expected)
+        {
+            Assert.That(Browse.Swipe(offset, delta, stride, scrollable), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ShelfAt_TheShelfUnderThePointer_NoneBetweenShelves()
+        {
+            var shelves = new[] { ("n64", new System.Windows.Rect(0, 100, 800, 500)), ("x360", new System.Windows.Rect(0, 660, 800, 500)) };
+
+            Assert.That(Browse.ShelfAt(new System.Windows.Point(300, 700), shelves), Is.EqualTo("x360"));
+            Assert.That(Browse.ShelfAt(new System.Windows.Point(300, 630), shelves), Is.Null);
         }
 
         // up and down between shelves keep the place on screen, not the place in the list

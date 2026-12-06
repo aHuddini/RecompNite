@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using RecompNite.Library;
@@ -20,10 +21,11 @@ namespace RecompNite.UI
         public static readonly Thickness RowMargin = new Thickness(12, 0, 0, 0);
         // a tile and its margins, the step a shelf scrolls in
         private static readonly double Stride = TileWidth + TileMargin.Left + TileMargin.Right;
-        // Tuning: a shelf's page arrows, centred on the covers
+        // Tuning: a shelf's page arrows, centred on its height
         public const double ArrowWidth = 36;
         public const double ArrowHeight = 72;
-        public static readonly Thickness ArrowMargin = new Thickness(0, TileMargin.Top + (TileCoverHeight - ArrowHeight) / 2, 0, 0);
+        // a touchpad's sideways swipe or a tilted wheel; WPF on .NET 4.6.2 raises no event for it
+        private const int WM_MOUSEHWHEEL = 0x020E;
         public const double PanelWidth = BrowseViewModel.HeroWidth;
         public const double PanelHeroHeight = BrowseViewModel.HeroHeight;
         public const double ShotHeight = BrowseViewModel.ShotHeight;
@@ -38,6 +40,7 @@ namespace RecompNite.UI
 
         private readonly BrowseViewModel _vm;
         private Window _window;
+        private HwndSource _windowSource;
 
         public BrowseView(BrowseViewModel vm)
         {
@@ -62,7 +65,10 @@ namespace RecompNite.UI
                 _window.StateChanged -= Window_Changed;
                 _window.DpiChanged -= Window_Changed;
             }
+            _windowSource?.RemoveHook(WindowMessage);
             _window = window;
+            _windowSource = window == null ? null : PresentationSource.FromVisual(window) as HwndSource;
+            _windowSource?.AddHook(WindowMessage);
             if (_window == null) return;
             _window.SizeChanged += Window_Changed;
             _window.StateChanged += Window_Changed;
@@ -155,9 +161,44 @@ namespace RecompNite.UI
             var shelf = Find<ItemsControl>(Tiles.ItemContainerGenerator.ContainerFromItem(row) as DependencyObject, i => i.DataContext == row);
             var viewer = ShelfViewer(shelf);
             if (viewer == null) return;
-            var index = row.Items.ToList().IndexOf(_vm.Current);
-            viewer.ScrollToHorizontalOffset(Browse.ShelfOffset(index, Stride, viewer.HorizontalOffset, viewer.ViewportWidth));
+            var column = row.Items.ToList().IndexOf(_vm.Current) / Browse.ShelfHeight;
+            viewer.ScrollToHorizontalOffset(Browse.ShelfOffset(column, Stride, viewer.HorizontalOffset, viewer.ViewportWidth));
         }
+
+        // A sideways swipe over a shelf scrolls that shelf; anything else is left to the window
+        private IntPtr WindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg != WM_MOUSEHWHEEL || !IsVisible) return IntPtr.Zero;
+            var delta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+            var position = lParam.ToInt64();
+            var screen = new Point((short)(position & 0xFFFF), (short)((position >> 16) & 0xFFFF));
+            if (SwipeShelf(screen, delta)) handled = true;
+            return IntPtr.Zero;
+        }
+
+        private bool SwipeShelf(Point screen, int delta)
+        {
+            var point = Tiles.PointFromScreen(screen);
+            if (!new Rect(Tiles.RenderSize).Contains(point)) return false;
+            var shelves = new List<ItemsControl>();
+            FindAll(Tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf, shelves);
+            var bounds = shelves.Select(s => (((BrowseRow<BrowseTile>)s.DataContext).Key, s.TransformToAncestor(Tiles).TransformBounds(new Rect(s.RenderSize))));
+            var key = Browse.ShelfAt(point, bounds);
+            var viewer = ShelfViewer(shelves.FirstOrDefault(s => ((BrowseRow<BrowseTile>)s.DataContext).Key == key));
+            if (viewer == null) return false;
+            viewer.ScrollToHorizontalOffset(Browse.Swipe(viewer.HorizontalOffset, delta, Stride, viewer.ScrollableWidth));
+            // a touchpad sends many messages a frame; each must start where the last one left the shelf
+            viewer.UpdateLayout();
+            return true;
+        }
+
+        private static void FindAll<T>(DependencyObject node, Func<T, bool> match, List<T> found) where T : DependencyObject
+        {
+            if (node is T t && match(t)) found.Add(t);
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) FindAll(VisualTreeHelper.GetChild(node, i), match, found);
+        }
+
+        private void Link_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkContentElement)?.Tag as string);
 
         private static ScrollViewer ShelfViewer(ItemsControl shelf) =>
             shelf != null && VisualTreeHelper.GetChildrenCount(shelf) > 0 ? VisualTreeHelper.GetChild(shelf, 0) as ScrollViewer : null;
@@ -322,7 +363,7 @@ namespace RecompNite.UI
             }
             if (!Tiles.IsKeyboardFocusWithin) return;
             // a section heading opens and closes itself
-            if (e.OriginalSource is Button && (e.Key == Key.Enter || e.Key == Key.Space)) return;
+            if ((e.OriginalSource is Button || e.OriginalSource is System.Windows.Documents.Hyperlink) && (e.Key == Key.Enter || e.Key == Key.Space)) return;
 
             switch (e.Key)
             {

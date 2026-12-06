@@ -77,6 +77,15 @@ namespace RecompNite.UI
         public bool IsMain { get; set; }
     }
 
+    // the dashboard's figures
+    public class BrowseStats
+    {
+        public int Games { get; set; }
+        public int Platforms { get; set; }
+        public int InLibrary { get; set; }
+        public int Installed { get; set; }
+    }
+
     // one picture in the panel's strip: the game on IGDB, or the port's README
     public class BrowseShot
     {
@@ -191,12 +200,13 @@ namespace RecompNite.UI
         private const string IgdbCredit = "Screenshots: IGDB";
 
         private static readonly IReadOnlyList<BrowseRow<BrowseTile>> NoRows = new List<BrowseRow<BrowseTile>>();
+        private const string DashboardKey = "dashboard";
         private static readonly KeyValuePair<string, string> AllPlatforms = new KeyValuePair<string, string>("", "All platforms");
 
         private readonly BrowseHost _host;
         private List<BrowseTile> _all = new List<BrowseTile>();
         private List<BrowseTile> _shown = new List<BrowseTile>();
-        private List<BrowseRow<BrowseTile>> _tileRows = new List<BrowseRow<BrowseTile>>();
+        private IReadOnlyList<BrowseLine<BrowseTile>> _lines = new List<BrowseLine<BrowseTile>>();
         private int _perRow = 1;
         private string _search = "";
         private string _origin = "";
@@ -221,6 +231,7 @@ namespace RecompNite.UI
         // section headings and rows of tiles
         public IReadOnlyList<BrowseRow<BrowseTile>> Rows { get; private set; } = NoRows;
         public IReadOnlyList<KeyValuePair<string, string>> Platforms { get; private set; } = new[] { AllPlatforms };
+        public BrowseStats Stats { get; private set; } = new BrowseStats();
 
         // shown instead of the grid while there is nothing to show
         public string Status
@@ -298,6 +309,7 @@ namespace RecompNite.UI
             Platforms = new[] { AllPlatforms }.Concat(Browse.Platforms(catalog.Entries)).ToList();
             OnPropertyChanged(nameof(Platforms));
             Status = null;
+            CountStats();
             Filter(true);
             if (_details != null) Open(_all.FirstOrDefault(t => t.Entry.GameId == _details.Tile.Entry.GameId));
         }
@@ -308,6 +320,7 @@ namespace RecompNite.UI
             if (!HasGames) return;
             var library = _host.Library();
             foreach (var tile in _all) Apply(tile, tile.Entry, library);
+            CountStats();
             Filter();
             var details = _details;
             if (details == null) return;
@@ -359,9 +372,28 @@ namespace RecompNite.UI
             var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown, t => t.Name).ToList(),
                 t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
+            if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();
             _starts.Clear();
-            _tileRows = Rows.Where(r => !r.IsHeading).ToList();
+            _lines = Browse.Lines(Rows);
             OnPropertyChanged(nameof(Rows));
+        }
+
+        // the dashboard's figures: the whole catalog and library, whatever the filters
+        private void CountStats()
+        {
+            Stats = new BrowseStats
+            {
+                Games = _all.Count, Platforms = Platforms.Count - 1,
+                InLibrary = _all.Count(t => t.InLibrary), Installed = _all.Count(t => t.Installed)
+            };
+            OnPropertyChanged(nameof(Stats));
+        }
+
+        // a link on the dashboard, in the default browser; only RecompLauncher's own sites
+        public void Visit(string url)
+        {
+            var safe = SafeUrl.Https(url, "recomplauncher.com", "github.com");
+            if (safe != null) _host.OpenUrl?.Invoke(safe);
         }
 
         // the platform's name from the catalog, else its short name
@@ -390,25 +422,28 @@ namespace RecompNite.UI
 
         // The row holding the current tile, to bring into view; null when there is none. A game shows in more than one
         // section: the one it was picked in, while that is still on screen.
-        public BrowseRow<BrowseTile> CurrentRow()
+        public BrowseRow<BrowseTile> CurrentRow() => CurrentLine()?.Row;
+
+        private BrowseLine<BrowseTile> CurrentLine()
         {
             if (_current == null) return null;
-            return _tileRows.FirstOrDefault(r => r.Key == _currentKey && r.Items.Contains(_current))
-                ?? _tileRows.FirstOrDefault(r => r.Items.Contains(_current));
+            return _lines.FirstOrDefault(l => l.Row.Key == _currentKey && l.Tiles.Contains(_current))
+                ?? _lines.FirstOrDefault(l => l.Tiles.Contains(_current));
         }
 
-        // an arrow key, over the rows of tiles (headings are never current); the open panel follows the current tile
+        // an arrow key, over the lines of tiles (a shelf's top and bottom tiles are two; headings are never current); the
+        // open panel follows the current tile
         public BrowseRow<BrowseTile> Move(int dx, int dy)
         {
-            var row = CurrentRow();
-            var at = row == null ? -1 : _tileRows.IndexOf(row);
-            var (r, c) = Browse.Move(_tileRows.Select(x => x.Items.Count).ToList(), at, at < 0 ? -1 : row.Items.TakeWhile(t => t != _current).Count(), dx, dy,
-                _tileRows.Select(x => x.Shelf && _starts.TryGetValue(x.Key, out var start) ? start : 0).ToList());
+            var line = CurrentLine();
+            var at = line == null ? -1 : _lines.ToList().IndexOf(line);
+            var (r, c) = Browse.Move(_lines.Select(l => l.Tiles.Count).ToList(), at, at < 0 ? -1 : line.Tiles.TakeWhile(t => t != _current).Count(), dx, dy,
+                _lines.Select(l => l.Row.Shelf && _starts.TryGetValue(l.Row.Key, out var start) ? start : 0).ToList());
             if (r < 0) return null;
-            var tile = _tileRows[r].Items[c];
-            if (_details != null) Open(tile, _tileRows[r].Key);
-            else SetCurrent(tile, _tileRows[r].Key);
-            return _tileRows[r];
+            var tile = _lines[r].Tiles[c];
+            if (_details != null) Open(tile, _lines[r].Row.Key);
+            else SetCurrent(tile, _lines[r].Row.Key);
+            return _lines[r].Row;
         }
 
         private void SetCurrent(BrowseTile tile, string sectionKey)

@@ -21,7 +21,7 @@ using RecompNite.UI;
 namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
-    // -scrolled (a shelf a page along), -search, -showall, -platform, -details(-zelda), -shot, -narrow (1000x800 at 150%)
+    // -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda), -shot, -narrow (1000x800 at 150%)
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -95,12 +95,16 @@ namespace RenderBrowse
             Console.WriteLine("default: " + Headings());
             Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
 
-            // the All games shelf a page along: both arrows
-            var allShelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf && r.Key == Browse.AllGamesKey);
-            var allViewer = (ScrollViewer)VisualTreeHelper.GetChild(allShelf, 0);
-            allViewer.ScrollToHorizontalOffset(Browse.ShelfPage(0, allViewer.ViewportWidth, BrowseViewModel.CoverWidth + 16, 1));
+            // a touchpad swipe right over the first shelf, as Windows sends it: the shelf moves along, both arrows show
+            var shelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf);
+            var shelfViewer = (ScrollViewer)VisualTreeHelper.GetChild(shelf, 0);
+            var at = shelf.PointToScreen(new Point(shelf.ActualWidth / 2, shelf.ActualHeight / 2));
+            var hwnd = ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(window)).Handle;
+            for (var i = 0; i < 6; i++)
+                SendMessage(hwnd, 0x020E, (IntPtr)(120 << 16), (IntPtr)((((int)at.Y & 0xFFFF) << 16) | ((int)at.X & 0xFFFF)));
             Settle();
-            Save(window, 1, Path.Combine(output, prefix + "-scrolled.png"));
+            Save(window, 1, Path.Combine(output, prefix + "-swiped.png"));
+            Console.WriteLine("swiped " + ((BrowseRow<BrowseTile>)shelf.DataContext).Key + " shelf to " + shelfViewer.HorizontalOffset + " px");
 
             vm.Show = BrowseShow.Curated;
             Console.WriteLine("curated: " + Headings());
@@ -137,11 +141,14 @@ namespace RenderBrowse
             platforms.SelectedValue = "";
             Pump(() => false, TimeSpan.FromMilliseconds(300));
 
-            // curated games and the screenshots in their recommended project's README
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
+
+            // curated games and the screenshots on IGDB, else in their recommended project's README
             var shown = vm.Rows.SelectMany(r => r.Items).ToList();
             void OpenGame(string name, string file)
             {
-                vm.Open(shown.First(t => t.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0), Browse.CuratedKey);
+                vm.Open(shown.First(t => t.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0));
                 Pump(() => vm.Details?.Hero != null && vm.Details.Shots != null, ImageWait);
                 Pump(() => false, TimeSpan.FromMilliseconds(400));
                 Save(window, 1, Path.Combine(output, file));
@@ -176,6 +183,9 @@ namespace RenderBrowse
             if (thumbs.Length > 0) Console.WriteLine("thumbnails: " + thumbs.Length + ", average " + thumbs.Average(f => f.Length) / 1024 + " KB");
             return 0;
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
 
         // the tiles on screen now: the ones the lists have made
         private static List<BrowseTile> ShownTiles(FrameworkElement view)

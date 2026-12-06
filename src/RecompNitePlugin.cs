@@ -132,6 +132,7 @@ namespace RecompNite
                 LibraryCover = LibraryCover,
                 Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
                 Igdb = igdb.GetScreenshotsAsync,
+                OpenUrl = OpenInBrowser,
                 LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
                 SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
                 Images = new TileImages(_images, new Thumbnails(Path.Combine(dataPath, Common.Constants.ThumbnailFolder), Path.Combine(bundled, Common.Constants.ThumbnailFolder)))
@@ -139,6 +140,12 @@ namespace RecompNite
         }
 
         // the Recomps view's opened and closed sections; unreadable means every section as it starts
+        private void OpenInBrowser(string url)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { _logger.Warn(ex, "Could not open " + url); }
+        }
+
         private static IDictionary<string, bool> LoadSections(string path)
         {
             try { return File.Exists(path) ? JsonConvert.DeserializeObject<Dictionary<string, bool>>(File.ReadAllText(path)) : null; }
