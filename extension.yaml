@@ -5,7 +5,7 @@ Version: 0.1.0
 Module: RecompNite.dll
 Type: GameLibrary
 Icon: icon.png
-Description: A catalog of PC recomps and decomp ports. Add a game to your library and install its port in one click, then play and update it from Playnite.
+Description: A catalog viewer for PC recomp and decomp game projects. Browse them, see what each needs and follow new releases; add one to your library and install its port on your PC when you want to play.
 Links:
   - Name: GitHub Repository
     Url: https://github.com/aHuddini/RecompNite
