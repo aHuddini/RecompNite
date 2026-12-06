@@ -42,6 +42,9 @@ namespace RecompNite.Settings
 
         public string Attribution => Constants.Attribution;
 
+        // the RecompLauncher setting shows only where RecompLauncher has a library
+        public bool LauncherFound { get; set; }
+
         public IReadOnlyList<KeyValuePair<CatalogRefresh, string>> RefreshChoices { get; } = new[]
         {
             new KeyValuePair<CatalogRefresh, string>(CatalogRefresh.OnStart, "When Playnite starts"),

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using RecompNite.Catalog;
+using RecompNite.Launch;
+using RecompNite.Library;
+
+namespace RecompNite.Install
+{
+    // one game RecompLauncher installed, as its library.json records it
+    public class LauncherInstall
+    {
+        public string Id { get; set; }
+        public string Tag { get; set; }
+        public string Folder { get; set; }
+        // relative to Folder; null when RecompLauncher left it to the manifest
+        public string Program { get; set; }
+        public string GameFile { get; set; }
+        // its setup finished on this release
+        public bool SetUp { get; set; }
+        public bool Verified { get; set; }
+        public long PlayedSeconds { get; set; }
+        // Unix seconds; 0 for never
+        public long LastPlayed { get; set; }
+    }
+
+    public class LauncherSyncPlan
+    {
+        // new and changed records of RecompLauncher's installs
+        public List<InstallRecord> Put { get; } = new List<InstallRecord>();
+        // the first sight of each, for its play time
+        public List<LauncherInstall> New { get; } = new List<LauncherInstall>();
+        // app ids of RecompLauncher's records it no longer lists, or whose folder is gone
+        public List<string> Drop { get; } = new List<string>();
+
+        public bool IsEmpty => Put.Count == 0 && Drop.Count == 0;
+    }
+
+    // RecompLauncher's library.json, read only. Its installs become records RecompNite plays from but never deletes or
+    // updates (Located, Launcher); a project RecompNite installed itself keeps its own record.
+    public static class LauncherLibrary
+    {
+        // null when the file is not a library: then nothing may change, since an empty list would drop every install
+        public static IReadOnlyList<LauncherInstall> Read(string json)
+        {
+            JObject root;
+            try { root = JObject.Parse(json ?? ""); }
+            catch (JsonException) { return null; }
+
+            var list = new List<LauncherInstall>();
+            if (!(root["installed"] is JObject installed)) return list;
+            foreach (var property in installed.Properties())
+            {
+                if (!(property.Value is JObject o)) continue;
+                var folder = Text(o["path"]);
+                if (folder == null) continue;
+                var tag = Text(o["tag"]);
+                list.Add(new LauncherInstall
+                {
+                    Id = Text(o["id"]) ?? property.Name,
+                    Tag = tag,
+                    Folder = folder,
+                    Program = Text(o["exe"]),
+                    GameFile = Text((o["setup_inputs"] as JObject)?["game"]),
+                    SetUp = tag != null && Text(o["set_up"]) == tag,
+                    Verified = o["verified"]?.Type == JTokenType.Boolean && (bool)o["verified"],
+                    PlayedSeconds = Number(o["played_secs"]),
+                    LastPlayed = Number(o["last_played"])
+                });
+            }
+            return list;
+        }
+
+        // app: the catalog's project of an id, null when it lists none; program: RecompNite's own guess when the record names none
+        public static LauncherSyncPlan Plan(IReadOnlyList<LauncherInstall> launcher, IReadOnlyList<InstallRecord> records,
+            Func<string, RlApp> app, Func<string, bool> folderExists, Func<RlApp, string, string> program)
+        {
+            var plan = new LauncherSyncPlan();
+            var mine = records.GroupBy(r => r.AppId).ToDictionary(g => g.Key, g => g.First());
+            var kept = new HashSet<string>();
+            foreach (var install in launcher)
+            {
+                var project = string.IsNullOrEmpty(install.Id) ? null : app(install.Id);
+                if (project == null || kept.Contains(install.Id)) continue;
+                mine.TryGetValue(install.Id, out var existing);
+                if (existing != null && !existing.Launcher) continue;
+
+                var folder = InstallPaths.Full(install.Folder)?.TrimEnd(Path.DirectorySeparatorChar);
+                if (folder == null || !folderExists(folder)) continue;
+                var relative = install.Program == null ? null : InstallPaths.RelativeInside(folder, Combine(folder, install.Program));
+                relative = relative ?? program(project, folder);
+                if (relative == null) continue;
+
+                var record = existing?.Copy() ?? new InstallRecord { AppId = install.Id, Kind = DownloadKind.Archive };
+                record.Folder = folder;
+                record.Tag = install.Tag;
+                record.Program = relative;
+                record.Checked = install.Verified;
+                record.Located = true;
+                record.Launcher = true;
+                if (!string.IsNullOrEmpty(install.GameFile)) record.GameFilePath = install.GameFile;
+                if (install.SetUp) record.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(project, record);
+
+                kept.Add(install.Id);
+                if (existing == null) plan.New.Add(install);
+                if (existing == null || !Same(existing, record)) plan.Put.Add(record);
+            }
+            plan.Drop.AddRange(records.Where(r => r.Launcher && !kept.Contains(r.AppId)).Select(r => r.AppId));
+            return plan;
+        }
+
+        private static bool Same(InstallRecord a, InstallRecord b) =>
+            a.Folder == b.Folder && a.Tag == b.Tag && a.Program == b.Program && a.Checked == b.Checked
+            && a.GameFilePath == b.GameFilePath && a.PrepareDoneForTag == b.PrepareDoneForTag;
+
+        private static string Combine(string folder, string program)
+        {
+            try { return Path.Combine(folder, program); }
+            catch (ArgumentException) { return null; }
+        }
+
+        private static string Text(JToken token) => token?.Type == JTokenType.String && !string.IsNullOrWhiteSpace((string)token) ? (string)token : null;
+
+        private static long Number(JToken token) => (token as JValue)?.Value is long n && n > 0 ? n : 0;
+    }
+}

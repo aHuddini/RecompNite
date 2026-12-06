@@ -21,6 +21,7 @@ namespace RecompNite.Settings
         private string _installRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RecompNite");
         private CatalogRefresh _catalogRefresh = CatalogRefresh.OnStart;
         private bool _askInstallFolder;
+        private bool _syncRecompLauncher = true;
 
         // off: only RecompNite's curated games; on: every game RecompLauncher lists
         public bool IncludeFullList
@@ -39,6 +40,13 @@ namespace RecompNite.Settings
         {
             get => _askInstallFolder;
             set { _askInstallFolder = value; OnPropertyChanged(); }
+        }
+
+        // games RecompLauncher installed show as installed and play from its folders
+        public bool SyncRecompLauncher
+        {
+            get => _syncRecompLauncher;
+            set { _syncRecompLauncher = value; OnPropertyChanged(); }
         }
 
         public CatalogRefresh CatalogRefresh

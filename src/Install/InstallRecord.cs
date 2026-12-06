@@ -19,6 +19,8 @@ namespace RecompNite.Install
         // pointed at by the player with "Locate existing install…", or already holding their files when installed into;
         // RecompNite never deletes such a folder
         public bool Located { get; set; }
+        // read from RecompLauncher's library: it installs, updates and uninstalls the game, RecompNite only plays it
+        public bool Launcher { get; set; }
         // where the player says the game keeps its saves, used only when the catalog has no usable location
         public string SaveFolder { get; set; }
 

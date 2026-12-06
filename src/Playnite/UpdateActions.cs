@@ -38,6 +38,11 @@ namespace RecompNite.Playnite
                 dialogs.ShowErrorMessage(game.Name + " is not installed.", game.Name);
                 return false;
             }
+            if (record.Launcher)
+            {
+                dialogs.ShowMessage("RecompLauncher installed " + game.Name + ". Update it there.", game.Name);
+                return false;
+            }
             if (game.IsRunning || game.IsLaunching)
             {
                 dialogs.ShowMessage("Close " + game.Name + " before updating it.", game.Name);

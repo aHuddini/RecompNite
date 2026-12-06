@@ -46,6 +46,9 @@ namespace RecompNite.Common
         public const string SavesFolder = "_saves";
         // inside a project's folder: the files an update replaced, one folder per old version
         public const string BackupFolder = ".recompnite-backup";
+        // RecompLauncher's data folder, in AppData\Roaming, and the file listing what it installed
+        public const string LauncherDataFolder = "com.recomplauncher.app";
+        public const string LauncherLibraryFile = "library.json";
 
         #endregion
 

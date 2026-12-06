@@ -2,7 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
-        <ResourceDictionary Source="pack://application:,,,/RecompNite;component/Settings/SettingsResources.xaml"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/RecompNite;component/Settings/SettingsResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <!-- Two-level navigation as in UniPlaySong: the rail is the groups, the strip on top of each is its pages. Every group
@@ -62,6 +67,19 @@
                             </Grid>
                             <CheckBox Style="{StaticResource RnToggle}" Margin="0,16,0,0" IsChecked="{Binding Settings.AskInstallFolder}"
                                       Content="Ask where to install each game"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="RecompLauncher" Visibility="{Binding LauncherFound, Converter={StaticResource BoolToVis}}">
+                    <ScrollViewer Style="{StaticResource RnPage}">
+                        <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                            <Border Style="{StaticResource RnSectionBar}">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="SYNC"/>
+                            </Border>
+                            <CheckBox Style="{StaticResource RnToggle}" IsChecked="{Binding Settings.SyncRecompLauncher}"
+                                      Content="Show games RecompLauncher installed"/>
+                            <TextBlock Style="{StaticResource RnNote}" Margin="57,6,0,0"
+                                       Text="They play from RecompLauncher's folders. Update and uninstall them in RecompLauncher."/>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

@@ -66,6 +66,12 @@ namespace RecompNite.Playnite
             var record = appId == null ? null : _host.Installs.Get(appId);
             // nothing recorded means nothing of RecompNite's to remove
             if (record?.Folder == null) return true;
+            // the next sync would only bring it back
+            if (record.Launcher)
+            {
+                _host.Dialogs.ShowMessage("RecompLauncher installed " + Game.Name + ". Uninstall it there.", Game.Name);
+                return false;
+            }
 
             bool done;
             switch (UninstallPlan.For(record, _host.InstallRoot()))

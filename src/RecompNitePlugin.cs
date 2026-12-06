@@ -93,7 +93,7 @@ namespace RecompNite
                 s => SavePluginSettings(s),
                 () => PlayniteApi.Dialogs.SelectFolder(),
                 RefreshCatalogAsync,
-                SettingsSaved);
+                SettingsSaved) { LauncherFound = File.Exists(LauncherLibraryPath) };
 
             _host = new PortHost
             {
@@ -234,6 +234,7 @@ namespace RecompNite
             Task.Run(async () =>
             {
                 await StartupSyncAsync().ConfigureAwait(false);
+                SyncLauncher();
                 await RunBadgesAsync().ConfigureAwait(false);
             });
         }
@@ -291,6 +292,7 @@ namespace RecompNite
         {
             ScheduleCatalogRefresh();
             if (before != null && before.IncludeFullList != after.IncludeFullList) Task.Run(() => SyncLibraryAsync(false));
+            else if (before != null && before.SyncRecompLauncher != after.SyncRecompLauncher) Task.Run(SyncLauncher);
         }
 
         private static string UpdateNoticeId(string appId) => "recompnite-update-" + appId;
@@ -304,7 +306,8 @@ namespace RecompNite
             if (Interlocked.Exchange(ref _checking, 1) == 1) return;
             try
             {
-                var records = _installs.All().Where(r => r.Folder != null).ToList();
+                // RecompLauncher tells its own players about its updates
+                var records = _installs.All().Where(r => r.Folder != null && !r.Launcher).ToList();
                 if (records.Count == 0) return;
                 var ct = _stopping.Token;
                 var entries = _entries ?? await LoadEntriesAsync(ct).ConfigureAwait(false);
@@ -422,6 +425,7 @@ namespace RecompNite
         private async Task<(bool Loaded, int Added, int Removed)?> SyncLibraryAsync(bool force)
         {
             var result = await SyncGatedAsync(force).ConfigureAwait(false);
+            if (result?.Loaded == true) SyncLauncher();
             // in the background: a first pass over a full list takes a while, and the settings page waits for this result
             if (result?.Loaded == true) _ = Task.Run(RunBadgesAsync);
             return result;
@@ -477,6 +481,90 @@ namespace RecompNite
             }
         }
 
+        private static string LauncherLibraryPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Common.Constants.LauncherDataFolder, Common.Constants.LauncherLibraryFile);
+
+        // Picks up what RecompLauncher installed, after each library update. Its library is only read; a missing one (or the
+        // setting off) drops what was picked up before, an unreadable one changes nothing. Off the UI thread.
+        private void SyncLauncher()
+        {
+            var entries = _entries;
+            if (entries == null) return;
+            IReadOnlyList<LauncherInstall> launcher = new LauncherInstall[0];
+            var path = LauncherLibraryPath;
+            try
+            {
+                if (_settingsViewModel.Settings.SyncRecompLauncher && File.Exists(path)) launcher = LauncherLibrary.Read(File.ReadAllText(path));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.Warn(ex, "Could not read " + path + "; RecompLauncher's games are left as they are.");
+                return;
+            }
+            if (launcher == null)
+            {
+                _logger.Warn(path + " is not a library RecompNite can read; RecompLauncher's games are left as they are.");
+                return;
+            }
+
+            var byApp = entries.Values.SelectMany(e => e.Projects.Select(p => (App: p, Entry: e))).GroupBy(x => x.App.Id)
+                .ToDictionary(g => g.Key, g => g.ToList());
+            try { _libraryGate.Wait(_stopping.Token); }
+            catch (OperationCanceledException) { return; }
+            try
+            {
+                var plan = LauncherLibrary.Plan(launcher, _installs.All(), id => byApp.TryGetValue(id, out var x) ? x[0].App : null,
+                    Directory.Exists, ProgramResolver.Resolve);
+                if (plan.IsEmpty) return;
+                foreach (var record in plan.Put) _installs.Put(record);
+                foreach (var appId in plan.Drop) _installs.Remove(appId);
+                _logger.Info("RecompLauncher: " + plan.New.Count + " new, " + (plan.Put.Count - plan.New.Count) + " changed, " + plan.Drop.Count + " gone.");
+
+                var db = PlayniteApi.Database;
+                var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
+                var played = plan.New.ToDictionary(n => n.Id);
+                using (db.BufferedUpdate())
+                {
+                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop))
+                    {
+                        if (!byApp.TryGetValue(appId, out var games)) continue;
+                        foreach (var (_, entry) in games)
+                        {
+                            // a game following another project RecompNite installed keeps it
+                            var selected = _installs.SelectedProject(entry.GameId);
+                            if (_installs.Get(appId) != null && (selected == null || _installs.Get(selected) == null))
+                                _installs.SelectProject(entry.GameId, appId);
+                            var project = ProjectFor(entry, out var record);
+                            var game = FindGame(entry.GameId);
+                            if (game == null)
+                            {
+                                if (record == null || excluded.Contains(entry.GameId)) continue;
+                                _installs.Keep(entry.GameId);
+                                game = db.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
+                            }
+                            else if (game.IsInstalled != (record != null) || game.InstallDirectory != record?.Folder) SetInstalled(game, record);
+
+                            if (played.TryGetValue(appId, out var first) && project.Id == appId)
+                            {
+                                game.Playtime += (ulong)first.PlayedSeconds;
+                                var last = first.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(first.LastPlayed).LocalDateTime : (DateTime?)null;
+                                if (last > (game.LastActivity ?? DateTime.MinValue)) game.LastActivity = last;
+                                db.Games.Update(game);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not sync RecompLauncher's games.");
+            }
+            finally
+            {
+                _libraryGate.Release();
+            }
+        }
+
         // the project the player chose, else the installed one, else the recommended one
         private RlApp ProjectFor(LibraryEntry entry, out InstallRecord record)
         {
@@ -508,7 +596,7 @@ namespace RecompNite
             if (args.Games.Count != 1 || args.Games[0].PluginId != Id) yield break;
             var game = args.Games[0];
             yield return new GameMenuItem { MenuSection = Name, Description = "Choose project…", Action = _ => Guarded(game, ChooseProject) };
-            if (game.IsInstalled && _host.Saves.Selected(game.GameId) != null)
+            if (game.IsInstalled && _host.Saves.Selected(game.GameId)?.Launcher == false)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Update", Action = menu => Guarded(game, (g, e) => _updates.Update(g, e, ProjectFor(e, out _))) };
             yield return new GameMenuItem { MenuSection = Name, Description = "Release history", Action = menu => Guarded(game, (g, e) => _updates.ShowHistory(g, e, ProjectFor(e, out _), HasDelistedTag(g))) };
             if (!game.IsInstalled)

@@ -301,7 +301,7 @@ namespace RenderBrowse
             // the add-on's settings, one picture per rail group, under Playnite's implicit control styles
             var settingsVm = new RecompNite.Settings.RecompNiteSettingsViewModel(
                 () => new RecompNite.Settings.RecompNiteSettings { IncludeFullList = true }, s => { }, () => null,
-                () => Task.FromResult("Up to date."), (a, b) => { });
+                () => Task.FromResult("Up to date."), (a, b) => { }) { LauncherFound = true };
             var settingsView = new RecompNite.Settings.RecompNiteSettingsView { DataContext = settingsVm };
             var settingsWindow = new Window
             {
