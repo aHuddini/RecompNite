@@ -138,18 +138,25 @@ namespace RecompNite
                 {
                     var id = global::Playnite.ImportExclusionItem.GetId(gameId, Id);
                     if (exclusions.Get(id) != null) exclusions.Remove(id);
-                }
+                },
+                SetFavorite = (id, on) => EditGame(id, g => g.Favorite = on),
+                SetScore = (id, score) => EditGame(id, g => g.UserScore = score)
             };
 
-            _sidebar = new RecompsSidebar(api, new BrowseHost
+            _sidebar = new RecompsSidebar(api, Id, new BrowseHost
             {
                 Load = async ct => _browseCatalog ?? (await LoadEntriesAsync(ct).ConfigureAwait(false) == null ? null : _browseCatalog),
                 Library = () => PlayniteApi.Database.Games.Where(g => g.PluginId == Id).GroupBy(g => g.GameId)
-                    .ToDictionary(g => g.Key, g => new LibraryGame { Id = g.First().Id, Installed = g.Any(x => x.IsInstalled) }),
+                    .ToDictionary(g => g.Key, g => new LibraryGame
+                    {
+                        Id = g.First().Id, Installed = g.Any(x => x.IsInstalled), Favorite = g.First().Favorite, Score = g.First().UserScore
+                    }),
                 CurrentProject = e => ProjectFor(e, out _),
                 Installed = _installs.Get,
                 UpdateTag = appId => _announced.TryGetValue(appId, out var tag) ? tag : null,
                 Run = RunBrowseActionAsync,
+                SetFavorite = (entry, on) => SetFromViewAsync(entry, () => _membership.Favorite(entry, on)),
+                SetScore = (entry, score) => SetFromViewAsync(entry, () => _membership.Score(entry, score)),
                 ChooseProject = ChooseProjectFromView,
                 LibraryCover = LibraryCover,
                 Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
@@ -645,6 +652,31 @@ namespace RecompNite
                 return true;
             });
         }
+
+        // a favorite or score from the Recomps view: under the library gate, as adding is, since a game not in the library
+        // is added first; then its icon gets the badge
+        private async Task SetFromViewAsync(LibraryEntry entry, Func<bool> set)
+        {
+            try
+            {
+                if (await Gated(set)) _ = Task.Run(RunBadgesAsync);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Recomps view favorite or score for " + entry.GameId + " failed.");
+                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, entry.Name);
+            }
+        }
+
+        // Playnite's own fields on a library game, written on the UI thread as its own editors do; from the gate's
+        // thread this waits for the write, while the UI thread is free awaiting the gated work
+        private void EditGame(Guid id, Action<Game> edit) => Application.Current.Dispatcher.Invoke(() =>
+        {
+            var game = PlayniteApi.Database.Games.Get(id);
+            if (game == null) return;
+            edit(game);
+            PlayniteApi.Database.Games.Update(game);
+        });
 
         private Task<T> Gated<T>(Func<T> work) => Task.Run(() =>
         {

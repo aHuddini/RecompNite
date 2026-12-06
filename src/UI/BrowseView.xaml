@@ -167,6 +167,12 @@
                     <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="White"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
+                <Border Width="22" Height="22" CornerRadius="11" Margin="6,0,0,6" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Background="{x:Static ui:BrowseView.FavoriteBrush}" BorderBrush="White" BorderThickness="1.5"
+                        ToolTip="Favorite" Visibility="{Binding Favorite, Converter={StaticResource Visible}}">
+                    <TextBlock Text="&#xE00B;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
                 <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
                            Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
                 <!-- one line: a pill that would wrap is left out rather than cut -->
@@ -219,9 +225,13 @@
                             <TextBlock Text="{Binding Stats.InLibrary, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
                             <TextBlock Text="in your library" Style="{StaticResource StatLabel}"/>
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,32,0">
                             <TextBlock Text="{Binding Stats.Installed, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
                             <TextBlock Text="installed" Style="{StaticResource StatLabel}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Stats.Favorites, StringFormat=N0}" Style="{StaticResource StatFigure}"/>
+                            <TextBlock Text="favorites" Style="{StaticResource StatLabel}"/>
                         </StackPanel>
                     </StackPanel>
                 </WrapPanel>
@@ -310,6 +320,7 @@
                     <RadioButton Style="{StaticResource Filter}" Content="Curated" Tag="{x:Static lib:BrowseShow.Curated}"/>
                     <RadioButton Style="{StaticResource Filter}" Content="In library" Tag="{x:Static lib:BrowseShow.InLibrary}"/>
                     <RadioButton Style="{StaticResource Filter}" Content="Installed" Tag="{x:Static lib:BrowseShow.Installed}"/>
+                    <RadioButton Style="{StaticResource Filter}" Content="Favorites" Tag="{x:Static lib:BrowseShow.Favorites}"/>
                     <ComboBox MinWidth="180" Margin="12,0,0,0" VerticalContentAlignment="Center"
                               ItemsSource="{Binding Platforms}" DisplayMemberPath="Value" SelectedValuePath="Key"
                               SelectedValue="{Binding Origin}"/>
@@ -395,7 +406,27 @@
                                    FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                     </DockPanel>
 
-                    <ItemsControl ItemsSource="{Binding Actions}" Margin="20,16,12,0" IsEnabled="{Binding Idle}" Focusable="False">
+                    <Grid Margin="20,16,20,0" IsEnabled="{Binding Idle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- Playnite's own Favorite on the library game -->
+                    <Button Grid.Column="1" Click="Favorite_Click" Padding="10,6" Margin="0,0,0,8" VerticalAlignment="Top" ToolTip="Favorite"
+                            FontFamily="Segoe MDL2 Assets" FontSize="16">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="&#xE006;"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Tile.Favorite}" Value="True">
+                                        <Setter Property="Content" Value="&#xE00B;"/>
+                                        <Setter Property="Foreground" Value="{x:Static ui:BrowseView.FavoriteBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Actions}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel/>
@@ -417,6 +448,40 @@
                                         <Setter TargetName="Action" Property="MinWidth" Value="{x:Static ui:BrowseView.ToggleWidth}"/>
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </Grid>
+
+                    <!-- Playnite's own UserScore, a fifth of it a star; the pointer previews, the star shown now clears -->
+                    <ItemsControl ItemsSource="{Binding Stars}" Margin="16,0,20,0" HorizontalAlignment="Left" IsEnabled="{Binding Idle}"
+                                  Focusable="False" MouseLeave="Stars_MouseLeave">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="Star_Click" MouseEnter="Star_MouseEnter" Cursor="Hand">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent" Padding="4,2">
+                                                <TextBlock x:Name="Glyph" Text="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="20"
+                                                           Foreground="{DynamicResource TextBrushDarker}"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Filled}" Value="True">
+                                                    <Setter TargetName="Glyph" Property="Text" Value="&#xE735;"/>
+                                                    <Setter TargetName="Glyph" Property="Foreground" Value="{x:Static ui:BrowseView.StarBrush}"/>
+                                                </DataTrigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource GlyphBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

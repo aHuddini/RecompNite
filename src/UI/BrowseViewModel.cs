@@ -31,6 +31,9 @@ namespace RecompNite.UI
         public Guid? LibraryId { get; private set; }
         public bool InLibrary => LibraryId != null;
         public bool Installed { get; private set; }
+        // Playnite's own Favorite and UserScore on the library game; never for a game not in the library
+        public bool Favorite { get; private set; }
+        public int? Score { get; private set; }
         // a newer release of the installed project, once RecompNite has announced it; null otherwise
         public string UpdateTag { get; private set; }
         public IReadOnlyList<Pill> Pills { get; private set; }
@@ -63,6 +66,8 @@ namespace RecompNite.UI
             var inLibrary = library.TryGetValue(entry.GameId, out var game);
             LibraryId = inLibrary ? game.Id : (Guid?)null;
             Installed = inLibrary && game.Installed;
+            Favorite = inLibrary && game.Favorite;
+            Score = inLibrary ? game.Score : null;
             var tag = Installed ? host.UpdateTag(Project.Id) : null;
             UpdateTag = tag != null && UpdateService.IsUpdate(Record, new GhRelease { TagName = tag }) ? tag : null;
             string platform = null;
@@ -97,6 +102,21 @@ namespace RecompNite.UI
         public int Platforms { get; set; }
         public int InLibrary { get; set; }
         public int Installed { get; set; }
+        public int Favorites { get; set; }
+    }
+
+    // one of the panel's five stars; Filled follows the score, or the star the pointer is over
+    public class BrowseStar : ObservableObject
+    {
+        private bool _filled;
+
+        public int Number { get; set; }
+
+        public bool Filled
+        {
+            get => _filled;
+            set { _filled = value; OnPropertyChanged(); }
+        }
     }
 
     // one picture in the panel's strip: the game on IGDB, or the port's README
@@ -119,6 +139,7 @@ namespace RecompNite.UI
         private BrowseTab _tab;
 
         public BrowseTile Tile { get; }
+        public IReadOnlyList<BrowseStar> Stars { get; } = Enumerable.Range(1, Browse.StarCount).Select(n => new BrowseStar { Number = n }).ToList();
         public IReadOnlyList<ProjectRow> Projects { get; private set; }
         public ProjectRow Project { get; private set; }
         public IReadOnlyList<PortCard> Cards { get; private set; }
@@ -195,7 +216,15 @@ namespace RecompNite.UI
             Description = GameDescription.For(Tile.Entry, Project.App);
             var actions = Browse.Actions(Tile.InLibrary, Tile.Installed, Tile.UpdateTag != null);
             Actions = actions.Select(a => new BrowseActionItem { Action = a, Text = Label(a), IsMain = a == BrowseAction.Install || a == BrowseAction.Play }).ToList();
+            ShowStars();
             OnPropertyChanged(string.Empty);
+        }
+
+        // the stars filled up to n, the star the pointer is over; null: the game's own score
+        public void ShowStars(int? n = null)
+        {
+            var filled = n ?? Browse.Stars(Tile.Score);
+            foreach (var star in Stars) star.Filled = star.Number <= filled;
         }
 
         private static string Label(BrowseAction action)
@@ -389,7 +418,7 @@ namespace RecompNite.UI
         {
             var origin = _origin.Length == 0 ? null : _origin;
             // curated first already, so the curated section is the start of the list
-            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin)).ToList();
+            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin, t.Favorite)).ToList();
             if (!force && shown.SequenceEqual(_shown)) return;
             _shown = shown;
             BuildRows();
@@ -422,7 +451,7 @@ namespace RecompNite.UI
             Stats = new BrowseStats
             {
                 Games = _all.Count, Platforms = Platforms.Count - 1,
-                InLibrary = _all.Count(t => t.InLibrary), Installed = _all.Count(t => t.Installed)
+                InLibrary = _all.Count(t => t.InLibrary), Installed = _all.Count(t => t.Installed), Favorites = _all.Count(t => t.Favorite)
             };
             OnPropertyChanged(nameof(Stats));
         }
@@ -616,12 +645,20 @@ namespace RecompNite.UI
             foreach (var tile in _all) tile.Cover = null;
         }
 
-        public async Task RunAsync(BrowseAction action)
+        public Task RunAsync(BrowseAction action) => Busy(d => _host.Run(action, d.Tile.Entry));
+
+        // ♥ clicked: the game added to the library first when it is not there
+        public Task ToggleFavoriteAsync() => Busy(d => _host.SetFavorite(d.Tile.Entry, !d.Tile.Favorite));
+
+        // star `number` clicked: that many stars, or none when it is the value shown
+        public Task RateAsync(int number) => Busy(d => _host.SetScore(d.Tile.Entry, Browse.ScoreAfterClick(number, d.Tile.Score)));
+
+        private async Task Busy(Func<BrowseDetails, Task> work)
         {
             var details = _details;
             if (details == null || details.Busy) return;
             details.Busy = true;
-            try { await _host.Run(action, details.Tile.Entry); }
+            try { await work(details); }
             finally { details.Busy = false; }
             RefreshState();
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,15 +21,17 @@ namespace RecompNite.Playnite
         private static readonly Color BadgeBlue = Color.FromRgb(0x1E, 0x3A, 0x8A);
 
         private readonly IPlayniteAPI _api;
+        private readonly Guid _pluginId;
         private readonly BrowseHost _host;
         private BrowseViewModel _vm;
         private BrowseView _view;
         private DispatcherTimer _refresh;
         private bool _open;
 
-        public RecompsSidebar(IPlayniteAPI api, BrowseHost host)
+        public RecompsSidebar(IPlayniteAPI api, Guid pluginId, BrowseHost host)
         {
             _api = api;
+            _pluginId = pluginId;
             _host = host;
         }
 
@@ -69,8 +72,15 @@ namespace RecompNite.Playnite
                     _refresh.Stop();
                     if (_open) _vm.RefreshState();
                 };
-                _api.Database.Games.ItemUpdated += (s, e) => LibraryChanged();
-                _api.Database.Games.ItemCollectionChanged += (s, e) => LibraryChanged();
+                // only RecompNite's games: a favorite or score set in Playnite's own editors shows here too
+                _api.Database.Games.ItemUpdated += (s, e) =>
+                {
+                    if (e.UpdatedItems.Any(u => u.NewData?.PluginId == _pluginId)) LibraryChanged();
+                };
+                _api.Database.Games.ItemCollectionChanged += (s, e) =>
+                {
+                    if (e.AddedItems.Concat(e.RemovedItems).Any(g => g.PluginId == _pluginId)) LibraryChanged();
+                };
             }
             else
             {

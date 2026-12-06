@@ -5,7 +5,7 @@ using RecompNite.Common;
 
 namespace RecompNite.Library
 {
-    public enum BrowseShow { All, Curated, InLibrary, Installed }
+    public enum BrowseShow { All, Curated, InLibrary, Installed, Favorites }
 
     public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, ShowInLibrary }
 
@@ -116,11 +116,12 @@ namespace RecompNite.Library
         }
 
         // search matches the game's name or any of its projects', ignoring case, spaces and punctuation; origin null: any
-        public static bool Matches(LibraryEntry e, bool inLibrary, bool installed, string search, BrowseShow show, string origin)
+        public static bool Matches(LibraryEntry e, bool inLibrary, bool installed, string search, BrowseShow show, string origin, bool favorite = false)
         {
             if (show == BrowseShow.Curated && !e.IsCurated) return false;
             if (show == BrowseShow.InLibrary && !inLibrary) return false;
             if (show == BrowseShow.Installed && !installed) return false;
+            if (show == BrowseShow.Favorites && !favorite) return false;
             if (origin != null && !string.Equals(e.Origin, origin, StringComparison.OrdinalIgnoreCase)) return false;
             var key = GameNameKey.Normalize(search);
             return key.Length == 0 || GameNameKey.Normalize(e.Name).Contains(key) || e.Projects.Any(p => GameNameKey.Normalize(p.Name).Contains(key));
@@ -240,6 +241,17 @@ namespace RecompNite.Library
         // top; 0 when the row ends above it.
         public static double CaptionTop(double? rowBottom, double? buttonsBottom, double fallback) =>
             Math.Max(0, rowBottom ?? buttonsBottom ?? fallback);
+
+        // Tuning: Playnite's user score runs 0 to 100; five stars, so 20 a star
+        public const int StarCount = 5;
+        private const int ScorePerStar = 20;
+
+        // the stars a user score shows: the nearest whole star, so a score set in Playnite such as 73 shows 4; none for no score
+        public static int Stars(int? score) =>
+            score == null ? 0 : Math.Max(0, Math.Min(StarCount, (int)Math.Round(score.Value / (double)ScorePerStar, MidpointRounding.AwayFromZero)));
+
+        // the user score after star `clicked` (1 to 5) is clicked: that many stars, or none when it is the value shown now
+        public static int? ScoreAfterClick(int clicked, int? score) => clicked == Stars(score) ? (int?)null : clicked * ScorePerStar;
 
         // the tab a game's panel opens on: the one the player last chose, but Port when there is nothing to say about the game
         public static BrowseTab OpenTab(BrowseTab chosen, bool hasAbout) => hasAbout ? chosen : BrowseTab.Port;

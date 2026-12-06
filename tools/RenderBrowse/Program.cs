@@ -22,7 +22,8 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -port-many, -added (the same panel once in the library), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
+    // -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
+    // -favorites (the Favorites filter), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -43,11 +44,12 @@ namespace RenderBrowse
             var entries = LibraryBuilder.Build(catalog, curated, true);
             Console.WriteLine(entries.Count + " games");
 
-            // made up: the first curated game installed with an update out, the second in the library, the third not
+            // made up: the first curated game installed with an update out, a favorite scored 73 (4 stars), the second in
+            // the library, the third not
             var ordered = Browse.Order(entries);
             var library = new Dictionary<string, LibraryGame>
             {
-                [ordered[0].GameId] = new LibraryGame { Id = Guid.NewGuid(), Installed = true },
+                [ordered[0].GameId] = new LibraryGame { Id = Guid.NewGuid(), Installed = true, Favorite = true, Score = 73 },
                 [ordered[1].GameId] = new LibraryGame { Id = Guid.NewGuid() }
             };
             // and one game each from other platforms with case-top strips, for -strips
@@ -71,6 +73,9 @@ namespace RenderBrowse
                 Installed = id => records.TryGetValue(id, out var r) ? r : null,
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
+                // as the plugin: a game not in the library is added first
+                SetFavorite = (e, on) => Edit(library, e, g => { g.Favorite = on; return g; }),
+                SetScore = (e, score) => Edit(library, e, g => { g.Score = score; return g; }),
                 ChooseProject = (e, a) => true,
                 Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
                 Igdb = new IgdbClient(readmes, Igdb.ReadEndpoint(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite"))).GetScreenshotsAsync,
@@ -187,6 +192,27 @@ namespace RenderBrowse
             Console.WriteLine("added: " + string.Join(" | ", vm.Details.Actions.Select(a => a.Text)));
             library.Remove(majora);
             vm.RefreshState();
+            // not in the library: ♥ and the fourth star add it first, then set the values on it
+            vm.ShowTab(BrowseTab.About);
+            Wait(vm.ToggleFavoriteAsync());
+            Wait(vm.RateAsync(4));
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-favorited.png"));
+            Console.WriteLine("favorited: " + string.Join(" | ", vm.Details.Actions.Select(a => a.Text)) + ", score " + library[majora].Score);
+            // the Favorites filter: SSX Tricky and Majora's Mask
+            vm.Close();
+            RadioButton Filter(BrowseShow show) => Find<RadioButton>(view, b => b.Tag is BrowseShow s && s == show);
+            Filter(BrowseShow.Favorites).IsChecked = true;
+            Settle();
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-favorites.png"));
+            Console.WriteLine("favorites: " + Headings());
+            Filter(BrowseShow.All).IsChecked = true;
+            library.Remove(majora);
+            vm.RefreshState();
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
             // one port: its single card, selected
             var single = shown.First(t => t.Entry.Projects.Count == 1);
             vm.Open(single);
@@ -226,6 +252,20 @@ namespace RenderBrowse
             var thumbs = new DirectoryInfo(Path.Combine(cache, "thumbs")).GetFiles();
             if (thumbs.Length > 0) Console.WriteLine("thumbnails: " + thumbs.Length + ", average " + thumbs.Average(f => f.Length) / 1024 + " KB");
             return 0;
+        }
+
+        private static Task Edit(Dictionary<string, LibraryGame> library, LibraryEntry entry, Func<LibraryGame, LibraryGame> edit)
+        {
+            library.TryGetValue(entry.GameId, out var game);
+            if (game.Id == Guid.Empty) game.Id = Guid.NewGuid();
+            library[entry.GameId] = edit(game);
+            return Task.CompletedTask;
+        }
+
+        private static void Wait(Task task)
+        {
+            Pump(() => task.IsCompleted, TimeSpan.FromSeconds(10));
+            task.GetAwaiter().GetResult();
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]

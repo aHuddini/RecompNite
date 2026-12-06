@@ -42,6 +42,16 @@ namespace RecompNite.UI
         private const double FallbackCaptionHeight = 32;
         // Tuning: a row is kept this much short of the viewport, so rounding never pushes a tile past the edge
         private const double RowSlack = 1;
+        // a favorite's heart and a score's stars, the colours they have everywhere
+        public static readonly Brush FavoriteBrush = Frozen(Color.FromRgb(0xD8, 0x1B, 0x60));
+        public static readonly Brush StarBrush = Frozen(Color.FromRgb(0xF5, 0xB3, 0x01));
+
+        private static Brush Frozen(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
 
         private static readonly string[] CaptionButtons = { "PART_ButtonMinimize", "PART_ButtonMaximize", "PART_ButtonClose" };
 
@@ -321,6 +331,20 @@ namespace RecompNite.UI
         {
             if ((sender as FrameworkElement)?.DataContext is BrowseActionItem item) await _vm.RunAsync(item.Action);
         }
+
+        private async void Favorite_Click(object sender, RoutedEventArgs e) => await _vm.ToggleFavoriteAsync();
+
+        private async void Star_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is BrowseStar star) await _vm.RateAsync(star.Number);
+        }
+
+        private void Star_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is BrowseStar star) _vm.Details?.ShowStars(star.Number);
+        }
+
+        private void Stars_MouseLeave(object sender, MouseEventArgs e) => _vm.Details?.ShowStars();
 
         private void Shot_Click(object sender, RoutedEventArgs e)
         {

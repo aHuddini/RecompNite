@@ -22,6 +22,9 @@ namespace RecompNite.UI
     {
         public Guid Id;
         public bool Installed;
+        // Playnite's own Favorite and UserScore (0 to 100, null for none)
+        public bool Favorite;
+        public int? Score;
     }
 
     // what the Recomps view needs from the plugin, and nothing more
@@ -39,6 +42,9 @@ namespace RecompNite.UI
         public Func<string, string> UpdateTag { get; set; }
         // runs an action through Playnite; done when the action has been handed over (an install runs on after it)
         public Func<BrowseAction, LibraryEntry, Task> Run { get; set; }
+        // Playnite's Favorite and UserScore on the game's library entry; a game not in the library is added first
+        public Func<LibraryEntry, bool, Task> SetFavorite { get; set; }
+        public Func<LibraryEntry, int?, Task> SetScore { get; set; }
         // like "Choose project…"; false when the player backed out
         public Func<LibraryEntry, RlApp, bool> ChooseProject { get; set; }
         // the full path of the cover Playnite keeps for a library game; null when it has none on disk

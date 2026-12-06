@@ -17,8 +17,24 @@ namespace RecompNite.Playnite
         public Action<Guid> Delete { get; set; }
         public Action<LibraryEntry> Exclude { get; set; }
         public Action<string> Include { get; set; }
+        // Playnite's own Favorite and UserScore (0 to 100, null for none) on a library game
+        public Action<Guid, bool> SetFavorite { get; set; }
+        public Action<Guid, int?> SetScore { get; set; }
 
         public LibraryMembership(InstallStore installs) => _installs = installs;
+
+        // A favorite or a score lives on the library game, so a game not in the library is added first, exactly as Add
+        // to library does. True when it was added.
+        public bool Favorite(LibraryEntry entry, bool on) => Set(entry, id => SetFavorite(id, on));
+
+        public bool Score(LibraryEntry entry, int? score) => Set(entry, id => SetScore(id, score));
+
+        private bool Set(LibraryEntry entry, Action<Guid> set)
+        {
+            var id = Find(entry.GameId);
+            set(id ?? Add(entry));
+            return id == null;
+        }
 
         public Guid Add(LibraryEntry entry)
         {

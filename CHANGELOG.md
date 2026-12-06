@@ -18,3 +18,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Catalog snapshot shipped in the add-on, so a first start shows the library without downloading it; a daily GitHub mirror of the catalog answers when RecompLauncher cannot.
 - Recomps view in the desktop sidebar: a searchable, filterable grid of every game RecompNite knows, with a panel to add, install, play, update or change project; games added there stay when the full list is off.
 - Recomps view covers cached as tile-size thumbnails, taken from Playnite's own copy for library games and shipped with the add-on for curated games; content-hashed images never download twice.
+- Favorite heart and five-star rating in the Recomps view panel, kept in Playnite's own Favorite and User Score; a heart on favorited covers, a Favorites filter and a favorites count in the header.

@@ -269,6 +269,37 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Stars_TheNearestWholeStarOfTheScore()
+        {
+            Assert.That(Browse.Stars(null), Is.EqualTo(0));
+            Assert.That(Browse.Stars(0), Is.EqualTo(0));
+            Assert.That(Browse.Stars(73), Is.EqualTo(4));
+            Assert.That(Browse.Stars(70), Is.EqualTo(4), "a half star rounds up");
+            Assert.That(Browse.Stars(100), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void ScoreAfterClick_SetsTheStars_TheStarsShownNowClear()
+        {
+            Assert.That(Browse.ScoreAfterClick(4, null), Is.EqualTo(80));
+            Assert.That(Browse.ScoreAfterClick(5, 80), Is.EqualTo(100));
+            Assert.That(Browse.ScoreAfterClick(4, 80), Is.Null);
+            // a score set in Playnite: 73 shows 4 stars, so star 4 clears it
+            Assert.That(Browse.ScoreAfterClick(4, 73), Is.Null);
+            Assert.That(Browse.ScoreAfterClick(1, 0), Is.EqualTo(20));
+        }
+
+        [Test]
+        public void Matches_Favorites_OnlyFavorites()
+        {
+            var game = Entry("g", "G", 1);
+
+            Assert.That(Browse.Matches(game, true, false, "", BrowseShow.Favorites, null, favorite: false), Is.False);
+            Assert.That(Browse.Matches(game, true, false, "", BrowseShow.Favorites, null, favorite: true), Is.True);
+            Assert.That(Browse.Matches(game, true, false, "", BrowseShow.All, null, favorite: false), Is.True);
+        }
+
+        [Test]
         public void CaseStrip_FullWidthAtItsAspect_PushedArtStartsBelowIt()
         {
             Assert.That(Browse.CaseStrip(168, 252, 6, 0, true), Is.EqualTo((0.0, 28.0, 28.0)));

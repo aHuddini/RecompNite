@@ -67,6 +67,28 @@ namespace RecompNite.Tests.Playnite
         }
 
         [Test]
+        public void FavoriteOrScore_OnAGameNotInTheLibrary_AddsItFirst_ThenSetsTheValueOnIt()
+        {
+            var game = new LibraryEntry { GameId = "sm64", Name = "Super Mario 64" };
+            _excluded.Add("sm64");
+            var favorites = new Dictionary<Guid, bool>();
+            var scores = new Dictionary<Guid, int?>();
+            _membership.SetFavorite = (g, on) => favorites[g] = on;
+            _membership.SetScore = (g, s) => scores[g] = s;
+
+            Assert.That(_membership.Favorite(game, true), Is.True, "added");
+
+            var id = _library["sm64"];
+            Assert.That(favorites[id], Is.True);
+            Assert.That(_excluded, Is.Empty, "as Add to library: off the import exclusions");
+            Assert.That(_installs.Kept(), Does.Contain("sm64"));
+
+            Assert.That(_membership.Score(game, 80), Is.False, "already in the library");
+            Assert.That(scores[id], Is.EqualTo(80));
+            Assert.That(_library, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public void Add_AGameAlreadyInTheLibrary_IsNotImportedTwice()
         {
             var existing = Guid.NewGuid();
