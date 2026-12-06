@@ -152,15 +152,16 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
-                    <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <ui:CaseCover Cover="{Binding Cover}" Label="{Binding Label}"/>
                 </Border>
                 <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
                         BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
                 <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
                         BorderBrush="{DynamicResource GlyphBrush}"
                         Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
-                <!-- in the library: a check on the cover's corner, green once installed; the white ring keeps it on dark covers -->
-                <Border x:Name="Badge" Width="22" Height="22" CornerRadius="11" Margin="0,6,6,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                <!-- in the library: a check on the cover's bottom corner (the top is the platform's strip), green once
+                     installed; the white ring keeps it on dark covers -->
+                <Border x:Name="Badge" Width="22" Height="22" CornerRadius="11" Margin="0,0,6,6" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                         Background="#1E3A8A" BorderBrush="White" BorderThickness="1.5"
                         ToolTip="In your library" Visibility="{Binding InLibrary, Converter={StaticResource Visible}}">
                     <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="White"
@@ -388,7 +389,7 @@
                     <DockPanel Margin="20,-80,20,0">
                         <Border Width="96" Height="144" Background="{DynamicResource GridItemBackgroundBrush}"
                                 BorderBrush="{DynamicResource PanelSeparatorBrush}" BorderThickness="1">
-                            <Image Source="{Binding Tile.Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <ui:CaseCover Cover="{Binding Tile.Cover}" Label="{Binding Tile.Label}"/>
                         </Border>
                         <TextBlock Text="{Binding Tile.Name}" Margin="14,0,0,0" VerticalAlignment="Bottom" FontSize="22"
                                    FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>

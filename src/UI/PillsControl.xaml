@@ -15,40 +15,21 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
             <DataTemplate>
-                <Grid ToolTip="{Binding Tooltip}">
-                    <Border x:Name="Text" Margin="0,0,6,4" Padding="8,1" CornerRadius="9"
-                            Background="{Binding Kind, Converter={StaticResource PillBrush}}">
-                        <TextBlock Text="{Binding Text}" Foreground="White" FontSize="12"/>
-                    </Border>
-                    <!-- the platform's banner strip, once it has loaded -->
-                    <Border x:Name="Strip" DataContext="{Binding Label, Converter={StaticResource LabelPicture}}"
-                            Width="{Binding Width}" Height="{x:Static ui:LabelPictures.Height}" Margin="0,1,6,5" CornerRadius="3"
-                            VerticalAlignment="Top">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Image}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <!-- white under the picture: the strips of white cases (Wii, Switch) leave the case out -->
-                        <Border.Background>
-                            <SolidColorBrush Color="White"/>
-                        </Border.Background>
-                        <Border CornerRadius="3">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{Binding Image}" RenderOptions.BitmapScalingMode="HighQuality"/>
-                            </Border.Background>
-                        </Border>
-                    </Border>
-                </Grid>
-                <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding ElementName=Strip, Path=Visibility}" Value="Visible">
-                        <Setter TargetName="Text" Property="Visibility" Value="Collapsed"/>
-                    </DataTrigger>
-                </DataTemplate.Triggers>
+                <!-- the platform pill gives way to its case-top strip once the cover shows that -->
+                <Border Margin="0,0,6,4" Padding="8,1" CornerRadius="9" ToolTip="{Binding Tooltip}"
+                        Background="{Binding Kind, Converter={StaticResource PillBrush}}"
+                        Tag="{Binding Label, Converter={StaticResource LabelPicture}}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tag.Shown, RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding Text}" Foreground="White" FontSize="12"/>
+                </Border>
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>

@@ -34,6 +34,8 @@ namespace RecompNite.UI
         // a newer release of the installed project, once RecompNite has announced it; null otherwise
         public string UpdateTag { get; private set; }
         public IReadOnlyList<Pill> Pills { get; private set; }
+        // the platform's case-top strip for the cover; null when the platform has none
+        public PlatformLabel Label { get; private set; }
         public string Name => Entry.Name;
         public string CoverUrl => GameMetadataMapper.CoverUrl(Entry, Project);
         public string IconUrl => GameMetadataMapper.IconUrl(Entry, Project);
@@ -67,6 +69,7 @@ namespace RecompNite.UI
             PlatformLabel label = null;
             if (entry.Origin != null) catalog.PlatformNames?.TryGetValue(entry.Origin, out platform);
             if (entry.Origin != null) catalog.Labels?.TryGetValue(entry.Origin, out label);
+            Label = label;
             Pills = PillBuilder.ForTile(entry, Project, platform, Record, Installed, UpdateTag, label);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
@@ -257,8 +260,8 @@ namespace RecompNite.UI
         {
             _host = host;
             _choices = new Dictionary<string, bool>(_host.LoadCollapsed?.Invoke() ?? new Dictionary<string, bool>());
-            // the platform strips on the tiles' pills, at the pill's height
-            LabelPictures.Fetch = url => _host.Images.GetAsync(new[] { url }, 1, (int)Math.Ceiling(LabelPictures.Height * Math.Max(1, PixelScale)), () => true);
+            // the platform strips across the covers' tops, at the height a tile's cover draws them
+            LabelPictures.Fetch = label => _host.Images.GetAsync(new[] { label.Url }, 1, Pixels((int)Math.Ceiling(CoverWidth / label.Aspect)), () => true);
         }
 
         public bool HasGames => _all.Count > 0;

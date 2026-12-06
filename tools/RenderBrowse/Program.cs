@@ -21,7 +21,7 @@ using RecompNite.UI;
 namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
-    // -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
+    // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
     // -port-many, -added (the same panel once in the library), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
@@ -50,6 +50,9 @@ namespace RenderBrowse
                 [ordered[0].GameId] = new LibraryGame { Id = Guid.NewGuid(), Installed = true },
                 [ordered[1].GameId] = new LibraryGame { Id = Guid.NewGuid() }
             };
+            // and one game each from other platforms with case-top strips, for -strips
+            foreach (var origin in new[] { "x360", "ps3", "ps4", "switch" })
+                library[ordered.First(e => e.Origin == origin && !library.ContainsKey(e.GameId)).GameId] = new LibraryGame { Id = Guid.NewGuid() };
             var installed = ordered[0].Projects.First(p => p.Id == ordered[0].DefaultProjectId);
             var records = new Dictionary<string, InstallRecord> { [installed.Id] = new InstallRecord { AppId = installed.Id, Tag = "v0.9", Folder = @"C:\Ports\x", Checked = true } };
 
@@ -96,6 +99,17 @@ namespace RenderBrowse
             Save(window, 1, Path.Combine(output, prefix + "-default.png"));
             Console.WriteLine("default: " + Headings());
             Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
+
+            // In library: Xbox, Xbox 360, N64, PS3, PS4 and Switch covers with their case-top strips (Switch's over the art,
+            // the others pushing it down), and the corner badges
+            vm.Show = BrowseShow.InLibrary;
+            Settle();
+            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.AllGamesKey && r.Shelf));
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-strips.png"));
+            Console.WriteLine("in library: " + string.Join(", ", vm.Rows.Where(r => r.Key == Browse.AllGamesKey).SelectMany(r => r.Items).Select(t => t.Entry.Origin)));
+            vm.Show = BrowseShow.All;
+            Settle();
 
             // a touchpad swipe right over All games, as Windows sends it: the shelf moves along, both arrows show
             tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.AllGamesKey && r.Shelf));

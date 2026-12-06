@@ -17,6 +17,23 @@ namespace RecompNite.Tests.Catalog
 
             Assert.That(n64.Url, Is.EqualTo("https://recompstore.com/media/label-n64-48e09da5d9.png"));
             Assert.That(n64.Aspect, Is.EqualTo(5.7692));
+            Assert.That(n64.Push, Is.True);
+            Assert.That(n64.Top, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Labels_PushOnlyWhenTrue_TopOnlyAsAFraction()
+        {
+            var catalog = With("{" +
+                "\"over\":{\"src\":\"https://recompstore.com/a.png\",\"a\":5,\"y\":0.05,\"push\":false}," +
+                "\"text\":{\"src\":\"https://recompstore.com/b.png\",\"a\":5,\"y\":\"0.05\",\"push\":\"true\"}," +
+                "\"far\":{\"src\":\"https://recompstore.com/c.png\",\"a\":5,\"y\":1.5}," +
+                "\"up\":{\"src\":\"https://recompstore.com/d.png\",\"a\":5,\"y\":-0.1}}");
+
+            Assert.That((catalog.LabelFor("over").Push, catalog.LabelFor("over").Top), Is.EqualTo((false, 0.05)));
+            Assert.That((catalog.LabelFor("text").Push, catalog.LabelFor("text").Top), Is.EqualTo((false, 0.0)));
+            Assert.That(catalog.LabelFor("far").Top, Is.EqualTo(0));
+            Assert.That(catalog.LabelFor("up").Top, Is.EqualTo(0));
         }
 
         [Test]

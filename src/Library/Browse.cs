@@ -244,6 +244,16 @@ namespace RecompNite.Library
         // the tab a game's panel opens on: the one the player last chose, but Port when there is nothing to say about the game
         public static BrowseTab OpenTab(BrowseTab chosen, bool hasAbout) => hasAbout ? chosen : BrowseTab.Port;
 
+        // A platform's case-top strip on a cover width x height, as on the case: across the full width, width / aspect
+        // high, starting top (a fraction of the height) down. Pushed, the art starts below the strip; otherwise the
+        // strip lies over the top of the art.
+        public static (double Top, double Height, double ArtTop) CaseStrip(double width, double height, double aspect, double top, bool push)
+        {
+            var at = top * height;
+            var tall = width / aspect;
+            return (at, tall, push ? at + tall : 0);
+        }
+
         // the details panel: its widest, unless that is more than its share of the view; never under its narrowest
         public static double PanelWidth(double view, double narrowest, double widest, double share) =>
             Math.Max(narrowest, Math.Min(widest, view * share));

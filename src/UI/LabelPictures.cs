@@ -9,49 +9,49 @@ using RecompNite.Catalog;
 
 namespace RecompNite.UI
 {
-    // a platform's strip as a pill shows it; Image is null until it has loaded, and the text pill shows meanwhile
+    // a platform's case-top strip; Image is null until it has loaded, and the cover shows without it meanwhile
     public class LabelPicture : ObservableObject
     {
         private ImageSource _image;
 
-        public double Width { get; }
-
         public ImageSource Image
         {
             get => _image;
-            set { _image = value; OnPropertyChanged(); }
+            set
+            {
+                _image = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(Shown));
+            }
         }
 
-        public LabelPicture(double width) => Width = width;
+        public bool Shown => _image != null;
     }
 
-    // The platform strips, decoded once a session at a pill's height and shared by every tile that shows them; the
-    // catalog has about twenty
+    // The platform strips, decoded once a session at the size a tile's cover draws them and shared by every cover that
+    // shows them; the catalog has about twenty
     public static class LabelPictures
     {
-        // Tuning: a text pill's height
-        public const double Height = 16;
-
         private static readonly Dictionary<string, LabelPicture> Pictures = new Dictionary<string, LabelPicture>();
 
-        // fetches and decodes a strip, url to picture; set by the Recomps view. Read on the UI thread only.
-        internal static Func<string, Task<ImageSource>> Fetch { get; set; }
+        // fetches and decodes a strip; set by the Recomps view. Read on the UI thread only.
+        internal static Func<PlatformLabel, Task<ImageSource>> Fetch { get; set; }
 
         public static LabelPicture For(PlatformLabel label)
         {
             if (label == null) return null;
             if (Pictures.TryGetValue(label.Url, out var picture)) return picture;
-            picture = new LabelPicture(Math.Round(Height * label.Aspect));
+            picture = new LabelPicture();
             Pictures[label.Url] = picture;
-            Load(picture, label.Url);
+            Load(picture, label);
             return picture;
         }
 
-        // offline or refused: the text pill stays
-        private static async void Load(LabelPicture picture, string url)
+        // offline or refused: the covers show without it, and the tiles keep the platform's text pill
+        private static async void Load(LabelPicture picture, PlatformLabel label)
         {
             if (Fetch == null) return;
-            try { picture.Image = await Fetch(url); }
+            try { picture.Image = await Fetch(label); }
             catch (Exception) { }
         }
     }

@@ -15,7 +15,7 @@ namespace RecompNite.Library
         public string Text { get; set; }
         public PillKind Kind { get; set; }
         public string Tooltip { get; set; }
-        // the platform's banner strip, shown instead of the text where there is one
+        // the platform's case-top strip: once the cover shows it, this pill gives way to it
         public PlatformLabel Label { get; set; }
     }
 
@@ -69,7 +69,7 @@ namespace RecompNite.Library
         // what a tile shows: the platform the port comes from, "Flagged" when the scan flagged the project's download,
         // then "Update" when there is one. In the library and installed are the cover's corner badge. The tile drops a
         // pill that does not fit, so Flagged wins over Update. Ratings and AI use are in the panel.
-        // label: the platform's banner strip, which the platform pill shows instead of its name
+        // label: the platform's case-top strip, which replaces the platform pill once the cover shows it
         public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, string platformName, InstallRecord record, bool installed, string latestTag,
             PlatformLabel label = null)
         {

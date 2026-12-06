@@ -21,11 +21,12 @@ namespace RecompNite.UI
         public static readonly Thickness RowMargin = new Thickness(12, 0, 0, 0);
         // a tile and its margins, the step a shelf scrolls in
         private static readonly double Stride = TileWidth + TileMargin.Left + TileMargin.Right;
-        // Tuning: a shelf's page arrows, at its ends, just above its middle: over the top row's name and pills, clear of
-        // the bottom row's cover corner where the library badge is
+        // Tuning: a shelf's page arrows, at its ends, in the band between its two rows of covers (the top row's name and
+        // pills, about 67 px), so they cover neither the top row's library badge nor the bottom row's platform strip.
+        // The band's middle is about 25 px above the shelf's, hence twice that at the bottom.
         public const double ArrowWidth = 36;
-        public const double ArrowHeight = 72;
-        public static readonly Thickness ArrowMargin = new Thickness(0, 0, 0, ArrowHeight);
+        public const double ArrowHeight = 64;
+        public static readonly Thickness ArrowMargin = new Thickness(0, 0, 0, 51);
         // a touchpad's sideways swipe or a tilted wheel; WPF on .NET 4.6.2 raises no event for it
         private const int WM_MOUSEHWHEEL = 0x020E;
         // Tuning: the details panel, as wide as the hero is decoded, down to its old width when the view is narrow

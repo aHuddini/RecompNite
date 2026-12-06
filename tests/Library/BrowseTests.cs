@@ -269,6 +269,14 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void CaseStrip_FullWidthAtItsAspect_PushedArtStartsBelowIt()
+        {
+            Assert.That(Browse.CaseStrip(168, 252, 6, 0, true), Is.EqualTo((0.0, 28.0, 28.0)));
+            Assert.That(Browse.CaseStrip(168, 252, 6, 0, false), Is.EqualTo((0.0, 28.0, 0.0)));
+            Assert.That(Browse.CaseStrip(168, 252, 6, 0.25, true), Is.EqualTo((63.0, 28.0, 91.0)));
+        }
+
+        [Test]
         public void OpenTab_TheOneLastChosen_PortWhenThereIsNoAbout()
         {
             Assert.That(Browse.OpenTab(BrowseTab.About, true), Is.EqualTo(BrowseTab.About));
