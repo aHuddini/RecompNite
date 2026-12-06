@@ -32,7 +32,7 @@ RecompNite's curated picks join your library on their own. To add every game, tu
 
 ## Screenshots
 
-New releases for games you own, above the latest across the whole catalog:
+New releases for the games you own and the curated picks:
 
 ![Updates for your games](docs/screenshots/updates.jpg)
 
