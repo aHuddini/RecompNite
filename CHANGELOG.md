@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - 2026-12-04
+## [0.1.0] - 2026-12-05
 
 ### Added
 - Playnite library add-on listing recompiled and decompiled ports, one entry per game, with RecompNite's curated picks shown as a separate source beside the opt-in full RecompLauncher list.
@@ -15,10 +15,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Save backups after each session, before update and before uninstall, with restore, for ports whose save location is known or set by the player.
 - Library kept in step with the catalog without a manual Playnite library update; Refresh catalog in settings updates it at once and reports games added and removed.
 - Catalog and curated list fetched again at every Playnite start and, by choice, every 1, 3, 6 or 12 hours, as compressed conditional requests; offline, the cached copy is used.
-- Catalog snapshot shipped in the add-on, so a first start shows the library without downloading it; a daily GitHub mirror of the catalog answers when RecompLauncher cannot.
+- Catalog snapshot shipped in the add-on, so a first start shows the library without downloading it.
 - Recomps view in the desktop sidebar: a searchable, filterable grid of every game RecompNite knows, with a panel to add, install, play, update or change project; games added there stay when the full list is off.
 - Recomps view covers cached as tile-size thumbnails, taken from Playnite's own copy for library games and shipped with the add-on for curated games; content-hashed images never download twice.
 - Favorite heart and five-star rating in the Recomps view panel, kept in Playnite's own Favorite and User Score; a heart on favorited covers, a Favorites filter and a favorites count in the header.
 - Port tab release data (first release, latest tag and date, release count) and an update history of the newest five releases as plain text, with Show all opening the full history.
 - Recently updated section: the 30 games with the newest port releases, newest first, each tile showing how long ago.
 - Updates for your games section after Curated: library and curated games with a port released in the last 14 days, newest first.
+- Installed section at the top of the Recomps view: installed games by name, hidden when none are installed.
+- Covers of games not installed shown part grey in the Recomps view, from a grey copy made once per cover.
+- Case-top strips of RecompNite's own for Dreamcast, Saturn, 3DS, Vita and mobile games, which the catalog has none for.
+- Port tab names the port's author and links its GitHub repository.

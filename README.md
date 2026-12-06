@@ -59,8 +59,19 @@ Pick a game for its details. About has screenshots and the game's story; Port ha
 - `.7z` downloads haven't been tested on real files.
 - Extra discs and keys that some ports ask for aren't supported yet.
 
-## Credits
+## Data sources and licensing
 
-Catalog data comes from [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)). Game screenshots come from IGDB through Playnite's metadata service.
+RecompNite is a front end. Almost everything it shows comes from somewhere else, and each source keeps its own terms.
 
-MIT licensed. See [LICENSE](LICENSE).
+| What | Comes from | Terms |
+|---|---|---|
+| RecompNite's code | This repo | MIT, see [LICENSE](LICENSE) |
+| The catalog: games, ports, ratings, labels, platform strips | [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)), read from its site. Each release carries a copy so a first start works offline. | RecompLauncher's. Not covered by this repo's license. RecompLauncher's code is GPL-3.0. |
+| Game descriptions and screenshots | IGDB, through RecompLauncher's catalog and Playnite's metadata service | IGDB's |
+| Ports | Each port's own GitHub releases, downloaded when you install | Each port's own license |
+| Strips for Dreamcast, Saturn, 3DS, Vita and mobile | RecompNite, plain names, no logos | MIT |
+| Game files | Nowhere. RecompNite never downloads, hosts or looks for them. | |
+
+Console and game names belong to their owners. RecompNite isn't affiliated with RecompLauncher, IGDB, any port, or any console maker. If you run one of these sources and want something changed, [open an issue](https://github.com/aHuddini/RecompNite/issues).
+
+Thanks to the RecompLauncher team for the catalog, and to every port's authors.

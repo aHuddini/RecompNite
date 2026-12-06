@@ -2,7 +2,7 @@ AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
   - Version: 0.1.0
     RequiredApiVersion: 6.16.0
-    ReleaseDate: 2026-12-03
+    ReleaseDate: 2026-12-05
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.1.0/RecompNite-0_1_0.pext'
     Changelog:
       - '[New] Recomp and decomp ports as one Playnite library entry per game.'
@@ -14,5 +14,7 @@ Packages:
       - '[New] Install, play, update and uninstall ports from Playnite.'
       - '[New] Save backups when RecompNite knows where the saves are, with restore.'
       - '[New] A Recomps view in the desktop sidebar to browse, add and install every port.'
+      - '[New] Installed games first in the Recomps view; games not installed look muted.'
+      - '[New] Platform strips on covers, and each port''s author with a GitHub link.'
       - '[Known Issue] 7z downloads are untested on real files.'
       - '[Known Issue] Extra discs and keys some ports ask for are not supported yet.'
