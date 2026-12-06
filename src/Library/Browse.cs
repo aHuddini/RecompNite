@@ -293,8 +293,9 @@ namespace RecompNite.Library
         // the user score after star `clicked` (1 to 5) is clicked: that many stars, or none when it is the value shown now
         public static int? ScoreAfterClick(int clicked, int? score) => clicked == Stars(score) ? (int?)null : clicked * ScorePerStar;
 
-        // the tab a game's panel opens on: the one the player last chose, but Port when there is nothing to say about the game
-        public static BrowseTab OpenTab(BrowseTab chosen, bool hasAbout) => hasAbout ? chosen : BrowseTab.Port;
+        // the tab a game's panel opens on: always About, so every game starts in the same place, but Port when there is
+        // nothing to say about the game
+        public static BrowseTab OpenTab(bool hasAbout) => hasAbout ? BrowseTab.About : BrowseTab.Port;
 
         // A platform's case-top strip on a cover width x height, as on the case: across the full width, width / aspect
         // high, starting top (a fraction of the height) down. Pushed, the art starts below the strip; otherwise the

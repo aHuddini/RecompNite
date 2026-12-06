@@ -72,6 +72,8 @@ namespace RecompNite.UI
             InitializeComponent();
             DataContext = vm;
             vm.Refiltered += () => Find<ScrollViewer>(Tiles, v => true)?.ScrollToTop();
+            // another game's panel starts at its top, not where the last one was scrolled to
+            DetailsPanel.DataContextChanged += (s, e) => DetailsScroll.ScrollToTop();
             Loaded += async (s, e) =>
             {
                 HookWindow(Window.GetWindow(this));
@@ -378,7 +380,11 @@ namespace RecompNite.UI
 
         private void Tab_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.Tag is BrowseTab tab) _vm.ShowTab(tab);
+            if (!((sender as FrameworkElement)?.Tag is BrowseTab tab)) return;
+            _vm.ShowTab(tab);
+            // scrolled down past the tabs, the new tab starts under them rather than mid-way through
+            var above = TabStrip.TranslatePoint(new Point(0, 0), DetailsScroll).Y;
+            if (above < 0) DetailsScroll.ScrollToVerticalOffset(DetailsScroll.VerticalOffset + above);
         }
 
         private void View_PreviewKeyDown(object sender, KeyEventArgs e)

@@ -14,13 +14,38 @@
             <Setter Property="MinWidth" Value="64"/>
             <EventSetter Event="Checked" Handler="Show_Checked"/>
         </Style>
-        <!-- the panel's tabs, like the filters; Click, not Checked: a tab the game opens on is not the player's choice -->
-        <Style x:Key="PanelTab" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <!-- the panel's tabs: text with an underline, like the section headers, so they read as places and not as actions
+             beside Play and Install; Click, not Checked: a tab the game opens on is not the player's choice -->
+        <Style x:Key="PanelTab" TargetType="RadioButton">
             <Setter Property="GroupName" Value="PanelTab"/>
-            <Setter Property="Padding" Value="12,4"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Margin" Value="0,0,18,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <EventSetter Event="Click" Handler="Tab_Click"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Box" Background="Transparent" Padding="0,4" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextBrushDarker}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource GlyphBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <!-- collapsed while the Tag is null -->
         <Style x:Key="Hidden" TargetType="FrameworkElement">
@@ -389,7 +414,7 @@
                 Style="{StaticResource Hidden}" Background="{DynamicResource GridItemBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelSeparatorBrush}" BorderThickness="1,0,0,0">
             <Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,0,20">
                     <Grid x:Name="Hero" Height="248">
                         <Image Source="{Binding Hero}" Stretch="UniformToFill">
@@ -493,7 +518,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel Orientation="Horizontal" Margin="20,8,20,4">
+                    <StackPanel x:Name="TabStrip" Orientation="Horizontal" Margin="20,10,20,4">
                         <RadioButton Style="{StaticResource PanelTab}" Content="About" Tag="{x:Static lib:BrowseTab.About}" IsChecked="{Binding IsAbout, Mode=OneWay}"/>
                         <RadioButton Style="{StaticResource PanelTab}" Content="Port" Tag="{x:Static lib:BrowseTab.Port}" IsChecked="{Binding IsPort, Mode=OneWay}"/>
                     </StackPanel>
@@ -586,6 +611,25 @@
 
                         <TextBlock Text="{Binding Project.Facts}" Margin="0,10,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
                         <ui:PillsControl Pills="{Binding Project.Pills}"/>
+                        <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
+                                   Margin="0,10,0,0" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                        <ItemsControl ItemsSource="{Binding Description.Features}" Tag="{Binding Description.Features}" Style="{StaticResource Hidden}"
+                                      Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="•" Margin="2,0,8,0" Foreground="{DynamicResource TextBrushDarker}"/>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Tag="{Binding Description.Needs}" Style="{StaticResource Hidden}">
+                            <TextBlock Text="What you need" Style="{StaticResource PanelHeading}" FontSize="14"/>
+                            <TextBlock Text="{Binding Description.Needs}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                        </StackPanel>
                         <!-- the newest releases, as plain text: release notes are the port author's, never rendered or linked -->
                         <StackPanel Tag="{Binding History}" Style="{StaticResource Hidden}">
                             <DockPanel>
@@ -606,25 +650,6 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
-                        <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
-                                   TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                        <ItemsControl ItemsSource="{Binding Description.Features}" Tag="{Binding Description.Features}" Style="{StaticResource Hidden}"
-                                      Margin="0,8,0,0" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,0,0,3">
-                                        <TextBlock Text="•" Margin="2,0,8,0" Foreground="{DynamicResource TextBrushDarker}"/>
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
-                                   Margin="0,10,0,0" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource TextBrush}"/>
-                        <StackPanel Tag="{Binding Description.Needs}" Style="{StaticResource Hidden}">
-                            <TextBlock Text="What you need" Style="{StaticResource PanelHeading}" FontSize="14"/>
-                            <TextBlock Text="{Binding Description.Needs}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>

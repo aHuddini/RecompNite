@@ -383,11 +383,10 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void OpenTab_TheOneLastChosen_PortWhenThereIsNoAbout()
+        public void OpenTab_AlwaysAbout_PortWhenThereIsNoAbout()
         {
-            Assert.That(Browse.OpenTab(BrowseTab.About, true), Is.EqualTo(BrowseTab.About));
-            Assert.That(Browse.OpenTab(BrowseTab.Port, true), Is.EqualTo(BrowseTab.Port));
-            Assert.That(Browse.OpenTab(BrowseTab.About, false), Is.EqualTo(BrowseTab.Port));
+            Assert.That(Browse.OpenTab(true), Is.EqualTo(BrowseTab.About));
+            Assert.That(Browse.OpenTab(false), Is.EqualTo(BrowseTab.Port));
         }
 
         [Test]

@@ -307,7 +307,6 @@ namespace RecompNite.UI
         // each shelf's first tile on screen, by section, for up and down; cleared with the rows
         private readonly Dictionary<string, int> _starts = new Dictionary<string, int>();
         // the panel tab the player last chose, this session
-        private BrowseTab _tab = BrowseTab.About;
 
         public BrowseViewModel(BrowseHost host)
         {
@@ -566,7 +565,7 @@ namespace RecompNite.UI
                 return;
             }
             var details = new BrowseDetails(tile, _host);
-            details.Tab = Browse.OpenTab(_tab, details.Description.HasAbout);
+            details.Tab = Browse.OpenTab(details.Description.HasAbout);
             Details = details;
             LoadHero(details);
             LoadShots(details);
@@ -580,10 +579,8 @@ namespace RecompNite.UI
 
         public void Close() => Details = null;
 
-        // a tab clicked: shown, and the one the next game opens on
         public void ShowTab(BrowseTab tab)
         {
-            _tab = tab;
             if (_details == null) return;
             _details.Tab = tab;
             LoadHistory(_details);

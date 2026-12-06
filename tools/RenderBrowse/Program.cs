@@ -246,6 +246,7 @@ namespace RenderBrowse
             // one port: its single card, selected
             var single = shown.First(t => t.Entry.Projects.Count == 1);
             vm.Open(single);
+            vm.ShowTab(BrowseTab.Port);
             Pump(() => false, TimeSpan.FromMilliseconds(600));
             Save(window, 1, Path.Combine(output, prefix + "-port-single.png"));
             Console.WriteLine("single port: " + single.Name);
@@ -269,6 +270,7 @@ namespace RenderBrowse
             bareApp.Releases = 0;
             bare.Add(bareApp.Repo);
             vm.Open(plain);
+            vm.ShowTab(BrowseTab.Port);
             Pump(() => false, TimeSpan.FromMilliseconds(600));
             Save(window, 1, Path.Combine(output, prefix + "-norelease.png"));
             Console.WriteLine("no releases: " + plain.Name + ": " + vm.Details.Project.Facts + ", history " + (vm.Details.History?.Count ?? 0));
