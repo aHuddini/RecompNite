@@ -269,6 +269,14 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void PanelWidth_ItsWidest_ThenItsShareOfTheView_NeverUnderItsNarrowest()
+        {
+            Assert.That(Browse.PanelWidth(1400, 440, 560, 0.45), Is.EqualTo(560));
+            Assert.That(Browse.PanelWidth(1100, 440, 560, 0.45), Is.EqualTo(495).Within(1e-9));
+            Assert.That(Browse.PanelWidth(800, 440, 560, 0.45), Is.EqualTo(440));
+        }
+
+        [Test]
         public void Actions_AddingToTheLibrary_LeavesInstallInItsSlot()
         {
             var before = Browse.Actions(false, false, false).ToList();

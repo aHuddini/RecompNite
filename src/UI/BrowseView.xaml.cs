@@ -28,8 +28,10 @@ namespace RecompNite.UI
         public static readonly Thickness ArrowMargin = new Thickness(0, 0, 0, ArrowHeight);
         // a touchpad's sideways swipe or a tilted wheel; WPF on .NET 4.6.2 raises no event for it
         private const int WM_MOUSEHWHEEL = 0x020E;
-        public const double PanelWidth = BrowseViewModel.HeroWidth;
-        public const double PanelHeroHeight = BrowseViewModel.HeroHeight;
+        // Tuning: the details panel, as wide as the hero is decoded, down to its old width when the view is narrow
+        private const double PanelMaxWidth = BrowseViewModel.HeroWidth;
+        public const double PanelMinWidth = 440;
+        private const double PanelShare = 0.45;
         public const double ShotHeight = BrowseViewModel.ShotHeight;
         // Tuning: the narrowest the search box gets before the filters move to a second line
         public const double SearchMinWidth = 200;
@@ -84,6 +86,14 @@ namespace RecompNite.UI
             LayoutTopBar();
         }
         private void Pane_SizeChanged(object sender, SizeChangedEventArgs e) => LayoutTopBar();
+
+        // the panel takes its share of the view; the hero keeps its shape at that width
+        private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!e.WidthChanged) return;
+            DetailsPanel.Width = Browse.PanelWidth(e.NewSize.Width, PanelMinWidth, PanelMaxWidth, PanelShare);
+            Hero.Height = Math.Round(DetailsPanel.Width * BrowseViewModel.HeroHeight / BrowseViewModel.HeroWidth);
+        }
 
         private void TopBar_SizeChanged(object sender, SizeChangedEventArgs e)
         {

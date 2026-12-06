@@ -269,7 +269,7 @@
     </UserControl.Resources>
 
     <!-- the top margin is set in code: below the window's caption row -->
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" SizeChanged="Root_SizeChanged">
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
             <ColumnDefinition Width="Auto"/>
@@ -358,13 +358,13 @@
             </Grid>
         </DockPanel>
 
-        <Border Grid.Column="1" Width="{x:Static ui:BrowseView.PanelWidth}" DataContext="{Binding Details}" Tag="{Binding}"
+        <Border x:Name="DetailsPanel" Grid.Column="1" Width="{x:Static ui:BrowseView.PanelMinWidth}" DataContext="{Binding Details}" Tag="{Binding}"
                 Style="{StaticResource Hidden}" Background="{DynamicResource GridItemBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelSeparatorBrush}" BorderThickness="1,0,0,0">
             <Grid>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,0,20">
-                    <Grid Height="{x:Static ui:BrowseView.PanelHeroHeight}">
+                    <Grid x:Name="Hero" Height="248">
                         <Image Source="{Binding Hero}" Stretch="UniformToFill">
                             <Image.OpacityMask>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

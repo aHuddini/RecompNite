@@ -191,8 +191,9 @@ namespace RecompNite.UI
         // Tuning: what is drawn, in px; covers are 2:3 like Playnite's grid
         public const int CoverWidth = 168;
         public const int CoverHeight = 252;
-        public const int HeroWidth = 440;
-        public const int HeroHeight = 248;
+        // the panel at its widest; narrower, the same shape
+        public const int HeroWidth = 560;
+        public const int HeroHeight = 316;
         public const int ShotHeight = 110;
         // a README picture narrower than this is a logo, icon or badge, not a screenshot
         private const int MinShotWidth = 300;

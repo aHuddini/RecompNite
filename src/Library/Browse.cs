@@ -238,6 +238,10 @@ namespace RecompNite.Library
         public static double CaptionTop(double? rowBottom, double? buttonsBottom, double fallback) =>
             Math.Max(0, rowBottom ?? buttonsBottom ?? fallback);
 
+        // the details panel: its widest, unless that is more than its share of the view; never under its narrowest
+        public static double PanelWidth(double view, double narrowest, double widest, double share) =>
+            Math.Max(narrowest, Math.Min(widest, view * share));
+
         // In fixed slots, so a button stays put as the game's state changes: the library toggle, Install or Play (the main
         // action), Update, Show in library. No Remove for an installed game: uninstall first, so no files are left that
         // Playnite no longer knows about.
