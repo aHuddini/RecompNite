@@ -458,7 +458,7 @@ namespace RecompNite.UI
         private void BuildRows()
         {
             var onePlatform = _origin.Length > 0;
-            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.Recent(_shown, t => t.Updated, t => t.Name, _host.Now()),
+            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.Recent(_shown, t => t.Updated, t => t.Name),
                 Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();

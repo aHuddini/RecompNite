@@ -95,21 +95,23 @@ namespace RecompNite.Tests.Library
         private static readonly DateTime Now = new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc);
 
         [Test]
-        public void Recent_WithinTheWindow_NewestFirst_TiesByName()
+        public void Recent_TheNewestFew_HoweverOld_NewestFirst_TiesByName()
         {
             var games = new (string Name, DateTime? At)[]
             {
-                ("Old", Now.AddDays(-Browse.RecentDays).AddSeconds(-1)),
-                ("Edge", Now.AddDays(-Browse.RecentDays)),
+                ("Old", Now.AddYears(-2)),
                 ("Never", null),
                 ("Zelda", Now.AddDays(-2)),
                 ("The Banjo", Now.AddDays(-2)),
                 ("Today", Now.AddHours(-1))
             };
 
-            var recent = Browse.Recent(games, g => g.At, g => g.Name, Now);
+            Assert.That(Browse.Recent(games, g => g.At, g => g.Name).Select(g => g.Name), Is.EqualTo(new[] { "Today", "The Banjo", "Zelda", "Old" }));
 
-            Assert.That(recent.Select(g => g.Name), Is.EqualTo(new[] { "Today", "The Banjo", "Zelda", "Edge" }));
+            var many = Enumerable.Range(0, Browse.RecentCount + 5).Select(i => ("Game " + i, (DateTime?)Now.AddDays(-i))).ToList();
+            var capped = Browse.Recent(many, g => g.Item2, g => g.Item1);
+            Assert.That(capped.Count, Is.EqualTo(Browse.RecentCount));
+            Assert.That(capped.Last().Item1, Is.EqualTo("Game " + (Browse.RecentCount - 1)));
         }
 
         [Test]

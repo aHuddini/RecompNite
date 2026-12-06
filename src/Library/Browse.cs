@@ -70,12 +70,19 @@ namespace RecompNite.Library
         // a game's newest port release, UTC; null when the catalog dates none of its ports
         public static DateTime? Updated(LibraryEntry e) => e.Projects.Select(PortRelease.Latest).Max();
 
-        // the games with a port released in the last RecentDays before now, newest first (ties by name)
-        public static IReadOnlyList<T> Recent<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name, DateTime now) =>
-            items.Select(i => (Item: i, At: updated(i)))
-                .Where(p => p.At != null && now - p.At.Value <= TimeSpan.FromDays(RecentDays))
-                .OrderByDescending(p => p.At.Value).ThenBy(p => SortKey(name(p.Item)), StringComparer.CurrentCultureIgnoreCase)
-                .Select(p => p.Item).ToList();
+        // Tuning: "Recently updated" is the newest few, not a window: ports release constantly, and 14 days held 784 of
+        // 1,548 games
+        public const int RecentCount = 30;
+
+        // the RecentCount games with the newest port releases, newest first (ties by name); undated ones never
+        public static IReadOnlyList<T> Recent<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name) =>
+            Newest(items, updated, name).Take(RecentCount).Select(p => p.Item).ToList();
+
+        // dated items, newest first, ties by name
+        private static IEnumerable<(T Item, DateTime At)> Newest<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name) =>
+            items.Select(i => (Item: i, At: updated(i))).Where(p => p.At != null)
+                .Select(p => (p.Item, At: p.At.Value))
+                .OrderByDescending(p => p.At).ThenBy(p => SortKey(name(p.Item)), StringComparer.CurrentCultureIgnoreCase);
 
         // a Recently updated tile's pill: whole days since, "today" under one (or ahead, with a clock behind GitHub's)
         public static string UpdatedAgo(DateTime updated, DateTime now)
