@@ -8,6 +8,13 @@ A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Re
 
 **You need your own copy of the original game.** RecompNite never provides, downloads or looks for game files. When a port needs one, it asks you to point at yours.
 
+## How it works
+
+1. **Browse:** open **Recomps** in Playnite's sidebar. Every port RecompLauncher lists, by platform, with screenshots and what you need to know.
+2. **Add to library:** one click. The game joins your Playnite library with its cover, description and an R badge.
+3. **Install:** one click. RecompNite picks the recommended port, then downloads, checks and unpacks it. No hunting through GitHub releases or unzipping by hand.
+4. **Play:** like any other Playnite game. Updates are one click too, and your saves are kept.
+
 ## Games
 
 - **RecompNite's picks** are shown first, marked Curated.
