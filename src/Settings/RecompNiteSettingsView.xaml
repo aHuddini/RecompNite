@@ -1,26 +1,87 @@
 <UserControl x:Class="RecompNite.Settings.RecompNiteSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Margin="20" MaxWidth="640" HorizontalAlignment="Left">
-        <CheckBox IsChecked="{Binding Settings.IncludeFullList}" Content="Also show every game RecompLauncher lists"
-                  Foreground="{DynamicResource TextBrush}"/>
+    <UserControl.Resources>
+        <ResourceDictionary Source="pack://application:,,,/RecompNite;component/Settings/SettingsResources.xaml"/>
+    </UserControl.Resources>
 
-        <TextBlock Margin="0,20,0,4" Foreground="{DynamicResource TextBrush}" Text="Refresh the catalog"/>
-        <ComboBox HorizontalAlignment="Left" MinWidth="200" ItemsSource="{Binding RefreshChoices}"
-                  DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Settings.CatalogRefresh}"/>
+    <!-- Two-level navigation as in UniPlaySong: the rail is the groups, the strip on top of each is its pages. Every group
+         holds a strip, even with one page, so a second page is one more TabItem. -->
+    <TabControl Style="{StaticResource RnRail}">
 
-        <TextBlock Margin="0,20,0,4" Foreground="{DynamicResource TextBrush}" Text="Install folder"/>
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,2" Content="Browse..." Command="{Binding BrowseCommand}"/>
-            <TextBox Text="{Binding Settings.InstallRoot, UpdateSourceTrigger=PropertyChanged}"/>
-        </DockPanel>
+        <TabItem Header="Library">
+            <TabControl Style="{StaticResource RnStrip}">
+                <TabItem Header="Catalog">
+                    <ScrollViewer Style="{StaticResource RnPage}">
+                        <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                            <Border Style="{StaticResource RnSectionBar}">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="GAMES"/>
+                            </Border>
+                            <CheckBox Style="{StaticResource RnToggle}" IsChecked="{Binding Settings.IncludeFullList}"
+                                      Content="Show every game RecompLauncher lists"/>
 
-        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-            <Button Padding="12,2" Content="Refresh catalog" Command="{Binding RefreshCommand}"/>
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrushDarker}"
-                       Text="{Binding RefreshStatus}"/>
-        </StackPanel>
+                            <Border Style="{StaticResource RnSectionBar}" Margin="0,24,0,12">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="REFRESH"/>
+                            </Border>
+                            <TextBlock Style="{StaticResource RnLabel}" Text="Check for new games and updates"/>
+                            <ComboBox Style="{StaticResource RnCombo}" MinWidth="220" ItemsSource="{Binding RefreshChoices}"
+                                      SelectedValuePath="Key" SelectedValue="{Binding Settings.CatalogRefresh}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Value}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Button Style="{StaticResource RnButton}" Content="Refresh now" Command="{Binding RefreshCommand}"/>
+                                <TextBlock Style="{StaticResource RnNote}" Margin="12,0,0,0" Text="{Binding RefreshStatus}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </TabItem>
 
-        <TextBlock Margin="0,28,0,0" Foreground="{DynamicResource TextBrushDarker}" Text="{Binding Attribution}"/>
-    </StackPanel>
+        <TabItem Header="Installs">
+            <TabControl Style="{StaticResource RnStrip}">
+                <TabItem Header="Location">
+                    <ScrollViewer Style="{StaticResource RnPage}">
+                        <StackPanel>
+                            <Border Style="{StaticResource RnSectionBar}">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="INSTALL FOLDER"/>
+                            </Border>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="480"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Style="{StaticResource RnTextBox}" Text="{Binding Settings.InstallRoot, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Button Grid.Column="1" Style="{StaticResource RnButton}" Margin="8,0,0,0" Content="Browse…"
+                                        Command="{Binding BrowseCommand}"/>
+                            </Grid>
+                            <CheckBox Style="{StaticResource RnToggle}" Margin="0,16,0,0" IsChecked="{Binding Settings.AskInstallFolder}"
+                                      Content="Ask where to install each game"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </TabItem>
+
+        <TabItem Header="About">
+            <TabControl Style="{StaticResource RnStrip}">
+                <TabItem Header="Credits">
+                    <ScrollViewer Style="{StaticResource RnPage}">
+                        <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                            <Border Style="{StaticResource RnSectionBar}">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="CATALOG"/>
+                            </Border>
+                            <TextBlock Style="{StaticResource RnNote}" FontSize="12" Text="{Binding Attribution}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </TabItem>
+
+    </TabControl>
 </UserControl>

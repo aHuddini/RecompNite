@@ -298,6 +298,26 @@ namespace RenderBrowse
             Save(wrap, 1, Path.Combine(output, prefix + "-wrap.png"));
             wrap.Close();
 
+            // the add-on's settings, one picture per rail group, under Playnite's implicit control styles
+            var settingsVm = new RecompNite.Settings.RecompNiteSettingsViewModel(
+                () => new RecompNite.Settings.RecompNiteSettings { IncludeFullList = true }, s => { }, () => null,
+                () => Task.FromResult("Up to date."), (a, b) => { });
+            var settingsView = new RecompNite.Settings.RecompNiteSettingsView { DataContext = settingsVm };
+            var settingsWindow = new Window
+            {
+                Width = 820, Height = 460, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false, ShowActivated = false, Left = -1020, Top = 0, Content = settingsView
+            };
+            settingsWindow.Show();
+            var rail = Find<TabControl>(settingsView, t => true);
+            for (var i = 0; i < rail.Items.Count; i++)
+            {
+                rail.SelectedIndex = i;
+                Pump(() => false, TimeSpan.FromMilliseconds(300));
+                Save(settingsWindow, 1, Path.Combine(output, prefix + "-settings-" + ((string)((TabItem)rail.Items[i]).Header).ToLowerInvariant() + ".png"));
+            }
+            settingsWindow.Close();
+
             var thumbs = new DirectoryInfo(Path.Combine(cache, "thumbs")).GetFiles();
             if (thumbs.Length > 0) Console.WriteLine("thumbnails: " + thumbs.Length + ", average " + thumbs.Average(f => f.Length) / 1024 + " KB");
             return 0;
