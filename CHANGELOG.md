@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-06
+
+### Added
+- Games RecompLauncher installed shown as installed and played from its folders, with their play time added once; update and uninstall stay with RecompLauncher, and RecompNite's own install of a game wins.
+- Ask where to install each game setting, offering the default folder or a picked one; each install remembers its folder, so uninstall removes only that game.
+- Dialog after each install naming the folder, with Open folder.
+- Game menu entries for the install folder and the port's own open-folder actions, limited to local folders under the install, data, Documents, AppData or home folders.
+
+### Changed
+- Recomps view covers reduced to 144x216.
+- Settings page rebuilt as a Library, Installs and About rail with its own styles, so themes cannot restyle it.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

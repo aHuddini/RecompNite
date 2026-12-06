@@ -1,5 +1,17 @@
 AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
+  - Version: 0.2.0
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-06
+    PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.2.0/RecompNite-0_2_0.pext'
+    Changelog:
+      - '[New] Games installed with RecompLauncher show as installed and play from Playnite.'
+      - '[New] Choose where each game installs, and open its folder when it''s done.'
+      - '[New] Game menu opens the install folder and each port''s own folders.'
+      - '[Improved] Smaller covers in the Recomps view, for quicker scrolling.'
+      - '[Improved] Settings page split into Library, Installs and About.'
+      - '[Known Issue] 7z downloads are untested on real files.'
+      - '[Known Issue] Extra discs and keys some ports ask for are not supported yet.'
   - Version: 0.1.0
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-05
