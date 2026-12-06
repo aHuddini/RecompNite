@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="104" viewBox="0 0 600 104">
+  <!-- Saturn case-top strip: RecompNite's own, for the catalog has none; the name only, no Sega or Saturn logo -->
+  <rect width="600" height="104" fill="#121214"/>
+  <rect y="98" width="600" height="6" fill="#2F6BD8"/>
+  <text x="24" y="70" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="50" letter-spacing="8" fill="#F5F7FA">SATURN</text>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="104" viewBox="0 0 600 104">
+  <!-- 3DS case-top strip: RecompNite's own, for the catalog has none; the name only, no Nintendo or 3DS logo -->
+  <rect width="600" height="104" fill="#FAFAFA"/>
+  <rect y="98" width="600" height="6" fill="#D2232A"/>
+  <text x="24" y="72" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="58" fill="#1E1E1E">3DS</text>
+</svg>

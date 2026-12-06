@@ -19,7 +19,7 @@ $pextPath = Join-Path $pextDir "RecompNite-$version.pext"
 
 # Playnite ships its own SDK and Newtonsoft.Json; SharpCompress needs the rest
 $files = @(
-    "RecompNite.dll", "extension.yaml", "icon.png", "catalog\curated.json", "catalog\strips\dc.png", "catalog\strips\mobile.png",
+    "RecompNite.dll", "extension.yaml", "icon.png", "catalog\curated.json", "catalog\strips\dc.png", "catalog\strips\mobile.png", "catalog\strips\saturn.png", "catalog\strips\3ds.png", "catalog\strips\vita.png",
     "SharpCompress.dll", "Microsoft.Bcl.AsyncInterfaces.dll", "System.Buffers.dll", "System.Memory.dll",
     "System.Numerics.Vectors.dll", "System.Runtime.CompilerServices.Unsafe.dll",
     "System.Text.Encoding.CodePages.dll", "System.Threading.Tasks.Extensions.dll", "System.ValueTuple.dll"
