@@ -71,5 +71,33 @@ namespace RecompNite.Tests.Playnite
             Assert.That(Directory.GetFileSystemEntries(folder), Is.EqualTo(new[] { Path.Combine(folder, "mm.o2r") }));
             Assert.That(_host.Installs.Get(app.Id), Is.Null);
         }
+
+        [Test]
+        public void InstallProject_AskFolder_InstallsUnderThePickedOne()
+        {
+            var app = new RlApp { Id = "2ship2harkinian", Name = "2 Ship 2 Harkinian" };
+            var picked = Path.Combine(_root, "Games");
+            var folder = Path.Combine(picked, app.Id);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "mm.o2r"), "mine");
+            _host.AskInstallFolder = () => true;
+            _dialogs.Choices.Enqueue("Choose folder…");
+            _dialogs.Folders.Enqueue(picked);
+
+            Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
+            StringAssert.Contains(Path.Combine(_root, app.Id), _dialogs.Shown[0]);
+            StringAssert.Contains(folder, _dialogs.Shown[1]);
+        }
+
+        [Test]
+        public void InstallProject_AskFolder_Cancelled_ChangesNothing()
+        {
+            var app = new RlApp { Id = "2ship2harkinian", Name = "2 Ship 2 Harkinian" };
+            _host.AskInstallFolder = () => true;
+            _dialogs.Choices.Enqueue("Cancel");
+
+            Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
+            Assert.That(Directory.Exists(Path.Combine(_root, app.Id)), Is.False);
+        }
     }
 }

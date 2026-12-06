@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
@@ -72,6 +74,11 @@ namespace RecompNite.Playnite
                 dialogs.ShowErrorMessage("Choose an install folder in RecompNite's settings first.", gameName);
                 return null;
             }
+            if (host.AskInstallFolder?.Invoke() == true)
+            {
+                root = ChooseRoot(dialogs, app, root, gameName);
+                if (root == null) return null;
+            }
             if (!InstallPaths.TryProjectFolder(root, app.Id, out var target))
             {
                 dialogs.ShowErrorMessage(ProjectName(app) + " cannot be installed: its name cannot be used as a folder name.", gameName);
@@ -133,11 +140,11 @@ namespace RecompNite.Playnite
                 if (program == null) return kind == DownloadKind.Installer ? null : Undo();
 
                 var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind,
-                    Checked = download.Checked, Located = kind != DownloadKind.Installer && place.HeldFiles };
+                    Checked = download.Checked, Located = kind != DownloadKind.Installer && place.HeldFiles,
+                    Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
-                host.Notify(gameName + ": installed " + ProjectName(app) + " " + release.TagName + ". "
-                    + (download.Checked ? "Checked by RecompLauncher." : "Not checked."));
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
+                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName);
                 return record;
             }
             finally
@@ -179,6 +186,38 @@ namespace RecompNite.Playnite
             };
             host.Installs.Put(record);
             return record;
+        }
+
+        // the folder the project goes under: the setting's, or one the player picks; null when they cancel
+        private static string ChooseRoot(IDialogsFactory dialogs, RlApp app, string root, string gameName)
+        {
+            var here = new MessageBoxOption("Install here", true);
+            var other = new MessageBoxOption("Choose folder…");
+            var choice = dialogs.ShowMessage("Install " + ProjectName(app) + " in " + Path.Combine(root, app.Id) + "?", gameName,
+                MessageBoxImage.Question, new List<MessageBoxOption> { here, other, new MessageBoxOption("Cancel", false, true) });
+            if (choice == here) return root;
+            if (choice != other) return null;
+            var picked = dialogs.SelectFolder(root);
+            return string.IsNullOrEmpty(picked) ? null : Path.GetFullPath(picked);
+        }
+
+        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName)
+        {
+            var open = new MessageBoxOption("Open folder");
+            var choice = dialogs.ShowMessage("Installed " + ProjectName(app) + " " + tag + " in " + folder + ".\n\n"
+                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + " Press Play to start it.", gameName,
+                MessageBoxImage.Information, new List<MessageBoxOption> { open, new MessageBoxOption("OK", true, true) });
+            if (choice == open) OpenFolder(folder);
+        }
+
+        // through Explorer, never the shell: a path that turned out to be a program must not run
+        internal static void OpenFolder(string folder)
+        {
+            try { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = false })?.Dispose(); }
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+            {
+                _logger.Warn(ex, "Could not open " + folder + ".");
+            }
         }
 
         // false when the malware scan flagged the download and the player chose not to go on

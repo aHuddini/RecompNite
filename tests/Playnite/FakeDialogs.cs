@@ -13,6 +13,8 @@ namespace RecompNite.Tests.Playnite
         public MessageBoxResult Answer { get; set; } = MessageBoxResult.No;
         public Queue<string> Folders { get; } = new Queue<string>();
         public Queue<string> Files { get; } = new Queue<string>();
+        // titles of the options to pick, in order
+        public Queue<string> Choices { get; } = new Queue<string>();
 
         public MessageBoxResult ShowErrorMessage(string messageBoxText) => Show(messageBoxText);
         public MessageBoxResult ShowErrorMessage(string messageBoxText, string caption) => Show(messageBoxText);
@@ -29,8 +31,14 @@ namespace RecompNite.Tests.Playnite
             return result;
         }
 
-        public MessageBoxOption ShowMessage(string messageBoxText, string caption, MessageBoxImage icon, List<MessageBoxOption> options) => throw Unscripted();
-        public string SelectFolder(string initialDir) => throw Unscripted();
+        public MessageBoxOption ShowMessage(string messageBoxText, string caption, MessageBoxImage icon, List<MessageBoxOption> options)
+        {
+            if (Choices.Count == 0) throw Unscripted();
+            Shown.Add(messageBoxText);
+            var title = Choices.Dequeue();
+            return options.Find(o => o.Title == title) ?? throw new InvalidOperationException("No option " + title);
+        }
+        public string SelectFolder(string initialDir) => SelectFolder();
         public string SelectFile(string filter, string initialDir) => throw Unscripted();
         public List<string> SelectFiles(string filter, string initialDir) => throw Unscripted();
         public string SelectIconFile(string initialDir) => throw Unscripted();

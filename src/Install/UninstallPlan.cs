@@ -10,10 +10,12 @@ namespace RecompNite.Install
 
     public static class UninstallPlan
     {
-        // A folder is deleted only when RecompNite made it: exactly <root>\<appId>, not located by the player, and
-        // not a link to somewhere else. Everything else keeps its files and loses only the record.
+        // A folder is deleted only when RecompNite made it: exactly <root>\<appId>, where root is the one the install went
+        // into (else the setting's), not located by the player, and not a link to somewhere else. Everything else keeps its
+        // files and loses only the record.
         public static UninstallAction For(InstallRecord record, string root)
         {
+            root = record.Root ?? root;
             if (record.Kind == DownloadKind.Installer) return UninstallAction.RunUninstaller;
             if (record.Located || !InstallPaths.TryProjectFolder(root, record.AppId, out var own)) return UninstallAction.KeepFolder;
 

@@ -20,6 +20,7 @@ namespace RecompNite.Settings
         private bool _includeFullList;
         private string _installRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RecompNite");
         private CatalogRefresh _catalogRefresh = CatalogRefresh.OnStart;
+        private bool _askInstallFolder;
 
         // off: only RecompNite's curated games; on: every game RecompLauncher lists
         public bool IncludeFullList
@@ -32,6 +33,12 @@ namespace RecompNite.Settings
         {
             get => _installRoot;
             set { _installRoot = value; OnPropertyChanged(); }
+        }
+
+        public bool AskInstallFolder
+        {
+            get => _askInstallFolder;
+            set { _askInstallFolder = value; OnPropertyChanged(); }
         }
 
         public CatalogRefresh CatalogRefresh

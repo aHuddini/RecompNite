@@ -13,6 +13,8 @@ namespace RecompNite.Playnite
         public InstallStore Installs { get; set; }
         public PortInstaller Installer { get; set; }
         public Func<string> InstallRoot { get; set; }
+        // the player chooses the folder of each install
+        public Func<bool> AskInstallFolder { get; set; }
         // by Playnite game id; null when the catalog does not list it
         public Func<string, LibraryEntry> FindEntry { get; set; }
         // the project the game follows now

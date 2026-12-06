@@ -6,6 +6,8 @@ namespace RecompNite.Install
     {
         public string AppId { get; set; }
         public string Folder { get; set; }
+        // the folder the install went into, as <Root>\<AppId>; null for records from before it was kept, which use the setting's
+        public string Root { get; set; }
         public string Tag { get; set; }
         public string Program { get; set; }
         public DownloadKind Kind { get; set; }

@@ -100,6 +100,7 @@ namespace RecompNite
                 Installs = _installs,
                 Installer = installer,
                 InstallRoot = () => _settingsViewModel.Settings.InstallRoot,
+                AskInstallFolder = () => _settingsViewModel.Settings.AskInstallFolder,
                 FindEntry = FindEntry,
                 CurrentProject = e => ProjectFor(e, out _),
                 PeekEntry = PeekEntry,

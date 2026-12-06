@@ -48,6 +48,19 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public void For_OwnFolderUnderTheRootItWentInto_DeletesThereOnly()
+        {
+            var picked = Path.Combine(_dir, "Games");
+            var own = Path.Combine(picked, "opentricky");
+            Directory.CreateDirectory(own);
+            var record = Record("opentricky", own);
+            record.Root = picked;
+            Assert.AreEqual(UninstallAction.DeleteFolder, UninstallPlan.For(record, _root));
+            record.Root = _root;
+            Assert.AreEqual(UninstallAction.KeepFolder, UninstallPlan.For(record, picked));
+        }
+
+        [Test]
         public void For_LocatedInsideRoot_Keeps()
         {
             var own = Path.Combine(_root, "opentricky");
