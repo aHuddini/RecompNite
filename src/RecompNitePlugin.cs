@@ -41,6 +41,7 @@ namespace RecompNite
         private readonly InstallStore _installs;
         private readonly PortHost _host;
         private readonly UpdateActions _updates;
+        private readonly LibraryMembership _membership;
         private readonly IconBadges _badges;
         // the image download cache the icon badges and the Recomps view share
         private readonly ImageFetcher _images;
@@ -118,6 +119,27 @@ namespace RecompNite
             };
             _host.Saves = new SaveActions(_host);
             _updates = new UpdateActions(_host);
+            var exclusions = api.Database.ImportExclusions;
+            _membership = new LibraryMembership(_installs)
+            {
+                Find = gameId => FindGame(gameId)?.Id,
+                Import = entry =>
+                {
+                    var project = ProjectFor(entry, out var record);
+                    return PlayniteApi.Database.ImportGame(GameMetadataMapper.Map(entry, project, record), this).Id;
+                },
+                Delete = id => PlayniteApi.Database.Games.Remove(id),
+                Exclude = entry =>
+                {
+                    if (exclusions.Get(global::Playnite.ImportExclusionItem.GetId(entry.GameId, Id)) == null)
+                        exclusions.Add(new global::Playnite.ImportExclusionItem(entry.GameId, entry.Name, Id, Name));
+                },
+                Include = gameId =>
+                {
+                    var id = global::Playnite.ImportExclusionItem.GetId(gameId, Id);
+                    if (exclusions.Get(id) != null) exclusions.Remove(id);
+                }
+            };
 
             _sidebar = new RecompsSidebar(api, new BrowseHost
             {
@@ -576,6 +598,9 @@ namespace RecompNite
                     case BrowseAction.AddToLibrary:
                         await AddFromViewAsync(entry);
                         break;
+                    case BrowseAction.RemoveFromLibrary:
+                        await RemoveFromViewAsync(game, entry);
+                        break;
                     case BrowseAction.Install:
                         PlayniteApi.InstallGame(game?.Id ?? await AddFromViewAsync(entry));
                         break;
@@ -603,28 +628,30 @@ namespace RecompNite
         // its icon gets the badge. Waits for a sync under way rather than racing it.
         private async Task<Guid> AddFromViewAsync(LibraryEntry entry)
         {
-            var id = await Task.Run(() =>
-            {
-                _libraryGate.Wait(_stopping.Token);
-                try
-                {
-                    _installs.Keep(entry.GameId);
-                    var game = FindGame(entry.GameId);
-                    if (game == null)
-                    {
-                        var project = ProjectFor(entry, out var record);
-                        game = PlayniteApi.Database.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
-                    }
-                    return game.Id;
-                }
-                finally
-                {
-                    _libraryGate.Release();
-                }
-            });
+            var id = await Gated(() => _membership.Add(entry));
             _ = Task.Run(RunBadgesAsync);
             return id;
         }
+
+        // never for an installed game (the view offers no Remove then); asks first
+        private async Task RemoveFromViewAsync(Game game, LibraryEntry entry)
+        {
+            if (game == null || game.IsInstalled) return;
+            if (PlayniteApi.Dialogs.ShowMessage("Remove " + game.Name + " from your Playnite library?", Name, MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            await Gated(() =>
+            {
+                _membership.Remove(entry);
+                return true;
+            });
+        }
+
+        private Task<T> Gated<T>(Func<T> work) => Task.Run(() =>
+        {
+            _libraryGate.Wait(_stopping.Token);
+            try { return work(); }
+            finally { _libraryGate.Release(); }
+        });
 
         private void ChangeGameFile(Game game, LibraryEntry entry) =>
             RecompNitePlayController.ChangeGameFile(_host, game.Name, ProjectFor(entry, out _));
