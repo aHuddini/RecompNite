@@ -60,7 +60,29 @@ namespace RecompNite.Library
     public static class Browse
     {
         public const string CuratedKey = "curated";
+        public const string RecentKey = "recent";
         public const string AllGamesKey = "all";
+
+        // Tuning: "Recently updated" holds a fortnight, so a port that releases every week or two stays on it between
+        // releases, and the shelf is seldom empty
+        public const int RecentDays = 14;
+
+        // a game's newest port release, UTC; null when the catalog dates none of its ports
+        public static DateTime? Updated(LibraryEntry e) => e.Projects.Select(PortRelease.Latest).Max();
+
+        // the games with a port released in the last RecentDays before now, newest first (ties by name)
+        public static IReadOnlyList<T> Recent<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name, DateTime now) =>
+            items.Select(i => (Item: i, At: updated(i)))
+                .Where(p => p.At != null && now - p.At.Value <= TimeSpan.FromDays(RecentDays))
+                .OrderByDescending(p => p.At.Value).ThenBy(p => SortKey(name(p.Item)), StringComparer.CurrentCultureIgnoreCase)
+                .Select(p => p.Item).ToList();
+
+        // a Recently updated tile's pill: whole days since, "today" under one (or ahead, with a clock behind GitHub's)
+        public static string UpdatedAgo(DateTime updated, DateTime now)
+        {
+            var days = Math.Max(0, (int)Math.Floor((now - updated).TotalDays));
+            return "Updated " + (days == 0 ? "today" : days + "d ago");
+        }
 
         // curated games in the curated list's order, then the rest by name
         public static IReadOnlyList<LibraryEntry> Order(IEnumerable<LibraryEntry> entries)
@@ -85,9 +107,10 @@ namespace RecompNite.Library
         public const int ShelfHeight = 2;
 
         // The player's choices per section, kept in one map: closed under the section's key, "Show all" under "full:" and
-        // the key. Curated and All games start open; the platforms start closed, a list of headings to open from.
+        // the key. Curated, Recently updated and All games start open; the platforms start closed, a list of headings to
+        // open from.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
-            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key != CuratedKey && key != AllGamesKey;
+            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key != CuratedKey && key != RecentKey && key != AllGamesKey;
 
         public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(FullKey(key), out var full) && full;
@@ -98,11 +121,11 @@ namespace RecompNite.Library
 
         private static string FullKey(string key) => "full:" + key;
 
-        // The page's sections: Curated in the curated order, All games, then one per platform, the most games first (ties
-        // by heading). Every section but Curated is alphabetical (byName is already). platformOnly: one platform was
-        // chosen, and the platform's own section is all there is.
-        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> curated, IReadOnlyList<T> byName, Func<T, string> origin,
-            Func<string, string> heading, bool platformOnly)
+        // The page's sections: Curated in the curated order, Recently updated newest first, All games, then one per
+        // platform, the most games first (ties by heading). The rest are alphabetical (byName is already). platformOnly:
+        // one platform was chosen, and the platform's own section is all there is.
+        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> curated, IReadOnlyList<T> recent, IReadOnlyList<T> byName,
+            Func<T, string> origin, Func<string, string> heading, bool platformOnly)
         {
             var platforms = byName.GroupBy(i => PlatformKey(origin(i)))
                 .Select(g => new BrowseSection<T> { Key = g.Key, Header = heading(origin(g.First())), Items = g.ToList() })
@@ -111,6 +134,7 @@ namespace RecompNite.Library
             return new[]
             {
                 new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated },
+                new BrowseSection<T> { Key = RecentKey, Header = Constants.RecentSection, Items = recent },
                 new BrowseSection<T> { Key = AllGamesKey, Header = Constants.AllGamesSection, Items = byName }
             }.Concat(platforms).ToList();
         }

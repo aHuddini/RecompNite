@@ -60,6 +60,8 @@ namespace RecompNite.UI
         public Func<string, CancellationToken, Task<IReadOnlyList<RecompNite.Net.GhRelease>>> Releases { get; set; }
         // the release history window of a port, from the releases already fetched
         public Action<LibraryEntry, RlApp, IReadOnlyList<RecompNite.Net.GhRelease>> ShowHistory { get; set; }
+        // the time now, UTC: the clock "Recently updated" counts from
+        public Func<DateTime> Now { get; set; } = () => DateTime.UtcNow;
         // an https address in the default browser
         public Action<string> OpenUrl { get; set; }
         public TileImages Images { get; set; }

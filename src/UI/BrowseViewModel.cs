@@ -37,6 +37,10 @@ namespace RecompNite.UI
         // a newer release of the installed project, once RecompNite has announced it; null otherwise
         public string UpdateTag { get; private set; }
         public IReadOnlyList<Pill> Pills { get; private set; }
+        // the newest release of any of the game's ports, UTC; null when none is dated
+        public DateTime? Updated { get; private set; }
+        // in the Recently updated section: the pills and how long ago
+        public IReadOnlyList<Pill> RecentPills { get; private set; }
         // the platform's case-top strip for the cover; null when the platform has none
         public PlatformLabel Label { get; private set; }
         public string Name => Entry.Name;
@@ -76,6 +80,9 @@ namespace RecompNite.UI
             if (entry.Origin != null) catalog.Labels?.TryGetValue(entry.Origin, out label);
             Label = label;
             Pills = PillBuilder.ForTile(entry, Project, platform, Record, Installed, UpdateTag, label);
+            Updated = Browse.Updated(entry);
+            RecentPills = Updated == null ? Pills
+                : Pills.Concat(new[] { new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral } }).ToList();
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -451,8 +458,8 @@ namespace RecompNite.UI
         private void BuildRows()
         {
             var onePlatform = _origin.Length > 0;
-            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown, t => t.Name).ToList(),
-                t => t.Entry.Origin, PlatformHeading, onePlatform);
+            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), Browse.Recent(_shown, t => t.Updated, t => t.Name, _host.Now()),
+                Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();
             _starts.Clear();

@@ -76,18 +76,64 @@ namespace RecompNite.Tests.Library
         private static readonly Func<string, string> Heading = o => o == "n64" ? "Nintendo 64" : o == "x360" ? "Xbox 360" : "Arcade";
 
         [Test]
-        public void Group_CuratedThenAllGamesThenPlatformsByCount_TiesByName()
+        public void Group_CuratedRecentlyUpdatedAllGamesThenPlatformsByCount_TiesByName()
         {
             var curated = new[] { ("Mm", "n64") };
+            var recent = new[] { ("Halo", "x360") };
             var byName = new[] { ("Banjo", "n64"), ("Halo", "x360"), ("Mm", "n64"), ("Pong", "arcade") };
 
-            var sections = Browse.Group(curated, byName, g => g.Item2, Heading, false);
+            var sections = Browse.Group(curated, recent, byName, g => g.Item2, Heading, false);
 
-            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
-            Assert.That(sections[1].Items.Count, Is.EqualTo(4));
-            Assert.That(sections[2].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
+            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "Recently updated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
+            Assert.That(sections[1].Key, Is.EqualTo(Browse.RecentKey));
+            Assert.That(sections[2].Items.Count, Is.EqualTo(4));
+            Assert.That(sections[3].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
             // one platform chosen: its section alone
-            Assert.That(Browse.Group(curated, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
+            Assert.That(Browse.Group(curated, recent, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
+        }
+
+        private static readonly DateTime Now = new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc);
+
+        [Test]
+        public void Recent_WithinTheWindow_NewestFirst_TiesByName()
+        {
+            var games = new (string Name, DateTime? At)[]
+            {
+                ("Old", Now.AddDays(-Browse.RecentDays).AddSeconds(-1)),
+                ("Edge", Now.AddDays(-Browse.RecentDays)),
+                ("Never", null),
+                ("Zelda", Now.AddDays(-2)),
+                ("The Banjo", Now.AddDays(-2)),
+                ("Today", Now.AddHours(-1))
+            };
+
+            var recent = Browse.Recent(games, g => g.At, g => g.Name, Now);
+
+            Assert.That(recent.Select(g => g.Name), Is.EqualTo(new[] { "Today", "The Banjo", "Zelda", "Edge" }));
+        }
+
+        [Test]
+        public void UpdatedAgo_WholeDaysSince_TodayUnderOne()
+        {
+            Assert.That(Browse.UpdatedAgo(Now.AddHours(-23), Now), Is.EqualTo("Updated today"));
+            Assert.That(Browse.UpdatedAgo(Now.AddHours(1), Now), Is.EqualTo("Updated today"), "a clock behind GitHub's");
+            Assert.That(Browse.UpdatedAgo(Now.AddHours(-25), Now), Is.EqualTo("Updated 1d ago"));
+            Assert.That(Browse.UpdatedAgo(Now.AddDays(-14), Now), Is.EqualTo("Updated 14d ago"));
+        }
+
+        [Test]
+        public void Updated_TheNewestReleaseOfAnyOfTheGamesPorts()
+        {
+            var game = new LibraryEntry
+            {
+                Projects = new List<RlApp>
+                {
+                    new RlApp { ReleasedAt = "2026-11-13T12:00:00Z" }, new RlApp { Released = "2026-12-01" }, new RlApp()
+                }
+            };
+
+            Assert.That(Browse.Updated(game), Is.EqualTo(new DateTime(2026, 12, 1)));
+            Assert.That(Browse.Updated(new LibraryEntry { Projects = new List<RlApp> { new RlApp() } }), Is.Null);
         }
 
         private static readonly BrowseSection<int>[] FourSections =
@@ -128,7 +174,7 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Choices_CuratedAndAllGamesStartOpen_PlatformsClosed_ThePlayersChoicesWin()
+        public void Choices_CuratedRecentAndAllGamesStartOpen_PlatformsClosed_ThePlayersChoicesWin()
         {
             var none = new Dictionary<string, bool>();
             var chosen = new Dictionary<string, bool>();
@@ -138,6 +184,7 @@ namespace RecompNite.Tests.Library
 
             Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.True);
             Assert.That(Browse.IsCollapsed(Browse.CuratedKey, none), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.RecentKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.False);
             Assert.That(Browse.IsExpanded(Browse.AllGamesKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.False);

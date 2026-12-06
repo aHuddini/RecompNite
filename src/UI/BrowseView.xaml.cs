@@ -46,6 +46,13 @@ namespace RecompNite.UI
         public static readonly Brush FavoriteBrush = Frozen(Color.FromRgb(0xD8, 0x1B, 0x60));
         public static readonly Brush StarBrush = Frozen(Color.FromRgb(0xF5, 0xB3, 0x01));
 
+        // the section a row of tiles is in, inherited by its tiles: a game shows in several, and Recently updated tiles
+        // say when
+        public static readonly DependencyProperty SectionProperty = DependencyProperty.RegisterAttached("Section", typeof(string), typeof(BrowseView),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+        public static string GetSection(DependencyObject element) => (string)element.GetValue(SectionProperty);
+        public static void SetSection(DependencyObject element, string value) => element.SetValue(SectionProperty, value);
+
         private static Brush Frozen(Color color)
         {
             var brush = new SolidColorBrush(color);

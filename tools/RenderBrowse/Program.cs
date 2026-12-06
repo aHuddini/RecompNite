@@ -22,7 +22,7 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
+    // -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
     // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
@@ -64,8 +64,11 @@ namespace RenderBrowse
             var github = new GitHubReleasesClient(readmes);
             // repos made up to have no releases, for -norelease
             var bare = new HashSet<string>();
+            // the clock a few hours after the snapshot's newest release, so Recently updated is the same whenever it runs
+            var now = (entries.Select(Browse.Updated).Max() ?? DateTime.UtcNow).AddHours(6);
             var host = new BrowseHost
             {
+                Now = () => now,
                 Load = ct => Task.FromResult(new BrowseCatalog
                 {
                     Entries = entries,
@@ -109,6 +112,15 @@ namespace RenderBrowse
             Save(window, 1, Path.Combine(output, prefix + "-default.png"));
             Console.WriteLine("default: " + Headings());
             Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
+
+            // Recently updated, under Curated: newest first, each tile saying when
+            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.RecentKey && r.Shelf));
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-recent.png"));
+            Console.WriteLine("recent: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.RecentKey && r.Shelf).Items.Take(6)
+                .Select(t => t.Name + " (" + t.RecentPills.Last().Text + ")")));
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
 
             // In library: Xbox, Xbox 360, N64, PS3, PS4 and Switch covers with their case-top strips (Switch's over the art,
             // the others pushing it down), and the corner badges

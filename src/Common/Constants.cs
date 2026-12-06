@@ -62,6 +62,7 @@ namespace RecompNite.Common
 
         // the Recomps view's section headings
         public const string CuratedSection = "Curated";
+        public const string RecentSection = "Recently updated";
         public const string AllGamesSection = "All games";
 
         // the Recomps view's credit links, and the only addresses it opens
