@@ -128,20 +128,20 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Choices_PlatformsStartOpen_CuratedAndAllGamesClosed_ThePlayersChoicesWin()
+        public void Choices_CuratedAndAllGamesStartOpen_PlatformsClosed_ThePlayersChoicesWin()
         {
             var none = new Dictionary<string, bool>();
             var chosen = new Dictionary<string, bool>();
-            Browse.SetCollapsed(chosen, Browse.PlatformKey("N64"), true);
-            Browse.SetCollapsed(chosen, Browse.CuratedKey, false);
+            Browse.SetCollapsed(chosen, Browse.PlatformKey("N64"), false);
+            Browse.SetCollapsed(chosen, Browse.CuratedKey, true);
             Browse.SetExpanded(chosen, Browse.AllGamesKey, true);
 
-            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.False);
-            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, none), Is.True);
-            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, none), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.AllGamesKey, none), Is.False);
             Assert.That(Browse.IsExpanded(Browse.AllGamesKey, none), Is.False);
-            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.True);
-            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, chosen), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), chosen), Is.False);
+            Assert.That(Browse.IsCollapsed(Browse.CuratedKey, chosen), Is.True);
             Assert.That(Browse.IsExpanded(Browse.AllGamesKey, chosen), Is.True);
             Assert.That(Browse.IsExpanded(Browse.PlatformKey("n64"), chosen), Is.False);
         }

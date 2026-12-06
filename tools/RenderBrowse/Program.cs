@@ -21,7 +21,7 @@ using RecompNite.UI;
 namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
-    // -badges, -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
+    // -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
     // -port-many, -added (the same panel once in the library), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
@@ -71,8 +71,8 @@ namespace RenderBrowse
                 ChooseProject = (e, a) => true,
                 Readme = async (urls, ct) => (await readmes.GetAsync(urls, TimeSpan.FromHours(6), false, ct)).Body,
                 Igdb = new IgdbClient(readmes, Igdb.ReadEndpoint(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite"))).GetScreenshotsAsync,
-                // as a player might have left them: Wii closed
-                LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("wii")] = true },
+                // as a player might have left them: Nintendo 64 opened
+                LoadCollapsed = () => new Dictionary<string, bool> { [Browse.PlatformKey("n64")] = false },
                 Images = new TileImages(new ImageFetcher(cache, new HttpClientHandler(), "RecompNite/render"),
                     new Thumbnails(Path.Combine(cache, "thumbs"), Path.Combine(root, "catalog", "thumbs")))
             };
@@ -97,15 +97,10 @@ namespace RenderBrowse
             Console.WriteLine("default: " + Headings());
             Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
 
-            // Curated opened: its first game installed (green badge), its second in the library (navy)
-            vm.Toggle(Browse.CuratedKey);
+            // a touchpad swipe right over All games, as Windows sends it: the shelf moves along, both arrows show
+            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.AllGamesKey && r.Shelf));
             Settle();
-            Save(window, 1, Path.Combine(output, prefix + "-badges.png"));
-            vm.Toggle(Browse.CuratedKey);
-            Settle();
-
-            // a touchpad swipe right over the first shelf, as Windows sends it: the shelf moves along, both arrows show
-            var shelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf);
+            var shelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf && r.Key == Browse.AllGamesKey);
             var shelfViewer = (ScrollViewer)VisualTreeHelper.GetChild(shelf, 0);
             var at = shelf.PointToScreen(new Point(shelf.ActualWidth / 2, shelf.ActualHeight / 2));
             var hwnd = ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(window)).Handle;

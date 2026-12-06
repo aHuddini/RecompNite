@@ -85,9 +85,9 @@ namespace RecompNite.Library
         public const int ShelfHeight = 2;
 
         // The player's choices per section, kept in one map: closed under the section's key, "Show all" under "full:" and
-        // the key. Platforms start open, as shelves; Curated and All games start closed, the platforms being the way in.
+        // the key. Curated and All games start open; the platforms start closed, a list of headings to open from.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
-            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key == CuratedKey || key == AllGamesKey;
+            choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed : key != CuratedKey && key != AllGamesKey;
 
         public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(FullKey(key), out var full) && full;

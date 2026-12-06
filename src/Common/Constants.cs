@@ -36,9 +36,9 @@ namespace RecompNite.Common
         // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
         public const string ThumbnailFolder = "thumbs";
         // in the add-on's data folder: which Recomps view sections the player closed or opened
-        // versioned: choices saved under earlier defaults (every section open) would hide today's (Curated and All games
+        // versioned: choices saved under earlier defaults would hide today's (Curated and All games open, the platforms
         // closed), so a new default means a new file
-        public const string SectionsFile = "sections-v2.json";
+        public const string SectionsFile = "sections-v3.json";
 
         // under the install root, beside the projects: <root>\_saves\<appId>\<timestamp>; so no project may use this name
         public const string SavesFolder = "_saves";
