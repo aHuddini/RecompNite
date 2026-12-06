@@ -10,15 +10,8 @@ A Playnite add-on for PC recomps and decomp ports: Zelda 64: Recompiled, Ship of
 
 You need your own copy of each original game. RecompNite never downloads, hosts or looks for game files. When a port needs one, it asks you where yours is.
 
-## Screenshots
-
 <p align="center">
-  <img src="docs/screenshots/browse.jpg" alt="The Recomps view" width="49%">
-  <img src="docs/screenshots/updates.jpg" alt="Updates for your games" width="49%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/about.jpg" alt="A game's About tab" width="49%">
-  <img src="docs/screenshots/port.jpg" alt="A game's Port tab" width="49%">
+  <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
 ## Install
@@ -36,6 +29,21 @@ Pick a game to see screenshots, what it needs, and each port's releases. **Add t
 Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
 
 RecompNite's curated picks join your library on their own. To add every game, turn on *Also show every game RecompLauncher lists* in the add-on's settings.
+
+## Screenshots
+
+New releases for games you own, above the latest across the whole catalog:
+
+![Updates for your games](docs/screenshots/updates.jpg)
+
+Pick a game for its details. About has screenshots and the game's story; Port has every port, its releases, labels and what you need to play it:
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/about.jpg" alt="About tab"></td>
+    <td><img src="docs/screenshots/port.jpg" alt="Port tab"></td>
+  </tr>
+</table>
 
 ## Labels
 
