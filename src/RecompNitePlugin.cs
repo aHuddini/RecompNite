@@ -17,6 +17,7 @@ using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
 using RecompNite.Install;
+using RecompNite.Launch;
 using RecompNite.Library;
 using RecompNite.Net;
 using RecompNite.Playnite;
@@ -519,6 +520,11 @@ namespace RecompNite
 
             var record = game.IsInstalled ? _host.Saves.Selected(game.GameId) : null;
             if (record == null) yield break;
+            yield return new GameMenuItem { MenuSection = Name, Description = "Open install folder", Action = _ => OpenFolder(game, record.Folder) };
+            var app = PeekEntry(game.GameId)?.Projects.FirstOrDefault(p => p.Id == record.AppId);
+            foreach (var action in FolderActions.For(app?.Launcher, PlaceholderContext.For(record.Folder, record.GameFilePath ?? ""),
+                         p => File.Exists(p) || Directory.Exists(p)))
+                yield return new GameMenuItem { MenuSection = Name, Description = action.Label, Action = _ => OpenFolder(game, action.Folder) };
             // asking the catalog here could load it while the menu opens, so until it is loaded the items just show; a game it no longer lists has no catalog location
             var known = _entries == null || _host.Saves.Of(game.GameId, record, true).Known;
             if (known)
@@ -533,6 +539,12 @@ namespace RecompNite
             }
             if (!known || record.SaveFolder != null)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
+        }
+
+        private void OpenFolder(Game game, string folder)
+        {
+            if (Directory.Exists(folder)) RecompNiteInstallController.OpenFolder(folder);
+            else PlayniteApi.Dialogs.ShowMessage(folder + " does not exist yet. Play the game once first.", game.Name);
         }
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)

@@ -138,6 +138,9 @@ namespace RecompNite.Catalog
         [JsonProperty("prepare")] public RlPrepare Prepare { get; set; }
         [JsonProperty("game")] public RlGameInput Game { get; set; }
         [JsonProperty("saves"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Saves { get; set; }
+        // kept raw and read leniently by FolderActions, so one port's odd shape never fails the catalog
+        [JsonProperty("folders")] public JToken Folders { get; set; }
+        [JsonProperty("actions")] public JToken Actions { get; set; }
     }
 
     public class RlStart
