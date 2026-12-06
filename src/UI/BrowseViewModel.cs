@@ -51,7 +51,7 @@ namespace RecompNite.UI
         }
 
         // reads where the game stands now; true when its pictures changed with its project
-        internal bool Apply(LibraryEntry entry, BrowseHost host, IReadOnlyDictionary<string, LibraryGame> library, IReadOnlyDictionary<string, string> platformNames)
+        internal bool Apply(LibraryEntry entry, BrowseHost host, IReadOnlyDictionary<string, LibraryGame> library, BrowseCatalog catalog)
         {
             var first = Entry == null;
             var oldPictures = first ? null : CoverUrl + " " + IconUrl;
@@ -63,8 +63,11 @@ namespace RecompNite.UI
             Installed = inLibrary && game.Installed;
             var tag = Installed ? host.UpdateTag(Project.Id) : null;
             UpdateTag = tag != null && UpdateService.IsUpdate(Record, new GhRelease { TagName = tag }) ? tag : null;
-            Pills = PillBuilder.ForTile(entry, Project, entry.Origin != null && platformNames != null && platformNames.TryGetValue(entry.Origin, out var platform) ? platform : null,
-                Record, inLibrary, Installed, UpdateTag);
+            string platform = null;
+            PlatformLabel label = null;
+            if (entry.Origin != null) catalog.PlatformNames?.TryGetValue(entry.Origin, out platform);
+            if (entry.Origin != null) catalog.Labels?.TryGetValue(entry.Origin, out label);
+            Pills = PillBuilder.ForTile(entry, Project, platform, Record, inLibrary, Installed, UpdateTag, label);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -216,6 +219,7 @@ namespace RecompNite.UI
         private string _status;
         private bool _loading;
         private IReadOnlyDictionary<string, string> _platformNames;
+        private BrowseCatalog _catalog = new BrowseCatalog();
         private string _currentKey;
         private readonly Dictionary<string, bool> _choices;
         // each shelf's first tile on screen, by section, for up and down; cleared with the rows
@@ -225,6 +229,8 @@ namespace RecompNite.UI
         {
             _host = host;
             _choices = new Dictionary<string, bool>(_host.LoadCollapsed?.Invoke() ?? new Dictionary<string, bool>());
+            // the platform strips on the tiles' pills, at the pill's height
+            LabelPictures.Fetch = url => _host.Images.GetAsync(new[] { url }, 1, (int)Math.Ceiling(LabelPictures.Height * Math.Max(1, PixelScale)), () => true);
         }
 
         public bool HasGames => _all.Count > 0;
@@ -298,6 +304,7 @@ namespace RecompNite.UI
         public void SetCatalog(BrowseCatalog catalog)
         {
             _platformNames = catalog.PlatformNames;
+            _catalog = catalog;
             var old = _all.GroupBy(t => t.Entry.GameId).ToDictionary(g => g.Key, g => g.First());
             var library = _host.Library();
             _all = Browse.Order(catalog.Entries).Select(e =>
@@ -342,7 +349,7 @@ namespace RecompNite.UI
 
         private void Apply(BrowseTile tile, LibraryEntry entry, IReadOnlyDictionary<string, LibraryGame> library)
         {
-            if (!tile.Apply(entry, _host, library, _platformNames)) return;
+            if (!tile.Apply(entry, _host, library, _catalog)) return;
             tile.Cover = null;
             if (tile.Realized) LoadCover(tile);
         }

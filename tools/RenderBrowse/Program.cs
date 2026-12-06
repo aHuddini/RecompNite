@@ -59,7 +59,8 @@ namespace RenderBrowse
                 Load = ct => Task.FromResult(new BrowseCatalog
                 {
                     Entries = entries,
-                    PlatformNames = catalog.Origins.Where(o => o?.Id != null).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First().Name)
+                    PlatformNames = catalog.Origins.Where(o => o?.Id != null).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First().Name),
+                    Labels = catalog.Labels
                 }),
                 Library = () => library,
                 CurrentProject = e => e.Projects.First(p => p.Id == e.DefaultProjectId),
@@ -132,9 +133,9 @@ namespace RenderBrowse
             vm.ToggleFull(n64);
             tiles.ScrollIntoView(vm.Rows.First());
 
-            // one platform from the drop-down: that section alone, whole
+            // one platform from the drop-down: that section alone, whole; Arcade has no label, so its pills stay text
             var platforms = Find<ComboBox>(view, c => true);
-            platforms.SelectedValue = vm.Platforms.First(p => p.Value == "N64").Key;
+            platforms.SelectedValue = "arcade";
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-platform.png"));
             Console.WriteLine("platform: " + Headings());

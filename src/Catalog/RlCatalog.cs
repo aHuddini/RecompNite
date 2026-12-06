@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -11,6 +12,9 @@ namespace RecompNite.Catalog
         [JsonProperty("titles")] public List<RlTitle> Titles { get; set; } = new List<RlTitle>();
         [JsonProperty("origins")] public List<RlOrigin> Origins { get; set; } = new List<RlOrigin>();
         [JsonProperty("replaced")] public Dictionary<string, string> Replaced { get; set; } = new Dictionary<string, string>();
+        // each platform's case-top strip, by origin
+        [JsonIgnore] public Dictionary<string, PlatformLabel> Labels { get; set; } = new Dictionary<string, PlatformLabel>(StringComparer.OrdinalIgnoreCase);
+        public PlatformLabel LabelFor(string origin) => origin != null && Labels.TryGetValue(origin, out var label) ? label : null;
         // entries that did not fit the expected shape and were left out
         [JsonIgnore] public int SkippedEntries { get; set; }
     }

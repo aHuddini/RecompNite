@@ -15,6 +15,8 @@ namespace RecompNite.Library
         public string Text { get; set; }
         public PillKind Kind { get; set; }
         public string Tooltip { get; set; }
+        // the platform's banner strip, shown instead of the text where there is one
+        public PlatformLabel Label { get; set; }
     }
 
     public static class PillBuilder
@@ -67,11 +69,13 @@ namespace RecompNite.Library
         // what a tile shows: the platform the port comes from, "Flagged" when the scan flagged the project's download,
         // then where the game stands, if anywhere (an update, else installed, else in the library). The tile drops a pill
         // that does not fit, so Flagged wins over the state. Ratings and AI use are in the panel.
-        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, string platformName, InstallRecord record, bool inLibrary, bool installed, string latestTag)
+        // label: the platform's banner strip, which the platform pill shows instead of its name
+        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, string platformName, InstallRecord record, bool inLibrary, bool installed, string latestTag,
+            PlatformLabel label = null)
         {
             var pills = new List<Pill>();
             var platform = PlatformMap.ShortName(e.Origin);
-            if (platform != null) pills.Add(new Pill { Text = platform, Kind = PillKind.Neutral, Tooltip = string.IsNullOrWhiteSpace(platformName) ? null : platformName });
+            if (platform != null) pills.Add(new Pill { Text = platform, Kind = PillKind.Neutral, Tooltip = string.IsNullOrWhiteSpace(platformName) ? null : platformName, Label = label });
             if (ScanPolicy.Evaluate(project) == ScanVerdict.Block)
             {
                 var red = ScanRed();

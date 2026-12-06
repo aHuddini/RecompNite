@@ -13,6 +13,8 @@ namespace RecompNite.UI
     {
         public IReadOnlyList<LibraryEntry> Entries { get; set; }
         public IReadOnlyDictionary<string, string> PlatformNames { get; set; }
+        // each platform's case-top strip, by origin
+        public IReadOnlyDictionary<string, PlatformLabel> Labels { get; set; }
     }
 
     // a RecompNite game in Playnite's library

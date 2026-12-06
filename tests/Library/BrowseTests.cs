@@ -316,5 +316,19 @@ namespace RecompNite.Tests.Library
             Assert.That(PillBuilder.ForTile(entry, app, null, null, false, false, null)[1].Kind, Is.EqualTo(PillKind.Bad));
             // the same release is no update
             Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, "v1")), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
-        }    }
+        }
+
+        [Test]
+        public void TilePills_APlatformWithALabel_ShowsItOnThePlatformPillOnly()
+        {
+            var app = new RlApp { Id = "p" };
+            var entry = new LibraryEntry { GameId = "g", Name = "G", Origin = "n64", Projects = new[] { app }, DefaultProjectId = "p" };
+            var label = new PlatformLabel { Url = "https://recompstore.com/n64.png", Aspect = 5.7692 };
+
+            var pills = PillBuilder.ForTile(entry, app, "Nintendo 64", null, true, false, null, label);
+
+            Assert.That(pills.Select(p => (p.Text, p.Label)), Is.EqualTo(new[] { ("N64", label), ("In library", (PlatformLabel)null) }));
+            Assert.That(pills[0].Tooltip, Is.EqualTo("Nintendo 64"));
+        }
+    }
 }

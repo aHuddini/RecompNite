@@ -37,6 +37,7 @@ namespace RecompNite.Catalog
             catalog.Apps = ReadEntries<RlApp>(root["apps"], serializer, catalog);
             catalog.Titles = ReadEntries<RlTitle>(root["titles"], serializer, catalog);
             catalog.Origins = ReadEntries<RlOrigin>(root["origins"], serializer, catalog);
+            catalog.Labels = PlatformLabel.Read(root["labels"]);
             if (root["replaced"] is JObject replaced)
                 foreach (var p in replaced.Properties())
                     if (p.Value is JValue v && v.Value != null) catalog.Replaced[p.Name] = v.ToString();
