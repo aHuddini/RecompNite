@@ -1,61 +1,58 @@
 # RecompNite
 
+![Version](https://img.shields.io/github/v/release/aHuddini/RecompNite?label=version&color=blue) ![Release date](https://img.shields.io/github/release-date/aHuddini/RecompNite?label=released) ![Total Downloads](https://img.shields.io/github/downloads/aHuddini/RecompNite/total?label=downloads&color=brightgreen) ![Latest Release Downloads](https://img.shields.io/github/downloads/aHuddini/RecompNite/latest/total?label=latest%20release&color=blue) ![Playnite SDK](https://img.shields.io/badge/Playnite%20SDK-6.16.0-purple) ![License](https://img.shields.io/badge/license-MIT-green)
+
 <p align="center">
   <img src="branding/RecompNite-preview.png" alt="RecompNite" width="420">
 </p>
 
-A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Recompiled, Ship of Harkinian, OpenTricky and more). Each game appears in your library once, with the facts you need before installing, and RecompNite installs, launches and updates the port for you.
+A Playnite add-on for PC recomps and decomp ports: Zelda 64: Recompiled, Ship of Harkinian, OpenTricky and about 1,500 more. Browse them inside Playnite, add the ones you want to your library, and install, play and update the ports from there.
 
-**You need your own copy of the original game.** RecompNite never provides, downloads or looks for game files. When a port needs one, it asks you to point at yours.
+You need your own copy of each original game. RecompNite never downloads, hosts or looks for game files. When a port needs one, it asks you where yours is.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/browse.jpg" alt="The Recomps view" width="49%">
+  <img src="docs/screenshots/updates.jpg" alt="Updates for your games" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/about.jpg" alt="A game's About tab" width="49%">
+  <img src="docs/screenshots/port.jpg" alt="A game's Port tab" width="49%">
+</p>
+
+## Install
+
+1. Download the `.pext` from [Releases](https://github.com/aHuddini/RecompNite/releases).
+2. Drop it on Playnite and restart.
+3. Open **Recomps** in the desktop sidebar.
 
 ## How it works
 
-1. **Browse:** open **Recomps** in Playnite's sidebar. Every port RecompLauncher lists, by platform, with screenshots and what you need to know.
-2. **Add to library:** one click. The game joins your Playnite library with its cover, description and an R badge.
-3. **Install:** one click. RecompNite picks the recommended port, then downloads, checks and unpacks it. No hunting through GitHub releases or unzipping by hand.
-4. **Play:** like any other Playnite game. Updates are one click too, and your saves are kept.
+The Recomps view lists every port RecompLauncher tracks. Curated picks come first, then updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
 
-## Games
+Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. After that you play and update it like any other Playnite game, and updates keep your saves.
 
-- **RecompNite's picks** are shown first, marked Curated.
-- **The full RecompLauncher list** is opt-in (Settings, "Also show every game RecompLauncher lists") and labelled RecompLauncher.
-- Each game has a recommended project with the reason; "Choose project…" in the game menu shows every project with its status, rating, stars and last release.
+Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
+
+RecompNite's curated picks join your library on their own. To add every game, turn on *Also show every game RecompLauncher lists* in the add-on's settings.
 
 ## Labels
 
-- **AI:** says what AI was used for (hover for who said so); "AI: not stated" never means "no AI".
-- **Scan:** "Scan: red" means the malware scan flagged the download (you must confirm to install it); "Scan: not clear" means no clear result.
-- **Multiplayer:** Online, Local, Online + Local, or a plain "Multiplayer" when the port only says multiplayer or co-op; no label when there is none or it is not stated.
-- **Rating:** RecompNite's verdict (Complete, Great, Playable, Rough) and the players' percentage when RecompLauncher states one.
-
-## Playing
-
-- **Install:** pick a project, RecompNite downloads, checks and unpacks it.
-- **Play:** launches the port the way its developer describes, asking once for your game file if needed.
-- **Update:** a notification says when a new release is out; one menu click updates and keeps your saves.
-- **Saves:** backed up after every session when RecompNite knows where the saves are (otherwise "Set save folder…" in the game menu), and before updates or uninstalls; restore from the game menu.
-
-## Install the add-on
-
-1. Download `RecompNite-0_1_0.pext` from the releases page.
-2. Double-click it, or drop it on Playnite, and restart Playnite.
-3. Games appear on their own; open Settings, Add-ons, Libraries, RecompNite to add the full list.
-
-## What's New in 0.1.0
-
-- Recomp and decomp ports as one Playnite library entry per game.
-- RecompNite's picks first, RecompLauncher's full list on request.
-- The library updates itself at every start, or as often as you choose.
-- Games show on first start, even offline.
-- AI, malware-scan, multiplayer and rating labels.
-- A small R on every RecompNite game's icon.
-- Install, play, update and uninstall from Playnite.
-- Save backups and restore.
-- A Recomps view in the desktop sidebar to browse and install every port.
+| Label | Meaning |
+|---|---|
+| AI | What the port's authors say AI was used for. "AI: not stated" doesn't mean none was. |
+| Scan | "red" means the malware scan flagged the download, and you'll be asked before it installs. "not clear" means no clear result. |
+| Multiplayer | Online, Local, or both, when the port says so. |
+| Rating | Complete, Great, Playable or Rough, plus the players' score when RecompLauncher has one. |
 
 ## Known limits
 
-- `.7z` downloads are untested on real files.
-- Extra discs and keys some ports ask for are not supported yet.
+- `.7z` downloads haven't been tested on real files.
+- Extra discs and keys that some ports ask for aren't supported yet.
 
-Catalog data from RecompLauncher (recomplauncher.com)
+## Credits
+
+Catalog data comes from [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)). Game screenshots come from IGDB through Playnite's metadata service.
+
+MIT licensed. See [LICENSE](LICENSE).
