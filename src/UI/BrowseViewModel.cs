@@ -267,8 +267,8 @@ namespace RecompNite.UI
     public class BrowseViewModel : ObservableObject
     {
         // Tuning: what is drawn, in px; covers are 2:3 like Playnite's grid
-        public const int CoverWidth = 168;
-        public const int CoverHeight = 252;
+        public const int CoverWidth = 144;
+        public const int CoverHeight = 216;
         // the panel at its widest; narrower, the same shape
         public const int HeroWidth = 560;
         public const int HeroHeight = 316;

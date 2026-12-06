@@ -18,10 +18,10 @@ namespace RecompNite.UI
     // the player's cache, then among those shipped in the add-on for the curated games.
     public class Thumbnails
     {
-        // Tuning: twice the tile's 168 x 252, sharp on a 200% screen; quality 85 is the usual point past which JPEG
-        // grows much faster than it looks better
-        public const int Width = 2 * BrowseViewModel.CoverWidth;
-        public const int Height = 2 * BrowseViewModel.CoverHeight;
+        // Tuning: at least twice the tile's cover, sharp on a 200% screen; fixed, so a tile size change keeps the cache
+        // and the bundled thumbnails. Quality 85 is the usual point past which JPEG grows much faster than it looks better
+        public const int Width = 336;
+        public const int Height = 504;
         private const int Quality = 85;
 
         private readonly string _dir;
