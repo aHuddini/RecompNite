@@ -2,29 +2,24 @@ AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Type: GameLibrary
 Name: 'RecompNite'
 Author: 'Huddini'
-ShortDescription: 'Browse about 1,500 PC recomps and decomp ports inside Playnite, then install, play and update them from your library.'
+ShortDescription: 'A catalog viewer for PC recomp and decomp game projects: browse about 1,500, see what each needs, and follow new releases.'
 InstallerManifestUrl: 'https://raw.githubusercontent.com/aHuddini/RecompNite/main/Manifest/installer.yaml'
 SourceUrl: 'https://github.com/aHuddini/RecompNite'
 Description: |
-  RecompNite brings PC recompilations and decompilation ports into Playnite: Unleashed Recompiled, OpenGOAL, OpenTricky and about 1,500 more.
+  RecompNite is a catalog viewer for PC recompilation and decompilation game projects: Unleashed Recompiled, OpenGOAL, OpenTricky and about 1,500 more, in a Recomps view in Playnite's desktop sidebar.
 
   Key Features:
-  - A Recomps view in the desktop sidebar: search, filters, and shelves for installed games, curated picks, updates for your games, recent releases and each platform
-  - Add a game to your library with its cover and description; curated picks join on their own, the full list is one setting away
-  - Install, play, update and uninstall ports; downloads are checked, and a flagged malware scan asks before installing
-  - Save backups after every session and before updates, with restore
-  - Labels for AI use, malware scan, multiplayer and rating
+  - Search and filter the whole catalog, with shelves for curated picks, recent releases and each platform
+  - Each project's screenshots, story, what you need to play it, and its labels for AI use, malware scan, multiplayer and rating
   - Each port's author, GitHub link, releases and update history
-  - A catalog copy in the add-on, so the first start works offline
-
-  Requirements:
-  - Your own copy of each original game. RecompNite never downloads, hosts or looks for game files; when a port needs one, it asks you where yours is.
+  - Updates for the games you follow, newest first
+  - Works offline on first start, from a catalog copy in the add-on
 
   Good for:
   - Keeping track of the recomp scene without digging through GitHub release pages
   - A quick view of what to play in couch gaming sessions
 
-  The catalog comes from RecompLauncher (recomplauncher.com) and stays theirs. Ports keep their own licenses. RecompNite's code is MIT.
+  RecompNite never downloads, hosts or looks for game files. The catalog comes from RecompLauncher (recomplauncher.com) and stays theirs. Ports keep their own licenses. RecompNite's code is MIT.
 Tags:
   - 'library'
   - 'recomp'
