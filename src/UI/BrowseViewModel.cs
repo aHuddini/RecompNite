@@ -303,7 +303,8 @@ namespace RecompNite.UI
         private IReadOnlyDictionary<string, string> _platformNames;
         private BrowseCatalog _catalog = new BrowseCatalog();
         private string _currentKey;
-        // the Updates for your games shelf the rows were built with
+        // the Installed and Updates for your games shelves the rows were built with
+        private IReadOnlyList<BrowseTile> _installed = new BrowseTile[0];
         private IReadOnlyList<BrowseTile> _yours = new BrowseTile[0];
         private readonly Dictionary<string, bool> _choices;
         // each shelf's first tile on screen, by section, for up and down; cleared with the rows
@@ -413,8 +414,8 @@ namespace RecompNite.UI
             var library = _host.Library();
             foreach (var tile in _all) Apply(tile, tile.Entry, library);
             CountStats();
-            // a game added to or taken out of the library changes Updates for your games, though not what is shown
-            Filter(!Yours().SequenceEqual(_yours));
+            // an install or a game added to the library changes Installed or Updates for your games, though not what is shown
+            Filter(!Installed().SequenceEqual(_installed) || !Yours().SequenceEqual(_yours));
             var details = _details;
             if (details == null) return;
             var hero = details.HeroUrl;
@@ -463,8 +464,9 @@ namespace RecompNite.UI
         private void BuildRows()
         {
             var onePlatform = _origin.Length > 0;
+            _installed = Installed();
             _yours = Yours();
-            var sections = Browse.Group(_shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
+            var sections = Browse.Group(_installed, _shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
                 Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();
@@ -472,6 +474,8 @@ namespace RecompNite.UI
             _lines = Browse.Lines(Rows);
             OnPropertyChanged(nameof(Rows));
         }
+
+        private IReadOnlyList<BrowseTile> Installed() => Browse.ByName(_shown.Where(t => t.Installed), t => t.Name).ToList();
 
         private IReadOnlyList<BrowseTile> Yours() =>
             Browse.Yours(_shown, t => t.Updated, t => t.Name, t => t.InLibrary, t => t.Entry.IsCurated, _host.Now());

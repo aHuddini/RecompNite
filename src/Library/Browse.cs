@@ -59,6 +59,7 @@ namespace RecompNite.Library
     // the Recomps view's decisions: order, search and filters, rows of tiles, arrow-key moves and what a game offers
     public static class Browse
     {
+        public const string InstalledKey = "installed";
         public const string CuratedKey = "curated";
         public const string YoursKey = "yours";
         public const string RecentKey = "recent";
@@ -125,7 +126,7 @@ namespace RecompNite.Library
         // the key. The sections above the platforms start open; the platforms start closed, a list of headings to open from.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed
-                : key != CuratedKey && key != YoursKey && key != RecentKey && key != AllGamesKey;
+                : key != InstalledKey && key != CuratedKey && key != YoursKey && key != RecentKey && key != AllGamesKey;
 
         public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(FullKey(key), out var full) && full;
@@ -136,11 +137,12 @@ namespace RecompNite.Library
 
         private static string FullKey(string key) => "full:" + key;
 
-        // The page's sections: Curated in the curated order, Updates for your games and Recently updated newest first, All
-        // games, then one per platform, the most games first (ties by heading). The rest are alphabetical (byName is
-        // already). platformOnly: one platform was chosen, and the platform's own section is all there is.
-        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> curated, IReadOnlyList<T> yours, IReadOnlyList<T> recent,
-            IReadOnlyList<T> byName, Func<T, string> origin, Func<string, string> heading, bool platformOnly)
+        // The page's sections: Installed first, what can be played now, then Curated in the curated order, Updates for your
+        // games and Recently updated newest first, All games, then one per platform, the most games first (ties by heading).
+        // Installed and the rest are alphabetical (byName is already). platformOnly: one platform was chosen, and the
+        // platform's own section is all there is.
+        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> installed, IReadOnlyList<T> curated, IReadOnlyList<T> yours,
+            IReadOnlyList<T> recent, IReadOnlyList<T> byName, Func<T, string> origin, Func<string, string> heading, bool platformOnly)
         {
             var platforms = byName.GroupBy(i => PlatformKey(origin(i)))
                 .Select(g => new BrowseSection<T> { Key = g.Key, Header = heading(origin(g.First())), Items = g.ToList() })
@@ -148,6 +150,7 @@ namespace RecompNite.Library
             if (platformOnly) return platforms.ToList();
             return new[]
             {
+                new BrowseSection<T> { Key = InstalledKey, Header = Constants.InstalledSection, Items = installed },
                 new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated },
                 new BrowseSection<T> { Key = YoursKey, Header = Constants.YoursSection, Items = yours },
                 new BrowseSection<T> { Key = RecentKey, Header = Constants.RecentSection, Items = recent },

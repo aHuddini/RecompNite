@@ -22,7 +22,7 @@ You need your own copy of each original game. RecompNite never downloads, hosts 
 
 ## How it works
 
-The Recomps view lists every port RecompLauncher tracks. Curated picks come first, then updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
+The Recomps view lists every port RecompLauncher tracks. Your installed games come first, then curated picks, updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
 
 Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. After that you play and update it like any other Playnite game, and updates keep your saves.
 

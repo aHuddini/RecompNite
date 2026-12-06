@@ -63,6 +63,7 @@ namespace RecompNite.Common
         public const string DelistedTag = "RecompNite: " + DelistedLabel;
 
         // the Recomps view's section headings
+        public const string InstalledSection = "Installed";
         public const string CuratedSection = "Curated";
         public const string YoursSection = "Updates for your games";
         public const string RecentSection = "Recently updated";

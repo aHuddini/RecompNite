@@ -76,25 +76,27 @@ namespace RecompNite.Tests.Library
         private static readonly Func<string, string> Heading = o => o == "n64" ? "Nintendo 64" : o == "x360" ? "Xbox 360" : "Arcade";
 
         [Test]
-        public void Group_CuratedYourUpdatesRecentlyUpdatedAllGamesThenPlatformsByCount_TiesByName()
+        public void Group_InstalledCuratedYourUpdatesRecentlyUpdatedAllGamesThenPlatformsByCount_TiesByName()
         {
+            var installed = new[] { ("Halo", "x360") };
             var curated = new[] { ("Mm", "n64") };
             var yours = new[] { ("Mm", "n64") };
             var recent = new[] { ("Halo", "x360"), ("Mm", "n64") };
             var byName = new[] { ("Banjo", "n64"), ("Halo", "x360"), ("Mm", "n64"), ("Pong", "arcade") };
 
-            var sections = Browse.Group(curated, yours, recent, byName, g => g.Item2, Heading, false);
+            var sections = Browse.Group(installed, curated, yours, recent, byName, g => g.Item2, Heading, false);
 
-            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Curated", "Updates for your games", "Recently updated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
-            Assert.That(sections.Take(3).Select(s => s.Key), Is.EqualTo(new[] { Browse.CuratedKey, Browse.YoursKey, Browse.RecentKey }));
-            Assert.That(sections[3].Items.Count, Is.EqualTo(4));
-            Assert.That(sections[4].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
+            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Installed", "Curated", "Updates for your games", "Recently updated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
+            Assert.That(sections.Take(4).Select(s => s.Key), Is.EqualTo(new[] { Browse.InstalledKey, Browse.CuratedKey, Browse.YoursKey, Browse.RecentKey }));
+            Assert.That(sections[4].Items.Count, Is.EqualTo(4));
+            Assert.That(sections[5].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
             // one platform chosen: its section alone
-            Assert.That(Browse.Group(curated, yours, recent, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
-            // no updates for the player's games: no heading for them
-            var none = Browse.Group(curated, new (string, string)[0], recent, byName, g => g.Item2, Heading, false);
+            Assert.That(Browse.Group(installed, curated, yours, recent, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
+            // nothing installed and no updates for the player's games: no heading for either
+            var empty = new (string, string)[0];
+            var none = Browse.Group(empty, curated, empty, recent, byName, g => g.Item2, Heading, false);
             Assert.That(Browse.Sections(none, 4, k => false, k => false, false).Where(r => r.IsHeading).Select(r => r.Key),
-                Does.Not.Contain(Browse.YoursKey));
+                Does.Not.Contain(Browse.InstalledKey).And.Not.Contain(Browse.YoursKey));
         }
 
         [Test]
@@ -210,6 +212,7 @@ namespace RecompNite.Tests.Library
             Browse.SetExpanded(chosen, Browse.AllGamesKey, true);
 
             Assert.That(Browse.IsCollapsed(Browse.PlatformKey("n64"), none), Is.True);
+            Assert.That(Browse.IsCollapsed(Browse.InstalledKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.CuratedKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.RecentKey, none), Is.False);
             Assert.That(Browse.IsCollapsed(Browse.YoursKey, none), Is.False);
