@@ -32,6 +32,8 @@ namespace RecompNite.UI
         private const double PanelMaxWidth = BrowseViewModel.HeroWidth;
         public const double PanelMinWidth = 440;
         private const double PanelShare = 0.45;
+        // Tuning: "Remove from library" at Playnite's default font size, padding included; Add gets the same
+        public const double ToggleWidth = 164;
         public const double ShotHeight = BrowseViewModel.ShotHeight;
         // Tuning: the narrowest the search box gets before the filters move to a second line
         public const double SearchMinWidth = 200;

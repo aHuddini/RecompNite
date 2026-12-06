@@ -400,6 +400,13 @@
                                     <DataTrigger Binding="{Binding IsMain}" Value="True">
                                         <Setter TargetName="Action" Property="FontWeight" Value="Bold"/>
                                     </DataTrigger>
+                                    <!-- Add and Remove the same width, so Install does not move when the game is added -->
+                                    <DataTrigger Binding="{Binding Action}" Value="{x:Static lib:BrowseAction.AddToLibrary}">
+                                        <Setter TargetName="Action" Property="MinWidth" Value="{x:Static ui:BrowseView.ToggleWidth}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Action}" Value="{x:Static lib:BrowseAction.RemoveFromLibrary}">
+                                        <Setter TargetName="Action" Property="MinWidth" Value="{x:Static ui:BrowseView.ToggleWidth}"/>
+                                    </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
