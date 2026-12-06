@@ -14,6 +14,12 @@ You need your own copy of each original game. RecompNite never downloads, hosts 
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
+## Why use it
+
+- Every recomp and decomp port in the launcher you already use, with no GitHub release pages to dig through.
+- Install, play and update ports like any other game, with your saves backed up.
+- A quick view of the recomp catalog, to keep track of what to play in couch gaming sessions.
+
 ## Install
 
 1. Download the `.pext` from [Releases](https://github.com/aHuddini/RecompNite/releases).
@@ -59,6 +65,11 @@ Pick a game for its details. About has screenshots and the game's story; Port ha
 - `.7z` downloads haven't been tested on real files.
 - Extra discs and keys that some ports ask for aren't supported yet.
 
+## Planned
+
+- Projects from sources beyond RecompLauncher.
+- A fullscreen catalog viewer that works with a controller.
+
 ## Data sources and licensing
 
 RecompNite is a front end. Almost everything it shows comes from somewhere else, and each source keeps its own terms.
@@ -69,7 +80,6 @@ RecompNite is a front end. Almost everything it shows comes from somewhere else,
 | The catalog: games, ports, ratings, labels, platform strips | [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)), read from its site. Each release carries a copy so a first start works offline. | RecompLauncher's. Not covered by this repo's license. RecompLauncher's code is GPL-3.0. |
 | Game descriptions and screenshots | IGDB, through RecompLauncher's catalog and Playnite's metadata service | IGDB's |
 | Ports | Each port's own GitHub releases, downloaded when you install | Each port's own license |
-| Strips for Dreamcast, Saturn, 3DS, Vita and mobile | RecompNite, plain names, no logos | MIT |
 | Game files | Nowhere. RecompNite never downloads, hosts or looks for them. | |
 
 Console and game names belong to their owners. RecompNite isn't affiliated with RecompLauncher, IGDB, any port, or any console maker. If you run one of these sources and want something changed, [open an issue](https://github.com/aHuddini/RecompNite/issues).
