@@ -269,6 +269,14 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void OpenTab_TheOneLastChosen_PortWhenThereIsNoAbout()
+        {
+            Assert.That(Browse.OpenTab(BrowseTab.About, true), Is.EqualTo(BrowseTab.About));
+            Assert.That(Browse.OpenTab(BrowseTab.Port, true), Is.EqualTo(BrowseTab.Port));
+            Assert.That(Browse.OpenTab(BrowseTab.About, false), Is.EqualTo(BrowseTab.Port));
+        }
+
+        [Test]
         public void PanelWidth_ItsWidest_ThenItsShareOfTheView_NeverUnderItsNarrowest()
         {
             Assert.That(Browse.PanelWidth(1400, 440, 560, 0.45), Is.EqualTo(560));

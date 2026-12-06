@@ -21,7 +21,8 @@ using RecompNite.UI;
 namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
-    // -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda), -shot, -narrow (1000x800 at 150%)
+    // -badges, -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
+    // -port-many, -added (the same panel once in the library), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -163,6 +164,27 @@ namespace RenderBrowse
                 Console.WriteLine(vm.Details.Project.App.Repo + ": " + (vm.Details.Shots?.Count ?? 0) + " screenshots");
             }
             OpenGame("Majora", prefix + "-details-zelda.png");
+            // the Port tab of a game with many ports
+            vm.ShowTab(BrowseTab.Port);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-port-many.png"));
+            Console.WriteLine("ports: " + vm.Details.Cards.Count + ", selected " + vm.Details.Cards.Single(c => c.Selected).Row.Name);
+            // Add to library: the buttons keep their slots
+            var majora = vm.Details.Tile.Entry.GameId;
+            library[majora] = new LibraryGame { Id = Guid.NewGuid() };
+            vm.RefreshState();
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-added.png"));
+            Console.WriteLine("added: " + string.Join(" | ", vm.Details.Actions.Select(a => a.Text)));
+            library.Remove(majora);
+            vm.RefreshState();
+            // one port: its single card, selected
+            var single = shown.First(t => t.Entry.Projects.Count == 1);
+            vm.Open(single);
+            Pump(() => false, TimeSpan.FromMilliseconds(600));
+            Save(window, 1, Path.Combine(output, prefix + "-port-single.png"));
+            Console.WriteLine("single port: " + single.Name);
+            vm.ShowTab(BrowseTab.About);
             OpenGame("SSX Tricky", prefix + "-details.png");
             vm.ShowShot(vm.Details.Shots[0]);
             Pump(() => vm.Details.Shot != null, ImageWait);
@@ -177,6 +199,11 @@ namespace RenderBrowse
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Pump(() => ShownTiles((FrameworkElement)narrow.Content).All(t => t.Cover != null), ImageWait);
             Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow.png"));
+            // the panel at its share of a narrow view, beside the shelves
+            narrowVm.Open(narrowVm.Rows.SelectMany(r => r.Items).First(t => t.Name.IndexOf("Majora", StringComparison.OrdinalIgnoreCase) >= 0));
+            Pump(() => narrowVm.Details?.Hero != null && narrowVm.Details.Shots != null, ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow-details.png"));
             narrow.Close();
 
             // narrower still: the filters take a second line

@@ -14,6 +14,14 @@
             <Setter Property="MinWidth" Value="64"/>
             <EventSetter Event="Checked" Handler="Show_Checked"/>
         </Style>
+        <!-- the panel's tabs, like the filters; Click, not Checked: a tab the game opens on is not the player's choice -->
+        <Style x:Key="PanelTab" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+            <Setter Property="GroupName" Value="PanelTab"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="MinWidth" Value="80"/>
+            <EventSetter Event="Click" Handler="Tab_Click"/>
+        </Style>
         <!-- collapsed while the Tag is null -->
         <Style x:Key="Hidden" TargetType="FrameworkElement">
             <Style.Triggers>
@@ -412,8 +420,14 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- the port's README pictures; nothing when it has none -->
-                    <ItemsControl ItemsSource="{Binding Shots}" Tag="{Binding Shots}" Style="{StaticResource Hidden}" Margin="20,6,0,0" Focusable="False">
+                    <StackPanel Orientation="Horizontal" Margin="20,8,20,4">
+                        <RadioButton Style="{StaticResource PanelTab}" Content="About" Tag="{x:Static lib:BrowseTab.About}" IsChecked="{Binding IsAbout, Mode=OneWay}"/>
+                        <RadioButton Style="{StaticResource PanelTab}" Content="Port" Tag="{x:Static lib:BrowseTab.Port}" IsChecked="{Binding IsPort, Mode=OneWay}"/>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsAbout, Converter={StaticResource Visible}}">
+                    <!-- the game's screenshots, else the port's README pictures; nothing when there are none -->
+                    <ItemsControl ItemsSource="{Binding Shots}" Tag="{Binding Shots}" Style="{StaticResource Hidden}" Margin="20,10,0,0" Focusable="False">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
                                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
@@ -453,33 +467,51 @@
                     <TextBlock Text="{Binding ShotsCredit}" Tag="{Binding ShotsCredit}" Style="{StaticResource HiddenText}" Margin="20,0,20,0"
                                FontSize="12" Foreground="{DynamicResource TextBrushDarker}"/>
 
-                    <StackPanel Margin="20,0,20,0">
-                        <StackPanel Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
-                            <TextBlock Text="About the game" Style="{StaticResource PanelHeading}"/>
-                            <TextBlock Text="{Binding Description.Summary}" Tag="{Binding Description.Summary}" Style="{StaticResource HiddenText}"
-                                       TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextBrush}"/>
-                            <TextBlock Text="{Binding Description.Facts}" Tag="{Binding Description.Facts}" Style="{StaticResource HiddenText}"
-                                       Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
-                        </StackPanel>
+                    <StackPanel Margin="20,12,20,0" Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding Description.Summary}" Tag="{Binding Description.Summary}" Style="{StaticResource HiddenText}"
+                                   TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding Description.Facts}" Tag="{Binding Description.Facts}" Style="{StaticResource HiddenText}"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                    </StackPanel>
+                    </StackPanel>
 
-                        <TextBlock Text="This port" Style="{StaticResource PanelHeading}"/>
-                        <ComboBox x:Name="ProjectChoice" ItemsSource="{Binding Projects}" DisplayMemberPath="Name"
-                                  SelectedValuePath="App.Id" SelectedValue="{Binding Project.App.Id, Mode=OneWay}"
-                                  SelectionChanged="Project_SelectionChanged"
-                                  Visibility="{Binding ManyProjects, Converter={StaticResource Visible}}"/>
-                        <TextBlock Text="{Binding Project.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextBrush}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ManyProjects}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding Project.Facts}" Margin="0,6,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                    <!-- every port of the game as a card; a click picks the one the panel, Play and the library follow -->
+                    <StackPanel Margin="20,10,20,0" Visibility="{Binding IsPort, Converter={StaticResource Visible}}">
+                        <ItemsControl ItemsSource="{Binding Cards}" IsEnabled="{Binding Idle}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Click="Card_Click" Margin="0,0,0,6" Cursor="Hand" ToolTip="{Binding Row.App.Repo}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Box" Padding="12,8" BorderThickness="2" CornerRadius="4"
+                                                        BorderBrush="{DynamicResource PanelSeparatorBrush}" Background="Transparent">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Row.Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBrush}"/>
+                                                        <TextBlock Text="{Binding Row.Summary}" Margin="0,2,0,4" Foreground="{DynamicResource TextBrushDarker}"/>
+                                                        <ui:PillsControl Pills="{Binding Row.CardPills}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                                        <Setter TargetName="Box" Property="Background" Value="#1AFFFFFF"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding Project.Facts}" Margin="0,10,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
                         <ui:PillsControl Pills="{Binding Project.Pills}"/>
                         <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>

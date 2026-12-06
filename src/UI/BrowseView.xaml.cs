@@ -337,12 +337,14 @@ namespace RecompNite.UI
             Tiles.Focus();
         }
 
-        private void Project_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void Card_Click(object sender, RoutedEventArgs e)
         {
-            // only the player's own pick; the list also changes when another game opens or the panel refreshes
-            if (!(ProjectChoice.IsDropDownOpen || ProjectChoice.IsKeyboardFocusWithin) || !(ProjectChoice.SelectedItem is ProjectRow row)) return;
-            // after the list has closed: choosing may ask the player something
-            Dispatcher.BeginInvoke(new Action(() => _vm.ChooseProject(row)));
+            if ((sender as FrameworkElement)?.DataContext is PortCard card && !card.Selected) _vm.ChooseProject(card.Row);
+        }
+
+        private void Tab_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is BrowseTab tab) _vm.ShowTab(tab);
         }
 
         private void View_PreviewKeyDown(object sender, KeyEventArgs e)

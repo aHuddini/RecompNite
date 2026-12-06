@@ -9,6 +9,9 @@ namespace RecompNite.Library
 
     public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, ShowInLibrary }
 
+    // the details panel's tabs: the game, or its ports
+    public enum BrowseTab { About, Port }
+
     // A row of the page: a section heading (Items empty), the section's shelf (one sideways row of all its games) or,
     // once the player asks to see them all, a row of the wrapped grid. Key names the section it is in.
     public class BrowseRow<T>
@@ -237,6 +240,9 @@ namespace RecompNite.Library
         // top; 0 when the row ends above it.
         public static double CaptionTop(double? rowBottom, double? buttonsBottom, double fallback) =>
             Math.Max(0, rowBottom ?? buttonsBottom ?? fallback);
+
+        // the tab a game's panel opens on: the one the player last chose, but Port when there is nothing to say about the game
+        public static BrowseTab OpenTab(BrowseTab chosen, bool hasAbout) => hasAbout ? chosen : BrowseTab.Port;
 
         // the details panel: its widest, unless that is more than its share of the view; never under its narrowest
         public static double PanelWidth(double view, double narrowest, double widest, double share) =>

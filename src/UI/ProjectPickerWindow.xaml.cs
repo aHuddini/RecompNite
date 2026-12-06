@@ -18,6 +18,9 @@ namespace RecompNite.UI
         public string Name => string.IsNullOrWhiteSpace(App.Name) ? App.Id : App.Name;
         public IReadOnlyList<Pill> Pills { get; }
         public string Facts { get; }
+        // a port card's line and pills: stars and last release; installed, recommended, flagged
+        public string Summary { get; }
+        public IReadOnlyList<Pill> CardPills { get; }
         public string Needs { get; }
         // only on the recommended row
         public string Reason { get; }
@@ -28,12 +31,13 @@ namespace RecompNite.UI
             var pills = PillBuilder.For(entry, app, installed, null, delisted).ToList();
             if (installed != null) pills.Insert(0, new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = installed.Folder });
             Pills = pills;
+            CardPills = pills.Where(p => p.Text == "Installed" || p.Text == "Recommended" || p.Kind == PillKind.Bad).ToList();
 
             var released = DateTime.TryParse(app.Released, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
                 ? "Last release " + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : "Last release not stated";
-            Facts = app.Stars.ToString("N0", CultureInfo.CurrentCulture) + " stars · " + released + " · "
-                + app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases");
+            Summary = app.Stars.ToString("N0", CultureInfo.CurrentCulture) + " stars · " + released;
+            Facts = Summary + " · " + app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases");
             Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
             Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
         }

@@ -80,6 +80,13 @@ namespace RecompNite.UI
         public bool IsMain { get; set; }
     }
 
+    // one port in the panel's Port tab; Selected is the one the panel shows
+    public class PortCard
+    {
+        public ProjectRow Row { get; set; }
+        public bool Selected { get; set; }
+    }
+
     // the dashboard's figures
     public class BrowseStats
     {
@@ -106,11 +113,27 @@ namespace RecompNite.UI
         private IReadOnlyList<BrowseShot> _shots;
         private string _shotsCredit;
         private bool _busy;
+        private BrowseTab _tab;
 
         public BrowseTile Tile { get; }
         public IReadOnlyList<ProjectRow> Projects { get; private set; }
         public ProjectRow Project { get; private set; }
-        public bool ManyProjects => Projects.Count > 1;
+        public IReadOnlyList<PortCard> Cards { get; private set; }
+
+        public BrowseTab Tab
+        {
+            get => _tab;
+            set
+            {
+                _tab = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsAbout));
+                OnPropertyChanged(nameof(IsPort));
+            }
+        }
+
+        public bool IsAbout => _tab == BrowseTab.About;
+        public bool IsPort => _tab == BrowseTab.Port;
         public IReadOnlyList<BrowseActionItem> Actions { get; private set; }
         public GameDescription Description { get; private set; }
         public string HeroUrl => GameMetadataMapper.HeroUrl(Tile.Entry, Tile.Project);
@@ -165,6 +188,7 @@ namespace RecompNite.UI
         {
             Projects = ProjectPickerWindow.RowsFor(Tile.Entry, _host.Installed, false);
             Project = Projects.FirstOrDefault(r => r.App.Id == Tile.Project.Id) ?? Projects[0];
+            Cards = Projects.Select(r => new PortCard { Row = r, Selected = r == Project }).ToList();
             Description = GameDescription.For(Tile.Entry, Project.App);
             var actions = Browse.Actions(Tile.InLibrary, Tile.Installed, Tile.UpdateTag != null);
             Actions = actions.Select(a => new BrowseActionItem { Action = a, Text = Label(a), IsMain = a == BrowseAction.Install || a == BrowseAction.Play }).ToList();
@@ -226,6 +250,8 @@ namespace RecompNite.UI
         private readonly Dictionary<string, bool> _choices;
         // each shelf's first tile on screen, by section, for up and down; cleared with the rows
         private readonly Dictionary<string, int> _starts = new Dictionary<string, int>();
+        // the panel tab the player last chose, this session
+        private BrowseTab _tab = BrowseTab.About;
 
         public BrowseViewModel(BrowseHost host)
         {
@@ -478,6 +504,7 @@ namespace RecompNite.UI
                 return;
             }
             var details = new BrowseDetails(tile, _host);
+            details.Tab = Browse.OpenTab(_tab, details.Description.HasAbout);
             Details = details;
             LoadHero(details);
             LoadShots(details);
@@ -489,6 +516,13 @@ namespace RecompNite.UI
         }
 
         public void Close() => Details = null;
+
+        // a tab clicked: shown, and the one the next game opens on
+        public void ShowTab(BrowseTab tab)
+        {
+            _tab = tab;
+            if (_details != null) _details.Tab = tab;
+        }
 
         public void Realize(BrowseTile tile)
         {
