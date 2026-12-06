@@ -74,7 +74,7 @@ namespace RenderBrowse
                 {
                     Entries = entries,
                     PlatformNames = catalog.Origins.Where(o => o?.Id != null).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First().Name),
-                    Labels = catalog.Labels
+                    Labels = PlatformLabel.WithOwn(catalog.Labels, Path.Combine(root, "catalog", "strips"))
                 }),
                 Library = () => library,
                 CurrentProject = e => e.Projects.First(p => p.Id == e.DefaultProjectId),

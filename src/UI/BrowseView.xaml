@@ -177,7 +177,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" Background="{DynamicResource GridItemBackgroundBrush}">
-                    <ui:CaseCover Cover="{Binding Cover}" Label="{Binding Label}"/>
+                    <ui:CaseCover Cover="{Binding Cover}" Label="{Binding Label}" Muted="{Binding Muted}"/>
                 </Border>
                 <Border x:Name="Hover" Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="2"
                         BorderBrush="{DynamicResource HoverBrush}" Visibility="Collapsed"/>
@@ -609,7 +609,14 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="{Binding Project.Facts}" Margin="0,10,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                        <!-- who makes the port, and its GitHub page -->
+                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}">
+                            <Run Text="By"/>
+                            <Run Text="{Binding Project.Author, Mode=OneWay, TargetNullValue='an unnamed author'}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                            <Run Text="·"/>
+                            <Hyperlink Click="Repo_Click" ToolTip="{Binding Project.RepoUrl}" Foreground="{DynamicResource GlyphBrush}">GitHub</Hyperlink>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Project.Facts}" Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
                         <ui:PillsControl Pills="{Binding Project.Pills}"/>
                         <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
                                    Margin="0,10,0,0" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource TextBrush}"/>

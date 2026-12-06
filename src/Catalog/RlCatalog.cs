@@ -43,6 +43,8 @@ namespace RecompNite.Catalog
         [JsonProperty("game")] public string Game { get; set; }
         [JsonProperty("origin")] public string Origin { get; set; }
         [JsonProperty("repo")] public string Repo { get; set; }
+        // who makes the port, as the catalog names them
+        [JsonProperty("author")] public string Author { get; set; }
         [JsonProperty("version")] public string Version { get; set; }
         [JsonProperty("tag")] public string Tag { get; set; }
         [JsonProperty("released")] public string Released { get; set; }

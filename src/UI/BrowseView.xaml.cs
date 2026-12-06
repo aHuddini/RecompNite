@@ -357,6 +357,8 @@ namespace RecompNite.UI
 
         private void History_Click(object sender, RoutedEventArgs e) => _vm.ShowHistory();
 
+        private void Repo_Click(object sender, RoutedEventArgs e) => _vm.Visit(_vm.Details?.Project?.RepoUrl);
+
         private void Shot_Click(object sender, RoutedEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is BrowseShot shot) _vm.ShowShot(shot);

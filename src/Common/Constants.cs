@@ -35,6 +35,8 @@ namespace RecompNite.Common
         public const string BundledCuratedFile = "curated.json";
         // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
         public const string ThumbnailFolder = "thumbs";
+        // inside BundledFolder: RecompNite's own case-top strips, <origin>.png, for platforms the catalog has none for
+        public const string StripsFolder = "strips";
         // in the add-on's data folder: which Recomps view sections the player closed or opened
         // versioned: choices saved under earlier defaults would hide today's (Curated and All games open, the platforms
         // closed), so a new default means a new file

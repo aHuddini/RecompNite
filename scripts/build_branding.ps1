@@ -21,11 +21,11 @@ function Export-Png {
 
     # Edge reports success on stderr; PS 5.1 turns that into a NativeCommandError,
     # so run it through cmd and discard both streams.
-    $args = "--headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 " +
+    $edgeArgs = "--headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 " +
             "--default-background-color=00000000 " +
             "--screenshot=`"$PngPath`" --window-size=$Width,$Height " +
             "--user-data-dir=`"$tmp`" `"$uri`""
-    cmd /c "`"$edge`" $args >nul 2>&1"
+    cmd /c "`"$edge`" $edgeArgs >nul 2>&1"
 
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
@@ -61,6 +61,14 @@ foreach ($f in Get-ChildItem $brand -Filter "layer-*.svg") {
     $png = Join-Path $brand ($f.BaseName + ".png")
     if ($f.BaseName -like "*icon*") { Export-Png $f.FullName $png 256 256 }
     else { Export-Png $f.FullName $png 640 256 }
+}
+
+# Case-top strips for platforms the catalog has none for; shipped in the add-on's catalog folder
+Write-Host "`nCase-top strips..." -ForegroundColor Cyan
+$strips = Join-Path $root "catalog\strips"
+New-Item -ItemType Directory -Force $strips | Out-Null
+foreach ($f in Get-ChildItem (Join-Path $brand "strips") -Filter "*.svg") {
+    Export-Png $f.FullName (Join-Path $strips ($f.BaseName + ".png")) 600 104
 }
 
 # The extension icon Playnite displays - lives at the project root

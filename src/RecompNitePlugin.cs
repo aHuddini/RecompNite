@@ -746,7 +746,8 @@ namespace RecompNite
             _entries = entries;
             var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var o in (catalog.Origins ?? new List<RlOrigin>()).Where(o => o?.Id != null)) names[o.Id] = o.Name;
-            var browse = new BrowseCatalog { Entries = unique, PlatformNames = names, Labels = catalog.Labels };
+            var strips = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder, Common.Constants.StripsFolder);
+            var browse = new BrowseCatalog { Entries = unique, PlatformNames = names, Labels = PlatformLabel.WithOwn(catalog.Labels, strips) };
             _browseCatalog = browse;
             _sidebar?.CatalogChanged(browse);
             return entries;

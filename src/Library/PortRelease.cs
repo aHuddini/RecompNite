@@ -8,6 +8,9 @@ namespace RecompNite.Library
     // a port's own release dates from the catalog; the game's release date is in its about data, not here
     public static class PortRelease
     {
+        // Tuning: remote text on one line of the Port tab; real authors run to about 25 characters
+        private const int MaxAuthor = 60;
+
         // the port's latest release, UTC: released_at, else the day in released; null when the catalog has neither
         public static DateTime? Latest(RlApp app) => Date(app?.ReleasedAt) ?? Date(app?.Released);
 
@@ -24,6 +27,14 @@ namespace RecompNite.Library
                 parts.Add("Latest " + (tag ?? "release") + (latest != null ? " on " + Day(latest.Value) : ""));
             if (app.Releases > 0) parts.Add(app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases"));
             return string.Join(" · ", parts);
+        }
+
+        // who makes the port: the catalog's author on one line, else the owner of its GitHub repo; null when neither
+        public static string Author(RlApp app)
+        {
+            var author = app?.Author == null ? null : string.Join(" ", app.Author.Split(new char[0], StringSplitOptions.RemoveEmptyEntries));
+            if (!string.IsNullOrEmpty(author)) return author.Length <= MaxAuthor ? author : author.Substring(0, MaxAuthor - 1) + "…";
+            return SafeUrl.GitHubRepo(app?.Repo) == null ? null : app.Repo.Trim().Split('/')[0];
         }
 
         private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

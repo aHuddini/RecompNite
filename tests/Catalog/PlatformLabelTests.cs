@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using RecompNite.Catalog;
 
@@ -59,6 +60,28 @@ namespace RecompNite.Tests.Catalog
             Assert.That(With("{\"n64\":{\"src\":\"https://recompstore.com/n64.png\",\"a\":5}}").LabelFor("arcade"), Is.Null);
             Assert.That(CatalogParser.Parse("{\"catalogVersion\":1,\"apps\":[]}").LabelFor("n64"), Is.Null);
             Assert.That(With("[]").LabelFor(null), Is.Null);
+        }
+
+        [Test]
+        public void WithOwn_AddsOwnStripsOnlyWhereTheCatalogHasNone()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "recompnite-strips-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                File.WriteAllBytes(Path.Combine(dir, "dc.png"), new byte[0]);
+                File.WriteAllBytes(Path.Combine(dir, "N64.png"), new byte[0]);
+                var catalog = With("{\"n64\":{\"src\":\"https://recompstore.com/n64.png\",\"a\":5}}");
+
+                var all = PlatformLabel.WithOwn(catalog.Labels, dir);
+
+                Assert.That(all["n64"].Url, Is.EqualTo("https://recompstore.com/n64.png"));
+                Assert.That(all["n64"].File, Is.Null);
+                Assert.That(all["DC"].File, Is.EqualTo(Path.Combine(dir, "dc.png")));
+                Assert.That((all["dc"].Push, all["dc"].Aspect), Is.EqualTo((true, 600.0 / 104)));
+                Assert.That(PlatformLabel.WithOwn(catalog.Labels, Path.Combine(dir, "missing")).Keys, Is.EquivalentTo(new[] { "n64" }));
+            }
+            finally { Directory.Delete(dir, true); }
         }
     }
 }

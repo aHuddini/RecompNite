@@ -31,6 +31,8 @@ namespace RecompNite.UI
         public Guid? LibraryId { get; private set; }
         public bool InLibrary => LibraryId != null;
         public bool Installed { get; private set; }
+        // its cover is drawn part grey until it is installed
+        public bool Muted => !Installed;
         // Playnite's own Favorite and UserScore on the library game; never for a game not in the library
         public bool Favorite { get; private set; }
         public int? Score { get; private set; }

@@ -11,6 +11,14 @@ namespace RecompNite.UI
     // the label pushes it, above it. Until the strip has loaded, or where the platform has none, the art fills the cover.
     public class CaseCover : Grid
     {
+        // Tuning: how far an uninstalled game's cover goes toward grey; enough to tell at a glance, not so far the art is lost
+        private const double MutedAmount = 0.45;
+        // one shared, frozen effect for every muted cover
+        private static readonly DesaturateEffect Muting = MakeMuting();
+
+        public static readonly DependencyProperty MutedProperty = DependencyProperty.Register(
+            nameof(Muted), typeof(bool), typeof(CaseCover), new PropertyMetadata(false, (d, e) => ((CaseCover)d).Effect = (bool)e.NewValue ? Muting : null));
+
         public static readonly DependencyProperty CoverProperty = DependencyProperty.Register(
             nameof(Cover), typeof(ImageSource), typeof(CaseCover), new PropertyMetadata(null, (d, e) => ((CaseCover)d)._art.Source = (ImageSource)e.NewValue));
 
@@ -31,6 +39,20 @@ namespace RecompNite.UI
         {
             get => (PlatformLabel)GetValue(LabelProperty);
             set => SetValue(LabelProperty, value);
+        }
+
+        // true: the cover and its strip drawn part grey, for a game not installed
+        public bool Muted
+        {
+            get => (bool)GetValue(MutedProperty);
+            set => SetValue(MutedProperty, value);
+        }
+
+        private static DesaturateEffect MakeMuting()
+        {
+            var effect = new DesaturateEffect { Amount = MutedAmount };
+            effect.Freeze();
+            return effect;
         }
 
         public CaseCover()

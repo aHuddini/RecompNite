@@ -24,6 +24,9 @@ namespace RecompNite.UI
         public string Needs { get; }
         // only on the recommended row
         public string Reason { get; }
+        // who makes it, and its GitHub page; null when the catalog gives neither or the repo is not a plain owner/name
+        public string Author { get; }
+        public string RepoUrl { get; }
 
         public ProjectRow(LibraryEntry entry, RlApp app, InstallRecord installed, bool delisted)
         {
@@ -42,6 +45,8 @@ namespace RecompNite.UI
             Facts = port.Length == 0 ? stars : stars + " · " + port;
             Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
             Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
+            Author = PortRelease.Author(app);
+            RepoUrl = SafeUrl.GitHubRepo(app.Repo);
         }
     }
 

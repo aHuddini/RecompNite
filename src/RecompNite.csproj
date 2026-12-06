@@ -18,10 +18,15 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Resource Include="UI\Desaturate.ps" />
         <None Include="..\extension.yaml">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
         <None Include="..\icon.png">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
+        <None Include="..\catalog\strips\*.png">
+            <Link>catalog\strips\%(Filename)%(Extension)</Link>
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
         <None Include="..\catalog\curated.json">

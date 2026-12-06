@@ -9,6 +9,15 @@ namespace RecompNite.Tests.Library
     public class PortReleaseTests
     {
         [Test]
+        public void Author_TheCatalogsOnOneLine_ElseTheRepoOwner()
+        {
+            Assert.That(PortRelease.Author(new RlApp { Author = "  Gi Z\ncesi ", Repo = "x/y" }), Is.EqualTo("Gi Z cesi"));
+            Assert.That(PortRelease.Author(new RlApp { Author = " ", Repo = "GiZcesi/OpenTricky" }), Is.EqualTo("GiZcesi"));
+            Assert.That(PortRelease.Author(new RlApp { Repo = "../x" }), Is.Null);
+            Assert.That(PortRelease.Author(new RlApp { Author = new string('a', 100) }).Length, Is.EqualTo(60));
+        }
+
+        [Test]
         public void Facts_FirstLatestAndCount_FromTheCatalog()
         {
             var app = new RlApp { First = "2026-10-04", Tag = "v0.1.6", Version = "0.1.6", ReleasedAt = "2026-11-13T23:17:52Z", Released = "2026-11-13", Releases = 7 };
