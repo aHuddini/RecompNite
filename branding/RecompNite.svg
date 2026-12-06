@@ -16,6 +16,6 @@
   <!-- Layer 3: wordmark - "RecompNite", Nite in accent -->
   <g id="wordmark" font-family="Segoe UI, Arial, sans-serif" font-weight="700">
     <text x="244" y="144" font-size="62" fill="#F5F7FA">Recomp<tspan fill="url(#acc)">Nite</tspan></text>
-    <text x="248" y="180" font-size="18" font-weight="400" fill="#93a3c0" letter-spacing="1.5">PC RECOMPS CATALOG</text>
+    <text x="248" y="180" font-size="16" font-weight="400" fill="#93a3c0" letter-spacing="1.5">PC RECOMPS CATALOG · PLAYNITE</text>
   </g>
 </svg>
