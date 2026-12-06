@@ -189,6 +189,9 @@
                 <DataTrigger Binding="{Binding (ui:BrowseView.Section), ElementName=Tile}" Value="{x:Static lib:Browse.RecentKey}">
                     <Setter TargetName="TilePills" Property="Pills" Value="{Binding RecentPills}"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding (ui:BrowseView.Section), ElementName=Tile}" Value="{x:Static lib:Browse.YoursKey}">
+                    <Setter TargetName="TilePills" Property="Pills" Value="{Binding RecentPills}"/>
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 

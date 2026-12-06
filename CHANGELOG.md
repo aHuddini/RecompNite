@@ -21,3 +21,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Favorite heart and five-star rating in the Recomps view panel, kept in Playnite's own Favorite and User Score; a heart on favorited covers, a Favorites filter and a favorites count in the header.
 - Port tab release data (first release, latest tag and date, release count) and an update history of the newest five releases as plain text, with Show all opening the full history.
 - Recently updated section: the 30 games with the newest port releases, newest first, each tile showing how long ago.
+- Updates for your games section after Curated: library and curated games with a port released in the last 14 days, newest first.
