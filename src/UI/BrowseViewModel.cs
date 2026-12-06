@@ -67,7 +67,7 @@ namespace RecompNite.UI
             PlatformLabel label = null;
             if (entry.Origin != null) catalog.PlatformNames?.TryGetValue(entry.Origin, out platform);
             if (entry.Origin != null) catalog.Labels?.TryGetValue(entry.Origin, out label);
-            Pills = PillBuilder.ForTile(entry, Project, platform, Record, inLibrary, Installed, UpdateTag, label);
+            Pills = PillBuilder.ForTile(entry, Project, platform, Record, Installed, UpdateTag, label);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }

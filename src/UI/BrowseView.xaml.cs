@@ -21,9 +21,11 @@ namespace RecompNite.UI
         public static readonly Thickness RowMargin = new Thickness(12, 0, 0, 0);
         // a tile and its margins, the step a shelf scrolls in
         private static readonly double Stride = TileWidth + TileMargin.Left + TileMargin.Right;
-        // Tuning: a shelf's page arrows, centred on its height
+        // Tuning: a shelf's page arrows, at its ends, just above its middle: over the top row's name and pills, clear of
+        // the bottom row's cover corner where the library badge is
         public const double ArrowWidth = 36;
         public const double ArrowHeight = 72;
+        public static readonly Thickness ArrowMargin = new Thickness(0, 0, 0, ArrowHeight);
         // a touchpad's sideways swipe or a tilted wheel; WPF on .NET 4.6.2 raises no event for it
         private const int WM_MOUSEHWHEEL = 0x020E;
         public const double PanelWidth = BrowseViewModel.HeroWidth;

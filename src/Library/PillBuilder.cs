@@ -67,10 +67,10 @@ namespace RecompNite.Library
         }
 
         // what a tile shows: the platform the port comes from, "Flagged" when the scan flagged the project's download,
-        // then where the game stands, if anywhere (an update, else installed, else in the library). The tile drops a pill
-        // that does not fit, so Flagged wins over the state. Ratings and AI use are in the panel.
+        // then "Update" when there is one. In the library and installed are the cover's corner badge. The tile drops a
+        // pill that does not fit, so Flagged wins over Update. Ratings and AI use are in the panel.
         // label: the platform's banner strip, which the platform pill shows instead of its name
-        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, string platformName, InstallRecord record, bool inLibrary, bool installed, string latestTag,
+        public static IReadOnlyList<Pill> ForTile(LibraryEntry e, RlApp project, string platformName, InstallRecord record, bool installed, string latestTag,
             PlatformLabel label = null)
         {
             var pills = new List<Pill>();
@@ -84,8 +84,6 @@ namespace RecompNite.Library
             }
             if (installed && !string.IsNullOrEmpty(latestTag) && UpdateService.IsUpdate(record, new GhRelease { TagName = latestTag }))
                 pills.Add(new Pill { Text = "Update", Kind = PillKind.Info, Tooltip = latestTag });
-            else if (installed) pills.Add(new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = record?.Folder });
-            else if (inLibrary) pills.Add(new Pill { Text = "In library", Kind = PillKind.Neutral });
             return pills;
         }
         private static Pill Rating(LibraryEntry e) => string.IsNullOrWhiteSpace(e.Curated?.Rating) ? null

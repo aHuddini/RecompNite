@@ -52,7 +52,7 @@ offline it reuses the last one and fails only when there is none.
 
 Curate: `powershell -ExecutionPolicy Bypass -File scripts/curate.ps1` opens a page (`scripts/out/curator.html`) to edit `catalog/curated.json`; rebuild and package to bundle the list.
 
-Recomps view render (the owner reviews UI by image): `dotnet run -c Release --project tools/RenderBrowse -- <folder> [prefix]` writes `<prefix>-default.png` (shelves), `-swiped` (a touchpad swipe sent as WM_MOUSEHWHEEL), `-search`, `-showall`, `-platform` (one platform from the drop-down), `-details` + `-shot` (README screenshots, so online), `-details-zelda`, `-narrow` (150%) and `-wrap` from the catalog snapshot (prefix `sidebar` by default), without Playnite, under a stand-in for Playnite's caption row (title, sync button, window buttons); the view must start below it. Read them after any change to the view.
+Recomps view render (the owner reviews UI by image): `dotnet run -c Release --project tools/RenderBrowse -- <folder> [prefix]` writes `<prefix>-default.png` (shelves), `-badges` (Curated open: the library and installed corner badges), `-swiped` (a touchpad swipe sent as WM_MOUSEHWHEEL), `-search`, `-showall`, `-platform` (one platform from the drop-down), `-details` + `-shot` (README screenshots, so online), `-details-zelda`, `-narrow` (150%) and `-wrap` from the catalog snapshot (prefix `sidebar` by default), without Playnite, under a stand-in for Playnite's caption row (title, sync button, window buttons); the view must start below it. Read them after any change to the view.
 
 ## Architecture
 

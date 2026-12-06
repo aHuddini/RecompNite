@@ -96,6 +96,13 @@ namespace RenderBrowse
             Console.WriteLine("default: " + Headings());
             Console.WriteLine("tiles on screen: " + ShownTiles(view).Count + " of " + vm.Rows.Sum(r => r.Items.Count) + " in the rows");
 
+            // Curated opened: its first game installed (green badge), its second in the library (navy)
+            vm.Toggle(Browse.CuratedKey);
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-badges.png"));
+            vm.Toggle(Browse.CuratedKey);
+            Settle();
+
             // a touchpad swipe right over the first shelf, as Windows sends it: the shelf moves along, both arrows show
             var shelf = Find<ItemsControl>(tiles, i => i.DataContext is BrowseRow<BrowseTile> r && r.Shelf);
             var shelfViewer = (ScrollViewer)VisualTreeHelper.GetChild(shelf, 0);

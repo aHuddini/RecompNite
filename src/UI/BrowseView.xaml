@@ -113,6 +113,7 @@
             <Setter Property="Width" Value="{x:Static ui:BrowseView.ArrowWidth}"/>
             <Setter Property="Height" Value="{x:Static ui:BrowseView.ArrowHeight}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="{x:Static ui:BrowseView.ArrowMargin}"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Visibility" Value="Collapsed"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -150,6 +151,13 @@
                 <Border Height="{x:Static ui:BrowseView.TileCoverHeight}" BorderThickness="3"
                         BorderBrush="{DynamicResource GlyphBrush}"
                         Visibility="{Binding IsCurrent, Converter={StaticResource Visible}}"/>
+                <!-- in the library: a check on the cover's corner, green once installed; the white ring keeps it on dark covers -->
+                <Border x:Name="Badge" Width="22" Height="22" CornerRadius="11" Margin="0,6,6,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Background="#1E3A8A" BorderBrush="White" BorderThickness="1.5"
+                        ToolTip="In your library" Visibility="{Binding InLibrary, Converter={StaticResource Visible}}">
+                    <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
                 <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="0,6,0,4" FontSize="14"
                            Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
                 <!-- one line: a pill that would wrap is left out rather than cut -->
@@ -159,6 +167,10 @@
                 <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
                     <Setter TargetName="Hover" Property="Visibility" Value="Visible"/>
                 </Trigger>
+                <DataTrigger Binding="{Binding Installed}" Value="True">
+                    <Setter TargetName="Badge" Property="Background" Value="#2E7D32"/>
+                    <Setter TargetName="Badge" Property="ToolTip" Value="Installed"/>
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 

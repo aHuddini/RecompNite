@@ -303,7 +303,7 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void TilePills_PlatformThenFlaggedThenOneState_NoRatingsOrAi()
+        public void TilePills_PlatformThenFlaggedThenUpdate_NoLibraryStateRatingsOrAi()
         {
             var app = new RlApp { Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "red" } } };
             var clean = new RlApp { Id = "p", Stars = 1, Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "clean" } } };
@@ -316,16 +316,16 @@ namespace RecompNite.Tests.Library
             var record = new InstallRecord { AppId = "p", Tag = "v1" };
             IEnumerable<string> Texts(IEnumerable<Pill> pills) => pills.Select(p => p.Text);
 
-            Assert.That(Texts(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, false, null)), Is.EqualTo(new[] { "Xbox 360" }));
-            Assert.That(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, false, null)[0].Tooltip, Is.EqualTo("Xbox 360"));
-            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, null, true, false, null)), Is.EqualTo(new[] { "Xbox 360", "In library" }));
-            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
-            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Update" }));
-            // a flagged download says so before where the game stands
-            Assert.That(Texts(PillBuilder.ForTile(entry, app, null, record, true, true, null)), Is.EqualTo(new[] { "Xbox 360", "Flagged", "Installed" }));
-            Assert.That(PillBuilder.ForTile(entry, app, null, null, false, false, null)[1].Kind, Is.EqualTo(PillKind.Bad));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, null)), Is.EqualTo(new[] { "Xbox 360" }));
+            Assert.That(PillBuilder.ForTile(entry, clean, "Xbox 360", null, false, null)[0].Tooltip, Is.EqualTo("Xbox 360"));
+            // installed is the cover's badge, not a pill
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, null)), Is.EqualTo(new[] { "Xbox 360" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Update" }));
+            // a flagged download says so before the update
+            Assert.That(Texts(PillBuilder.ForTile(entry, app, null, record, true, "v2")), Is.EqualTo(new[] { "Xbox 360", "Flagged", "Update" }));
+            Assert.That(PillBuilder.ForTile(entry, app, null, null, false, null)[1].Kind, Is.EqualTo(PillKind.Bad));
             // the same release is no update
-            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, true, "v1")), Is.EqualTo(new[] { "Xbox 360", "Installed" }));
+            Assert.That(Texts(PillBuilder.ForTile(entry, clean, null, record, true, "v1")), Is.EqualTo(new[] { "Xbox 360" }));
         }
 
         [Test]
@@ -335,9 +335,11 @@ namespace RecompNite.Tests.Library
             var entry = new LibraryEntry { GameId = "g", Name = "G", Origin = "n64", Projects = new[] { app }, DefaultProjectId = "p" };
             var label = new PlatformLabel { Url = "https://recompstore.com/n64.png", Aspect = 5.7692 };
 
-            var pills = PillBuilder.ForTile(entry, app, "Nintendo 64", null, true, false, null, label);
+            var red = new RlApp { Id = "p", Files = new Dictionary<string, RlFile> { ["windows"] = new RlFile { Scan = "red" } } };
 
-            Assert.That(pills.Select(p => (p.Text, p.Label)), Is.EqualTo(new[] { ("N64", label), ("In library", (PlatformLabel)null) }));
+            var pills = PillBuilder.ForTile(entry, red, "Nintendo 64", null, false, null, label);
+
+            Assert.That(pills.Select(p => (p.Text, p.Label)), Is.EqualTo(new[] { ("N64", label), ("Flagged", (PlatformLabel)null) }));
             Assert.That(pills[0].Tooltip, Is.EqualTo("Nintendo 64"));
         }
     }
