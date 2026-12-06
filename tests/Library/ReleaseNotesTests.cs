@@ -40,6 +40,28 @@ namespace RecompNite.Tests.Library
             Assert.That(excerpt, Does.EndWith("…"));
         }
 
+        // a release body is whatever the repo's owner wrote, up to GitHub's ~125 KB: none of it can stall the panel
+        [Test]
+        public void Excerpt_AnUnclosedCommentAgainAndAgain_IsEmpty_Quickly()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            var excerpt = ReleaseNotes.Excerpt(string.Concat(Enumerable.Repeat("<!-- ", 20000)));
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(2));
+            Assert.That(excerpt, Is.Null);
+        }
+
+        [Test]
+        public void Excerpt_AnUnclosedEmphasisAgainAndAgain_Quickly()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            ReleaseNotes.Excerpt(string.Concat(Enumerable.Repeat("*a ", 20000)));
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(2));
+        }
+
         [Test]
         public void Excerpt_NothingLeft_IsNull()
         {

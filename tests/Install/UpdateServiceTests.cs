@@ -289,6 +289,11 @@ namespace RecompNite.Tests.Install
             Assert.AreEqual("First", rows[1].Title);
             Assert.AreEqual("", rows[2].Date);
             Assert.AreEqual("", rows[2].Body);
+            Assert.IsNull(rows[1].Excerpt, "only when asked for");
+
+            var excerpted = ReleaseRow.Build(new[] { new GhRelease { TagName = "v1", Body = "## Notes\n**Faster**" }, new GhRelease { TagName = "v0", Body = "x" } }, 1);
+            Assert.AreEqual("Faster", excerpted[0].Excerpt);
+            Assert.IsNull(excerpted[1].Excerpt);
         }
     }
 }

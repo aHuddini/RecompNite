@@ -587,8 +587,9 @@ namespace RecompNite.UI
             try { releases = await _host.Releases(repo, CancellationToken.None); }
             catch (Exception) { return; }
             if (Details != details || details.HistoryKey != repo) return;
-            var rows = ReleaseRow.Build(releases);
-            if (rows.Count == 0) return;
+            // the excerpts read the release notes, untrusted text: off the UI thread
+            var rows = await Task.Run(() => ReleaseRow.Build(releases, HistoryCount));
+            if (rows.Count == 0 || Details != details || details.HistoryKey != repo) return;
             details.Releases = releases;
             details.History = rows.Take(HistoryCount).ToList();
         }
