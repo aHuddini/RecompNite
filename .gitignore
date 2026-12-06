@@ -11,3 +11,9 @@ TestResults/
 scripts/out/
 catalog/pc-catalog.json
 catalog/thumbs/
+
+# AI assistant files: kept locally, not in the repo
+CLAUDE.md
+AGENTS.md
+.claude/
+docs/superpowers/
