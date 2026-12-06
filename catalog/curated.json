@@ -1,1 +1,21 @@
-{"version":1,"titles":[{"app":"opentricky","pick":"opentricky"},{"title":"super-mario-64","addProjects":["sm64coopdx"]},{"title":"the-legend-of-zelda-majora-s-mask"}]}
+{
+  "version": 1,
+  "titles": [
+    {"app":"opentricky","pick":"opentricky"},
+    {"title":"metroid-fusion","pick":"metrofuse"},
+    {"title":"mortal-kombat-shaolin-monks","pick":"openshao"},
+    {"title":"the-lord-of-the-rings-the-two-towers"},
+    {"title":"tekken-3","pick":"tekken3-expanded"},
+    {"app":"ccleste"},
+    {"app":"portable-ops-native"},
+    {"app":"cr1-u"},
+    {"app":"cro-u"},
+    {"app":"bookworm-enhanced"},
+    {"app":"tiny-toon-acme-all-stars-native"},
+    {"title":"goldeneye-007","pick":"project-midas"},
+    {"title":"perfect-dark","pick":"perfect-dark"},
+    {"title":"star-wars-rogue-squadron","pick":"roguesquadron64recomp"},
+    {"app":"voldorium","pick":"voldorium"},
+    {"title":"fable-ii"}
+  ]
+}

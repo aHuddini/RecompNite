@@ -64,7 +64,7 @@ namespace RecompNite.Tests.Catalog
             var (catalog, curated) = Load();
 
             Assert.That(catalog, Is.Null);
-            Assert.That(curated.Titles.Count, Is.EqualTo(3));
+            Assert.That(curated.Titles.Count, Is.EqualTo(BundledCount()));
         }
 
         [Test]
@@ -87,7 +87,7 @@ namespace RecompNite.Tests.Catalog
             var (catalog, curated) = Load();
 
             Assert.That(catalog, Is.Null);
-            Assert.That(curated.Titles.Count, Is.EqualTo(3));
+            Assert.That(curated.Titles.Count, Is.EqualTo(BundledCount()));
         }
 
         [Test]
@@ -126,9 +126,20 @@ namespace RecompNite.Tests.Catalog
         }
 
         [Test]
-        public void BundledCurated_DeserialisesWithEveryField()
+        public void BundledCurated_EveryEntryNamesAnAppOrATitle()
         {
             var curated = JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(RepoFile("catalog", "curated.json")));
+
+            Assert.That(curated.Version, Is.EqualTo(1));
+            Assert.That(curated.Titles, Is.Not.Empty);
+            Assert.That(curated.Titles.All(t => !string.IsNullOrEmpty(t.App) || !string.IsNullOrEmpty(t.Title)), Is.True);
+        }
+
+        [Test]
+        public void Curated_DeserialisesWithEveryField()
+        {
+            var curated = JsonConvert.DeserializeObject<CuratedList>(
+                "{\"version\":1,\"titles\":[{\"app\":\"opentricky\",\"pick\":\"opentricky\"},{\"title\":\"super-mario-64\",\"addProjects\":[\"sm64coopdx\"]}]}");
 
             Assert.That(curated.Version, Is.EqualTo(1));
             Assert.That(curated.Titles[0].App, Is.EqualTo("opentricky"));
@@ -136,5 +147,9 @@ namespace RecompNite.Tests.Catalog
             Assert.That(curated.Titles[1].Title, Is.EqualTo("super-mario-64"));
             Assert.That(curated.Titles[1].AddProjects, Is.EqualTo(new[] { "sm64coopdx" }));
         }
+
+        // the shipped list's size, so these tests follow the owner's picks instead of pinning them
+        private static int BundledCount() =>
+            JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(RepoFile("catalog", "curated.json"))).Titles.Count;
     }
 }
