@@ -167,7 +167,7 @@ namespace RecompNite.UI
             Project = Projects.FirstOrDefault(r => r.App.Id == Tile.Project.Id) ?? Projects[0];
             Description = GameDescription.For(Tile.Entry, Project.App);
             var actions = Browse.Actions(Tile.InLibrary, Tile.Installed, Tile.UpdateTag != null);
-            Actions = actions.Select((a, i) => new BrowseActionItem { Action = a, Text = Label(a), IsMain = i == 0 }).ToList();
+            Actions = actions.Select(a => new BrowseActionItem { Action = a, Text = Label(a), IsMain = a == BrowseAction.Install || a == BrowseAction.Play }).ToList();
             OnPropertyChanged(string.Empty);
         }
 
@@ -177,6 +177,7 @@ namespace RecompNite.UI
             {
                 case BrowseAction.Install: return "Install";
                 case BrowseAction.AddToLibrary: return "Add to library";
+                case BrowseAction.RemoveFromLibrary: return "Remove from library";
                 case BrowseAction.Play: return "Play";
                 case BrowseAction.Update: return "Update";
                 default: return "Show in library";

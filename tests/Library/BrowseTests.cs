@@ -260,12 +260,22 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Actions_FollowWhereTheGameStands()
+        public void Actions_FollowWhereTheGameStands_InFixedSlots()
         {
             Assert.That(Browse.Actions(false, false, false), Is.EqualTo(new[] { BrowseAction.AddToLibrary, BrowseAction.Install }));
-            Assert.That(Browse.Actions(true, false, false), Is.EqualTo(new[] { BrowseAction.Install, BrowseAction.ShowInLibrary }));
+            Assert.That(Browse.Actions(true, false, false), Is.EqualTo(new[] { BrowseAction.RemoveFromLibrary, BrowseAction.Install, BrowseAction.ShowInLibrary }));
             Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.ShowInLibrary }));
             Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.ShowInLibrary }));
+        }
+
+        [Test]
+        public void Actions_AddingToTheLibrary_LeavesInstallInItsSlot()
+        {
+            var before = Browse.Actions(false, false, false).ToList();
+            var after = Browse.Actions(true, false, false).ToList();
+
+            Assert.That(after.IndexOf(BrowseAction.Install), Is.EqualTo(before.IndexOf(BrowseAction.Install)));
+            Assert.That(after[0], Is.EqualTo(BrowseAction.RemoveFromLibrary), "the toggle keeps the first slot");
         }
 
         [Test]

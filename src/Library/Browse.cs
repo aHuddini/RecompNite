@@ -7,7 +7,7 @@ namespace RecompNite.Library
 {
     public enum BrowseShow { All, Curated, InLibrary, Installed }
 
-    public enum BrowseAction { Install, AddToLibrary, Play, Update, ShowInLibrary }
+    public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, ShowInLibrary }
 
     // A row of the page: a section heading (Items empty), the section's shelf (one sideways row of all its games) or,
     // once the player asks to see them all, a row of the wrapped grid. Key names the section it is in.
@@ -238,16 +238,18 @@ namespace RecompNite.Library
         public static double CaptionTop(double? rowBottom, double? buttonsBottom, double fallback) =>
             Math.Max(0, rowBottom ?? buttonsBottom ?? fallback);
 
-        // the first one is the main action
+        // In fixed slots, so a button stays put as the game's state changes: the library toggle, Install or Play (the main
+        // action), Update, Show in library. No Remove for an installed game: uninstall first, so no files are left that
+        // Playnite no longer knows about.
         public static IReadOnlyList<BrowseAction> Actions(bool inLibrary, bool installed, bool updateKnown)
         {
-            if (installed)
-                return updateKnown
-                    ? new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.ShowInLibrary }
-                    : new[] { BrowseAction.Play, BrowseAction.ShowInLibrary };
-            return inLibrary
-                ? new[] { BrowseAction.Install, BrowseAction.ShowInLibrary }
-                : new[] { BrowseAction.AddToLibrary, BrowseAction.Install };
+            var actions = new List<BrowseAction>();
+            if (!inLibrary) actions.Add(BrowseAction.AddToLibrary);
+            else if (!installed) actions.Add(BrowseAction.RemoveFromLibrary);
+            actions.Add(installed ? BrowseAction.Play : BrowseAction.Install);
+            if (installed && updateKnown) actions.Add(BrowseAction.Update);
+            if (inLibrary) actions.Add(BrowseAction.ShowInLibrary);
+            return actions;
         }
 
         // the origins the entries come from, as (origin, short name) by name: the same names as the tiles' platform pill
