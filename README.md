@@ -1,5 +1,9 @@
 # RecompNite
 
+<p align="center">
+  <img src="branding/RecompNite-preview.png" alt="RecompNite" width="420">
+</p>
+
 A Playnite library add-on for recompiled and decompiled game ports (Zelda 64: Recompiled, Ship of Harkinian, OpenTricky and more). Each game appears in your library once, with the facts you need before installing, and RecompNite installs, launches and updates the port for you.
 
 **You need your own copy of the original game.** RecompNite never provides, downloads or looks for game files. When a port needs one, it asks you to point at yours.

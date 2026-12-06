@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient><linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+  <!-- c4 x c5: disc and brackets in white on the navy tile -->
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#navy)"/>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="none" stroke="url(#acc)" stroke-width="6" stroke-opacity="0.8"/>
+  <g fill="none" stroke="#F5F7FA" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="70,98 44,128 70,158"/><polyline points="186,98 212,128 186,158"/></g>
+  <circle cx="128" cy="128" r="46" fill="none" stroke="#22D3EE" stroke-width="10"/>
+  <circle cx="128" cy="128" r="14" fill="#F5F7FA"/>
+</svg>

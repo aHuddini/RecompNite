@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient><linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+  <!-- two arrows round a gamepad: the game goes round and comes back recompiled -->
+  <g fill="none" stroke="url(#acc)" stroke-width="16" stroke-linecap="round">
+    <path d="M 41.5 96.5 A 92 92 0 0 1 214.5 96.5"/>
+    <path d="M 214.5 159.5 A 92 92 0 0 1 41.5 159.5"/>
+  </g>
+  <g fill="url(#acc)">
+    <path d="M 222 118 L 230.5 89.5 L 199 101.5 Z"/>
+    <path d="M 34 138 L 25.5 166.5 L 57 154.5 Z"/>
+  </g>
+  <g>
+    <g fill="#0f1424" stroke="url(#acc)" stroke-width="7" stroke-linejoin="round">
+      <path d="M 104 104 H 152 A 28 28 0 0 1 180 132 V 146 A 20 20 0 0 1 146 160 L 140 154 H 116 L 110 160 A 20 20 0 0 1 76 146 V 132 A 28 28 0 0 1 104 104 Z"/>
+    </g>
+    <rect x="92" y="125" width="22" height="7" rx="2" fill="#F5F7FA"/><rect x="99.5" y="117.5" width="7" height="22" rx="2" fill="#F5F7FA"/>
+    <circle cx="156" cy="120" r="4.5" fill="url(#acc)"/><circle cx="156" cy="138" r="4.5" fill="url(#acc)"/>
+    <circle cx="147" cy="129" r="4.5" fill="url(#acc)"/><circle cx="165" cy="129" r="4.5" fill="url(#acc)"/>
+  </g>
+</svg>

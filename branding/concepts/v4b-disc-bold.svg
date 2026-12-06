@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient><linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+  <!-- c4, built for 16 px: heavier brackets hugging a solid disc -->
+  <g fill="none" stroke="url(#acc)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><polyline points="56,84 22,128 56,172"/><polyline points="200,84 234,128 200,172"/></g>
+  <circle cx="128" cy="128" r="64" fill="url(#acc)"/>
+  <path d="M 128 80 A 48 48 0 0 1 176 128" fill="none" stroke="#F5F7FA" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="128" cy="128" r="20" fill="#0f1424"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient><linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+  <!-- the library badge's R, grown up: navy tile, R whose leg breaks into pixels -->
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#navy)"/>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="none" stroke="url(#acc)" stroke-width="6" stroke-opacity="0.8"/>
+  <text x="114" y="190" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="176" fill="#F5F7FA">R</text>
+  <g fill="url(#acc)">
+    <rect x="170" y="168" width="22" height="22" rx="3"/>
+    <rect x="198" y="146" width="16" height="16" rx="3"/>
+    <rect x="200" y="182" width="11" height="11" rx="2"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient><linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+  <!-- c1, truer cartridge: grip ridges, stepped connector, navy label with a white R -->
+  <path d="M 36 28 H 220 Q 236 28 236 44 V 176 Q 236 184 228 186 L 212 190 V 224 Q 212 232 204 232 H 52 Q 44 232 44 224 V 190 L 28 186 Q 20 184 20 176 V 44 Q 20 28 36 28 Z" fill="#0f1424" stroke="url(#acc)" stroke-width="9" stroke-linejoin="round"/>
+  <g stroke="url(#acc)" stroke-width="4" stroke-linecap="round" opacity="0.55"><line x1="72" y1="42" x2="184" y2="42"/><line x1="72" y1="54" x2="184" y2="54"/></g>
+  <rect x="48" y="66" width="160" height="110" rx="12" fill="url(#navy)" stroke="url(#acc)" stroke-width="4"/>
+  <text x="128" y="158" font-family="Segoe UI, Arial, sans-serif" font-weight="900" text-anchor="middle" font-size="100" fill="#F5F7FA">R</text>
+  <g fill="url(#acc)" opacity="0.75"><rect x="70" y="200" width="9" height="22" rx="2"/><rect x="90" y="200" width="9" height="22" rx="2"/><rect x="110" y="200" width="9" height="22" rx="2"/><rect x="130" y="200" width="9" height="22" rx="2"/><rect x="150" y="200" width="9" height="22" rx="2"/><rect x="170" y="200" width="9" height="22" rx="2"/></g>
+</svg>
