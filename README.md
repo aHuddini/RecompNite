@@ -14,7 +14,11 @@ You need your own copy of each original game. RecompNite never downloads, hosts 
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
-## What's New in 0.2.0
+## What's New in 0.2.1
+
+- Fixed RecompNite not loading for most players.
+
+### 0.2.0
 
 - Games you installed with RecompLauncher show as installed and play from Playnite.
 - Choose where each game installs, and open its folder when it's done.

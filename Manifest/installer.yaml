@@ -1,5 +1,11 @@
 AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
+  - Version: 0.2.1
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-07
+    PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.2.1/RecompNite-0_2_1.pext'
+    Changelog:
+      - '[Fixed] RecompNite failed to load unless another add-on happened to bring a newer JSON library.'
   - Version: 0.2.0
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-06

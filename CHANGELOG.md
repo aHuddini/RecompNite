@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-07
+
+### Fixed
+- Add-on failed to load unless another add-on had brought Newtonsoft.Json 13, which it referenced but did not package; the DLL now ships in the add-on.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
