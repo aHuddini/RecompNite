@@ -6,15 +6,15 @@ ShortDescription: 'A catalog viewer for PC recomp and decomp game projects: brow
 InstallerManifestUrl: 'https://raw.githubusercontent.com/aHuddini/RecompNite/main/Manifest/installer.yaml'
 SourceUrl: 'https://github.com/aHuddini/RecompNite'
 Description: |
-  RecompNite is a catalog viewer for PC recompilation and decompilation game projects: Unleashed Recompiled, OpenGOAL, OpenTricky and about 1,500 more, in a Recomps view in Playnite's desktop sidebar.
+  RecompNite is a catalog viewer and tracker for PC recompilation and decompilation game projects inside Playnite: Unleashed Recompiled, OpenGOAL, OpenTricky and about 1,500 more.
 
   Key Features:
   - Search and filter the whole catalog, with shelves for curated picks, recent releases and each platform
   - Each project's screenshots, story, what you need to play it, and its labels for AI use, malware scan, multiplayer and rating
   - Each port's author, GitHub link, releases and update history
   - Updates for the games you follow, newest first
-  - Works offline on first start, from a catalog copy in the add-on
-  - When you want to play one: add it to your Playnite library and install its port on your PC
+  - Works offline on first start. Data sourced from sites like RecompLauncher (recomplauncher.com)
+  - When you want to play one: add a project to your Playnite library and install its port on your PC
 
   Good for:
   - Keeping track of the recomp scene without digging through GitHub release pages
