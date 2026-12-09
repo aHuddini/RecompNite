@@ -10,6 +10,8 @@ A catalog viewer for PC recomp and decomp game projects, inside Playnite: Unleas
 
 You need your own copy of each original game. RecompNite never downloads, hosts or looks for game files. When a port needs one, it asks you where yours is.
 
+RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://claude.ai).
+
 <p align="center">
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
