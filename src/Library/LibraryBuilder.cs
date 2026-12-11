@@ -8,7 +8,6 @@ namespace RecompNite.Library
 {
     public static class LibraryBuilder
     {
-        private const string PcOrigin = "pc";
         private const string PickPrefix = "pc:";
 
         private class Draft
@@ -52,7 +51,7 @@ namespace RecompNite.Library
             if (!includeFullList) return entries;
 
             var rest = new List<LibraryEntry>();
-            foreach (var d in drafts.Values.Where(d => !seen.Contains(d.Id) && (d.Title != null || d.Origin != PcOrigin)))
+            foreach (var d in drafts.Values.Where(d => !seen.Contains(d.Id)))
             {
                 var entry = Make(d, null, Resolve);
                 if (entry != null) rest.Add(entry);

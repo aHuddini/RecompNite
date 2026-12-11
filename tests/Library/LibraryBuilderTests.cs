@@ -68,12 +68,12 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Build_FullList_AddsTitleLessConsoleGroups_NotPc()
+        public void Build_FullList_AddsTitleLessGroups()
         {
             var ids = LibraryBuilder.Build(Sample(), Curated(), true).Select(e => e.GameId).ToList();
 
             Assert.That(ids, Does.Contain("g:gb:pokemonred"));
-            Assert.That(ids.Any(i => i.StartsWith("g:pc:")), Is.False);
+            Assert.That(ids.Any(i => i.StartsWith("g:pc:")), Is.True);
             Assert.That(ids.Count, Is.EqualTo(ids.Distinct().Count()), "a curated game must not be repeated by the full list");
             Assert.That(ids.Take(3), Is.EqualTo(new[] { "g:xbox:ssxtricky", "super-mario-64", "the-legend-of-zelda-majora-s-mask" }));
         }
