@@ -113,6 +113,7 @@ namespace RecompNite
                     PlayniteApi.Notifications.Remove(UpdateNoticeId(appId));
                 }),
                 UninstallCancelled = ClearUninstalling,
+                LauncherProgram = ViaLauncher.Find,
                 MarkInstalled = (id, record) =>
                 {
                     var game = PlayniteApi.Database.Games.Get(id);

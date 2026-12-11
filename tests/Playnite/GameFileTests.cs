@@ -58,5 +58,13 @@ namespace RecompNite.Tests.Playnite
             Assert.That(RecompNitePlayController.EnsureGameFile(_host, "Game", Port, _host.Installs.Get(Port.Id)), Is.True);
             Assert.That(_dialogs.Shown.Count, Is.EqualTo(asked));
         }
+
+        [Test]
+        public void PlayedByRecompLauncher_NeverAsks()
+        {
+            _host.LauncherProgram = r => @"C:\RL\RecompLauncher.exe";
+            Assert.That(RecompNitePlayController.EnsureGameFile(_host, "Game", Port, _record), Is.True);
+            Assert.That(_dialogs.Shown, Is.Empty);
+        }
     }
 }

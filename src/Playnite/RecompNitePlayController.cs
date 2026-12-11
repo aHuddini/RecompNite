@@ -17,6 +17,7 @@ namespace RecompNite.Playnite
         private static readonly ILogger _logger = LogManager.GetLogger();
 
         private readonly PortHost _host;
+        private bool _viaLauncher;
 
         public RecompNitePlayController(Game game, PortHost host) : base(game)
         {
@@ -44,8 +45,18 @@ namespace RecompNite.Playnite
                 try { process.WaitForExit(); }
                 catch (Exception ex) { _logger.Warn(ex, "Lost track of " + Game.GameId + "."); }
                 process.Dispose();
-                InvokeOnStopped(new GameStoppedEventArgs((ulong)clock.Elapsed.TotalSeconds));
+                // RecompLauncher counts its own sessions; the sync when it writes its library brings that time over, once
+                InvokeOnStopped(new GameStoppedEventArgs(_viaLauncher ? 0 : (ulong)clock.Elapsed.TotalSeconds));
             });
+        }
+
+        // null when RecompLauncher does not play this game: not its install, or not found (the port then starts directly)
+        private Process StartWithLauncher(InstallRecord record)
+        {
+            var program = _host.LauncherProgram?.Invoke(record);
+            if (program == null) return null;
+            _viaLauncher = true;
+            return Process.Start(ViaLauncher.StartInfo(program, record.AppId)) ?? throw new Refused("Windows did not start RecompLauncher.");
         }
 
         private Process Start()
@@ -57,6 +68,8 @@ namespace RecompNite.Playnite
             var app = _host.CurrentProject(entry);
             var record = _host.Installs.Get(app.Id);
             if (record?.Folder == null) throw new Refused(Game.Name + " is not installed. Install it first.");
+            var viaLauncher = StartWithLauncher(record);
+            if (viaLauncher != null) return viaLauncher;
 
             var note = LaunchPlanner.FirstRunNote(app, record);
             if (note != null)
@@ -92,6 +105,8 @@ namespace RecompNite.Playnite
             var appId = _host.Installs.SelectedProject(Game.GameId);
             var record = appId == null ? null : _host.Installs.Get(appId);
             if (record?.Folder == null) throw new Refused("RecompNite cannot find " + Game.Name + " in the catalog right now.");
+            var viaLauncher = StartWithLauncher(record);
+            if (viaLauncher != null) return viaLauncher;
 
             var plan = LaunchPlanner.PlanRecorded(record, Game.Name);
             if (plan.Refusal != null) throw new Refused(plan.Refusal);
@@ -139,6 +154,8 @@ namespace RecompNite.Playnite
         // moved or been deleted is asked for again, and the setup that read it runs again. False when the player cancelled.
         public static bool EnsureGameFile(PortHost host, string gameName, RlApp app, InstallRecord record)
         {
+            // RecompLauncher asks for its games' files itself
+            if (host.LauncherProgram?.Invoke(record) != null) return true;
             if (!string.IsNullOrEmpty(record.GameFilePath) && !GameInput.Matches(app.Launcher?.Game?.Kind, record.GameFilePath))
             {
                 LaunchPlanner.SetGameFile(app, record, null);

@@ -49,6 +49,13 @@ namespace RecompNite.Common
         // RecompLauncher's data folder, in AppData\Roaming, and the file listing what it installed
         public const string LauncherDataFolder = "com.recomplauncher.app";
         public const string LauncherLibraryFile = "library.json";
+        // under HKEY_CURRENT_USER; RecompLauncher writes its link's command there on every start, a portable copy too
+        public const string LauncherLinkCommandKey = @"Software\Classes\recomplauncher\shell\open\command";
+        // its per-user install, in AppData\Local, for when the link is not registered
+        public const string LauncherInstallFolder = "RecompLauncher";
+        public const string LauncherProgram = "RecompLauncher.exe";
+        // what its own desktop and Steam shortcuts pass: it plays the game and stays open until the game closes
+        public const string LauncherPlayArgument = "--play";
 
         #endregion
 
