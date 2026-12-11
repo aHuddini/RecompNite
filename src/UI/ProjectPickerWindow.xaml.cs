@@ -27,6 +27,8 @@ namespace RecompNite.UI
         // who makes it, and its GitHub page; null when the catalog gives neither or the repo is not a plain owner/name
         public string Author { get; }
         public string RepoUrl { get; }
+        // the game's page on RecompHaven, null when it does not list the port
+        public string HavenUrl { get; }
 
         public ProjectRow(LibraryEntry entry, RlApp app, InstallRecord installed, bool delisted)
         {
@@ -47,6 +49,7 @@ namespace RecompNite.UI
             Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
             Author = PortRelease.Author(app);
             RepoUrl = SafeUrl.GitHubRepo(app.Repo);
+            HavenUrl = app.Haven?.PageUrl;
         }
     }
 

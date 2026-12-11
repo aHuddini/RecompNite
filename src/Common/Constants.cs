@@ -9,6 +9,9 @@ namespace RecompNite.Common
         public const string CatalogUrl = "https://recomplauncher.com/pc-catalog.json";
         // a daily copy kept by this repo's catalog-mirror workflow; asked only when RecompLauncher cannot answer
         public const string CatalogMirrorUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/catalog-mirror/pc-catalog.json";
+        // RecompHaven's whole list, a script around one JSON array; the mirror keeps a daily copy as for the catalog
+        public const string RecompHavenUrl = "https://recomphaven.com/data/recomps.js";
+        public const string RecompHavenMirrorUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/catalog-mirror/recomps.js";
         public const string CuratedUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/main/catalog/curated.json";
         public const string GitHubApiBase = "https://api.github.com";
 
@@ -33,6 +36,7 @@ namespace RecompNite.Common
         public const string BundledFolder = "catalog";
         public const string BundledCatalogFile = "pc-catalog.json";
         public const string BundledCuratedFile = "curated.json";
+        public const string BundledHavenFile = "recomps.js";
         // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
         public const string ThumbnailFolder = "thumbs";
         // inside BundledFolder: RecompNite's own case-top strips, <origin>.png, for platforms the catalog has none for
@@ -63,6 +67,7 @@ namespace RecompNite.Common
 
         public const string CuratedSourceName = "RecompNite";
         public const string FullListSourceName = "RecompLauncher";
+        public const string HavenSourceName = "RecompHaven";
 
         #endregion
 
@@ -83,11 +88,12 @@ namespace RecompNite.Common
         // the Recomps view's credit links
         public const string RecompLauncherSite = "https://recomplauncher.com";
         public const string RecompLauncherRepo = "https://github.com/elripalda/RecompLauncher";
+        public const string RecompHavenSite = "https://recomphaven.com";
         // the pinned issue that collects port and source suggestions, and the add-on bug form (the version goes after it)
         public const string SuggestionsUrl = "https://github.com/aHuddini/RecompNite/issues/1";
         public const string BugReportUrl = "https://github.com/aHuddini/RecompNite/issues/new?template=bug.yml&version=";
 
-        public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
+        public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com); grades from RecompHaven (recomphaven.com)";
 
         #endregion
     }

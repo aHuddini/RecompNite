@@ -10,6 +10,7 @@ TestResults/
 
 scripts/out/
 catalog/pc-catalog.json
+catalog/recomps.js
 catalog/thumbs/
 
 # AI assistant files: kept locally, not in the repo

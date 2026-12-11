@@ -5,7 +5,7 @@ using RecompNite.Curated;
 
 namespace RecompNite.Library
 {
-    public enum AiSource { NotStated, Developer, RecompLauncher, RecompNite }
+    public enum AiSource { NotStated, Developer, RecompLauncher, RecompNite, RecompHaven }
 
     public class AiUsage
     {
@@ -27,13 +27,19 @@ namespace RecompNite.Library
                 return Build(uses, AiSource.RecompNite, c.Ai.Note, "checked by RecompNite");
             }
 
+            // RecompHaven flags only substantial AI-generated code; its silence says nothing
+            var haven = a?.Haven?.Ai == true;
             var ai = a?.Ai;
             if (ai?.Uses == null || ai.Uses.Count == 0)
-                return new AiUsage { Source = AiSource.NotStated, PillText = "AI: not stated", Sentence = "AI use not stated" };
+                return haven ? Build(new List<string> { "code" }, AiSource.RecompHaven, null, "flagged by RecompHaven")
+                    : new AiUsage { Source = AiSource.NotStated, PillText = "AI: not stated", Sentence = "AI use not stated" };
 
-            return string.Equals(ai.By, "developer", System.StringComparison.OrdinalIgnoreCase)
+            var stated = string.Equals(ai.By, "developer", System.StringComparison.OrdinalIgnoreCase)
                 ? Build(ai.Uses, AiSource.Developer, ai.Note, "stated by the developer")
                 : Build(ai.Uses, AiSource.RecompLauncher, ai.Note, "flagged by RecompLauncher");
+            if (haven && !ai.Uses.Any(u => string.Equals(u, "code", System.StringComparison.OrdinalIgnoreCase)))
+                stated.Sentence += ". RecompHaven flags AI-generated code";
+            return stated;
         }
 
         private static AiUsage Build(List<string> uses, AiSource source, string note, string by)

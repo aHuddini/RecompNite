@@ -42,6 +42,8 @@ namespace RenderBrowse
             Directory.CreateDirectory(output);
 
             var catalog = CatalogParser.Parse(File.ReadAllText(Path.Combine(root, "catalog", "pc-catalog.json")));
+            var haven = Path.Combine(root, "catalog", "recomps.js");
+            if (File.Exists(haven)) RecompHaven.Attach(catalog, RecompHaven.Parse(File.ReadAllText(haven)));
             var curated = JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(Path.Combine(root, "catalog", "curated.json")));
             var entries = LibraryBuilder.Build(catalog, curated, true);
             Console.WriteLine(entries.Count + " games");

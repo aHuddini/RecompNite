@@ -1,5 +1,5 @@
-# Keeps a daily copy of RecompLauncher's catalog as the only file on the orphan branch catalog-mirror. The add-on asks it
-# only when recomplauncher.com cannot answer (Constants.CatalogMirrorUrl). Inert until this repository exists on GitHub.
+# Keeps a daily copy of RecompLauncher's catalog and RecompHaven's list as the only files on the orphan branch
+# catalog-mirror. The add-on asks it only when the source cannot answer (Constants.CatalogMirrorUrl, RecompHavenMirrorUrl).
 name: Catalog mirror
 
 on:
@@ -20,41 +20,60 @@ jobs:
     timeout-minutes: 10
     env:
       CATALOG_URL: https://recomplauncher.com/pc-catalog.json
-      MIRROR_URL: https://raw.githubusercontent.com/${{ github.repository }}/catalog-mirror/pc-catalog.json
+      HAVEN_URL: https://recomphaven.com/data/recomps.js
+      MIRROR_BASE: https://raw.githubusercontent.com/${{ github.repository }}/catalog-mirror
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Fetch, check and publish
         run: |
           set -euo pipefail
           fetch() { curl --fail --silent --show-error --compressed --max-time 120 --user-agent 'RecompNite-mirror' "$@"; }
+          mkdir publish
 
-          fetch --output pc-catalog.json "$CATALOG_URL"
-          count=$(jq -e 'if (.catalogVersion != null) and (.apps | type == "array") and (.apps | length > 0)
-                         then .apps | length else error("not a RecompLauncher catalog") end' pc-catalog.json)
-          echo "RecompLauncher lists $count apps."
+          # how many entries a file holds, or nothing when it is not the expected shape
+          count_catalog() { jq -e 'if (.catalogVersion != null) and (.apps | type == "array") and (.apps | length > 0)
+                                   then .apps | length else error("not a RecompLauncher catalog") end' "$1" 2>/dev/null || true; }
+          # recomps.js: a script around one JSON array, from "window.RECOMPS = [" to the closing "];"
+          count_haven() { sed -n '/^window\.RECOMPS = \[/,/^\];/p' "$1" | sed '1s/^window\.RECOMPS = //; $s/;$//' \
+                          | jq -e 'if type == "array" and length > 0 then length else error("not a RecompHaven list") end' 2>/dev/null || true; }
 
-          # a sudden shrink is more likely a broken export than a real catalog; keep the last good copy instead
-          if fetch --header "Authorization: Bearer $GITHUB_TOKEN" --output current.json "$MIRROR_URL"; then
-            if cmp -s pc-catalog.json current.json; then
-              echo "The mirror is already up to date."
-              exit 0
+          # each file on its own: a source that fails, or shrinks by more than a fifth (more likely a broken export
+          # than a real list), keeps the mirror's last good copy
+          mirror() {
+            local file=$1 url=$2 counter=$3 count previous
+            if fetch --header "Authorization: Bearer $GITHUB_TOKEN" --output "current-$file" "$MIRROR_BASE/$file"; then
+              cp "current-$file" "publish/$file"
             fi
-            previous=$(jq '.apps | length' current.json)
-            if [ $((count * 100)) -lt $((previous * 80)) ]; then
-              echo "::error::The catalog lists $count apps against $previous in the mirror; not publishing."
-              exit 1
+            if ! fetch --output "$file" "$url"; then echo "::warning::$url could not be fetched; keeping the mirror's copy."; return; fi
+            count=$($counter "$file")
+            if [ -z "$count" ]; then echo "::warning::$url is not in the expected shape; keeping the mirror's copy."; return; fi
+            if [ -f "current-$file" ]; then
+              previous=$($counter "current-$file")
+              if [ -n "$previous" ] && [ $((count * 100)) -lt $((previous * 80)) ]; then
+                echo "::warning::$file lists $count entries against $previous in the mirror; keeping the mirror's copy."
+                return
+              fi
             fi
-          else
-            echo "No mirror yet; the shrink check is skipped."
+            cp "$file" "publish/$file"
+            echo "$file: $count entries."
+          }
+          mirror pc-catalog.json "$CATALOG_URL" count_catalog
+          mirror recomps.js "$HAVEN_URL" count_haven
+
+          changed=false
+          for f in pc-catalog.json recomps.js; do
+            if [ -f "publish/$f" ] && ! cmp -s "publish/$f" "current-$f" 2>/dev/null; then changed=true; fi
+          done
+          if [ "$changed" = false ]; then
+            echo "The mirror is already up to date."
+            exit 0
           fi
 
           # one commit on an orphan branch, force-pushed, so the branch never grows a history
-          mkdir publish
-          cp pc-catalog.json publish/
           cd publish
           git init -q -b catalog-mirror
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add pc-catalog.json
-          git commit -q -m "Catalog snapshot $(date -u +%Y-%m-%dT%H:%MZ), $count apps"
+          git add .
+          git commit -q -m "Mirror snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push --force --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog-mirror

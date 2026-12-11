@@ -91,16 +91,45 @@ namespace RecompNite.Tests.Catalog
         }
 
         [Test]
-        public void Load_NothingCached_UsesTheShippedSnapshot_WithoutFetchingTheCatalog()
+        public void Load_NothingCached_UsesTheShippedSnapshots_WithoutFetchingTheCatalogOrRecompHaven()
         {
             ShipSnapshot();
+            File.WriteAllText(Path.Combine(_bundled, Constants.BundledHavenFile), Haven("Zelda64Recomp/Zelda64Recomp"));
             _handler.Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}");
 
             var (catalog, _) = Load();
 
-            Assert.That(catalog.Apps, Is.Not.Empty);
+            Assert.That(catalog.Apps.Single(a => a.Id == "zelda64recomp").Haven.Quality, Is.EqualTo("A"));
             Assert.That(_handler.Requests.Select(r => r.RequestUri.AbsoluteUri), Is.EqualTo(new[] { Constants.CuratedUrl }));
         }
+
+        [Test]
+        public void Load_RecompHavenUnreadable_TheCatalogStillLoadsWithoutGrades()
+        {
+            _handler.Reply(HttpStatusCode.OK, Sample()).Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}")
+                .Reply(HttpStatusCode.OK, "<html>maintenance</html>").Reply(HttpStatusCode.NotFound);
+
+            var (catalog, _) = Load();
+
+            Assert.That(catalog.Apps, Is.Not.Empty);
+            Assert.That(catalog.Apps.All(a => a.Haven == null), Is.True);
+        }
+
+        [Test]
+        public void Load_RecompHavenOnline_GradesThePortsItShares()
+        {
+            _handler.Reply(HttpStatusCode.OK, Sample()).Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}")
+                .Reply(HttpStatusCode.OK, Haven("https://github.com/zelda64recomp/zelda64recomp"));
+
+            var (catalog, _) = Load();
+
+            Assert.That(catalog.Apps.Single(a => a.Id == "zelda64recomp").Haven.Quality, Is.EqualTo("A"));
+            Assert.That(catalog.Apps.Count(a => a.Haven != null), Is.EqualTo(1));
+        }
+
+        private static string Haven(string repo) =>
+            "/* header */\nwindow.RECOMPHAVEN_META = {\"snapshot\": \"2026-12-10\"};\n\nwindow.RECOMPS = [\n" +
+            "{\"id\": \"zelda\", \"title\": \"Majora's Mask\", \"repo\": \"" + repo + "\", \"stage\": \"released\", \"quality\": \"A\"}\n];\n";
 
         [Test]
         public void Load_FetchedCopy_WinsOverTheShippedSnapshot()

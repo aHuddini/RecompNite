@@ -82,6 +82,8 @@ namespace RecompNite.Catalog
         // the app's embedded launch manifest
         [JsonProperty("launcher")] public RlManifest Launcher { get; set; }
         [JsonProperty("games")] public List<RlSubGame> Games { get; set; }
+        // RecompHaven's entry for the same repository, null when it lists none
+        [JsonIgnore] public HavenProject Haven { get; set; }
     }
 
     public class RlFile
