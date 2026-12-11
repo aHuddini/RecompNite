@@ -22,7 +22,7 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -manage (an installed game's Manage menu open), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
+    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
     // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
@@ -178,6 +178,12 @@ namespace RenderBrowse
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-search.png"));
             Console.WriteLine("zelda: " + Headings());
+            // a search that finds nothing: the dashboard offers Suggest a port
+            ((TextBox)view.FindName("SearchBox")).Text = "no such port";
+            Pump(() => vm.Search == "no such port", TimeSpan.FromSeconds(5));
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-nomatch.png"));
+            Console.WriteLine("nothing found: " + vm.NothingFound);
             ((TextBox)view.FindName("SearchBox")).Text = "";
             Pump(() => vm.Search == "", TimeSpan.FromSeconds(5));
 

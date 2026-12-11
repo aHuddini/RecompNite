@@ -235,6 +235,14 @@ namespace RecompNite.UI
 
         private void Link_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkContentElement)?.Tag as string);
 
+        // the suggestion list goes on the clipboard, to paste as a comment on the pinned issue
+        private void Suggest_Click(object sender, RoutedEventArgs e)
+        {
+            try { Clipboard.SetText(Feedback.Suggestion(_vm.Search)); }
+            catch (System.Runtime.InteropServices.COMException) { }
+            _vm.Visit(Common.Constants.SuggestionsUrl);
+        }
+
         private static ScrollViewer ShelfViewer(ItemsControl shelf) =>
             shelf != null && VisualTreeHelper.GetChildrenCount(shelf) > 0 ? VisualTreeHelper.GetChild(shelf, 0) as ScrollViewer : null;
 

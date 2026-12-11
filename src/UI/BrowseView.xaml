@@ -271,7 +271,17 @@
                     <Hyperlink Tag="{x:Static common:Constants.RecompLauncherSite}" Click="Link_Click" Foreground="{DynamicResource GlyphBrush}">recomplauncher.com</Hyperlink>
                     <Run Text="·"/>
                     <Hyperlink Tag="{x:Static common:Constants.RecompLauncherRepo}" Click="Link_Click" Foreground="{DynamicResource GlyphBrush}">GitHub</Hyperlink>
+                    <Run Text="·"/>
+                    <Hyperlink Click="Suggest_Click" Foreground="{DynamicResource GlyphBrush}">Suggest a port</Hyperlink>
                 </TextBlock>
+                <StackPanel Margin="0,48,0,0" HorizontalAlignment="Left" Visibility="{Binding NothingFound, Converter={StaticResource Visible}}">
+                    <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}">
+                        <Run Text="No games match"/>
+                        <Run Text="{Binding Search, Mode=OneWay, StringFormat='“{0}”'}"/>
+                    </TextBlock>
+                    <Button Content="Suggest a port" Click="Suggest_Click" HorizontalAlignment="Left" Margin="0,16,0,0"
+                            Padding="28,10" FontSize="16" FontWeight="Bold"/>
+                </StackPanel>
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="HeadingRow">

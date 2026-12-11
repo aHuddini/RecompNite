@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - RecompLauncher's library watched, so its installs, removals and play time reach Playnite seconds after it writes them.
 - Sync from RecompLauncher in the game menu and the Recomps view's Manage menu, adding the play time RecompLauncher recorded on any of the game's ports, installed or removed there.
 - Manage button for installed games in the Recomps view, with Open folder and Uninstall.
+- Suggest a port in the Recomps view and on a search with no results, copying a suggestion template and opening the pinned suggestions issue; Report a bug in settings, opening the bug form with the version filled in.
 - Remakes and source ports of PC games listed, 319 games the PC-origin filter had hidden.
 - Notice after install on setting the port up once, skipped for ports that bring their own game.
 

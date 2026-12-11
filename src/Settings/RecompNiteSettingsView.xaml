@@ -95,6 +95,10 @@
                                 <TextBlock Style="{StaticResource RnSectionTitle}" Text="CATALOG"/>
                             </Border>
                             <TextBlock Style="{StaticResource RnNote}" FontSize="12" Text="{Binding Attribution}"/>
+                            <Border Style="{StaticResource RnSectionBar}" Margin="0,24,0,12">
+                                <TextBlock Style="{StaticResource RnSectionTitle}" Text="HELP"/>
+                            </Border>
+                            <Button Style="{StaticResource RnButton}" HorizontalAlignment="Left" Content="Report a bug" Command="{Binding ReportBugCommand}"/>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Playnite.SDK;
 using RecompNite.Common;
+using RecompNite.Library;
 
 namespace RecompNite.Settings
 {
@@ -32,6 +33,7 @@ namespace RecompNite.Settings
             _settings = _load() ?? new RecompNiteSettings();
             BrowseCommand = new RelayCommand(Browse);
             RefreshCommand = new RelayCommand(async () => await RefreshAsync(), () => !_refreshing);
+            ReportBugCommand = new RelayCommand(() => Open(Feedback.BugReport(GetType().Assembly.GetName().Version)));
         }
 
         public RecompNiteSettings Settings
@@ -62,6 +64,13 @@ namespace RecompNite.Settings
 
         public RelayCommand BrowseCommand { get; }
         public RelayCommand RefreshCommand { get; }
+        public RelayCommand ReportBugCommand { get; }
+
+        private static void Open(string url)
+        {
+            try { System.Diagnostics.Process.Start(url); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { }
+        }
 
         private void Browse()
         {

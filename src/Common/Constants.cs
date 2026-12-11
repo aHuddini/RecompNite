@@ -79,9 +79,12 @@ namespace RecompNite.Common
         public const string RecentSection = "Recently updated";
         public const string AllGamesSection = "All games";
 
-        // the Recomps view's credit links, and the only addresses it opens
+        // the Recomps view's credit links
         public const string RecompLauncherSite = "https://recomplauncher.com";
         public const string RecompLauncherRepo = "https://github.com/elripalda/RecompLauncher";
+        // the pinned issue that collects port and source suggestions, and the add-on bug form (the version goes after it)
+        public const string SuggestionsUrl = "https://github.com/aHuddini/RecompNite/issues/1";
+        public const string BugReportUrl = "https://github.com/aHuddini/RecompNite/issues/new?template=bug.yml&version=";
 
         public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
 

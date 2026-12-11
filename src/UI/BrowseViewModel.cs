@@ -483,6 +483,7 @@ namespace RecompNite.UI
             _starts.Clear();
             _lines = Browse.Lines(Rows);
             OnPropertyChanged(nameof(Rows));
+            OnPropertyChanged(nameof(NothingFound));
         }
 
         private IReadOnlyList<BrowseTile> Installed() => Browse.ByName(_shown.Where(t => t.Installed), t => t.Name).ToList();
@@ -500,6 +501,9 @@ namespace RecompNite.UI
             };
             OnPropertyChanged(nameof(Stats));
         }
+
+        // a search that found no game: the dashboard offers to suggest one
+        public bool NothingFound => _search.Trim().Length > 0 && _shown.Count == 0;
 
         // a link on the dashboard, in the default browser; only RecompLauncher's own sites
         public void Visit(string url)
