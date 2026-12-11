@@ -119,6 +119,28 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Description_Tiles_LabelEveryFact_AndIgdbRatesTheGame()
+        {
+            var (entry, project) = Tricky(true);
+            project.About = new RlAbout
+            {
+                Released = "2000-04-27", Developer = "Nintendo EAD", Publisher = "Nintendo", Genres = new System.Collections.Generic.List<string> { "Puzzle", "Adventure" },
+                Series = "The Legend of Zelda", Modes = new System.Collections.Generic.List<string> { "Single player" }, Rating = 87.6,
+                Url = "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask"
+            };
+
+            var d = GameDescription.For(entry, project);
+
+            Assert.That(d.Tiles.Select(t => t.Label + ": " + t.Value), Is.EqualTo(new[]
+            {
+                "Released: 2000", "Developer: Nintendo EAD", "Publisher: Nintendo", "Genres: Puzzle, Adventure", "Series: The Legend of Zelda", "Modes: Single player"
+            }));
+            Assert.That((d.Rating.Score, d.Rating.Source, d.Rating.Url), Is.EqualTo(("88", "IGDB", "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask")));
+            project.About.Url = "http://elsewhere.example/x";
+            Assert.That(GameDescription.For(entry, project).Rating.Url, Is.Null);
+        }
+
+        [Test]
         public void Description_MissingFieldsAreNull_FactsSkipWhatIsMissing()
         {
             var (entry, project) = Tricky(true);
@@ -130,6 +152,8 @@ namespace RecompNite.Tests.Library
 
             Assert.That(d.Summary, Is.Null);
             Assert.That(d.Facts, Is.EqualTo("SSX"));
+            Assert.That(d.Tiles.Select(t => t.Label), Is.EqualTo(new[] { "Series" }));
+            Assert.That(d.Rating, Is.Null);
             Assert.That(d.HasAbout, Is.True);
             Assert.That(d.Blurb, Is.Null);
             Assert.That(d.Features, Is.EqualTo(new[] { "a", "b" }));

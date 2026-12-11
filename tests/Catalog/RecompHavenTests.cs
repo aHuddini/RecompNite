@@ -75,17 +75,17 @@ namespace RecompNite.Tests.Catalog
         }
 
         [Test]
-        public void GradePill_NamesRecompHavenAndTheStage()
+        public void GradeBadge_NamesRecompHaven_TheStage_AndLinksTheGamesPage()
         {
-            var app = new RlApp { Haven = new HavenProject { Quality = "a", Stage = "beta" } };
+            var app = new RlApp { Haven = new HavenProject { Quality = "a", Stage = "beta", Title = "Majora's Mask", Ai = true } };
 
-            var pill = PillBuilder.Grade(app);
+            var badge = ScoreBadges.For(new LibraryEntry(), app).Single();
 
-            Assert.That(pill.Text, Is.EqualTo("RecompHaven: A · Complete"));
-            Assert.That(pill.Grade, Is.EqualTo("A"));
-            Assert.That(pill.Tooltip, Is.EqualTo("Graded by RecompHaven · Beta"));
-            Assert.That(PillBuilder.Grade(new RlApp { Haven = new HavenProject { Quality = "?" } }), Is.Null);
-            Assert.That(PillBuilder.Grade(new RlApp()), Is.Null);
+            Assert.That((badge.Score, badge.Label, badge.Source, badge.Grade), Is.EqualTo(("A", "Complete", "RecompHaven", "A")));
+            Assert.That(badge.Tooltip, Is.EqualTo("Graded by RecompHaven · Beta · Flags AI-generated code"));
+            Assert.That(badge.Url, Is.EqualTo("https://recomphaven.com/games/majoras-mask/"));
+            Assert.That(ScoreBadges.For(new LibraryEntry(), new RlApp { Haven = new HavenProject { Quality = "?" } }), Is.Empty);
+            Assert.That(ScoreBadges.For(new LibraryEntry(), new RlApp()), Is.Empty);
         }
 
         [Test]

@@ -111,6 +111,9 @@ namespace RecompNite.Catalog
         [JsonProperty("publisher")] public string Publisher { get; set; }
         [JsonProperty("genres"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Genres { get; set; }
         [JsonProperty("series")] public string Series { get; set; }
+        [JsonProperty("modes"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Modes { get; set; }
+        // the game's rating on IGDB, out of 100
+        [JsonProperty("rating")] public double? Rating { get; set; }
     }
 
     public class RlBoot

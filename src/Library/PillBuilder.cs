@@ -17,8 +17,6 @@ namespace RecompNite.Library
         public string Tooltip { get; set; }
         // the platform's case-top strip: once the cover shows it, this pill gives way to it
         public PlatformLabel Label { get; set; }
-        // S to D: a RecompHaven grade, drawn in that grade's colours
-        public string Grade { get; set; }
     }
 
     public static class PillBuilder
@@ -30,17 +28,13 @@ namespace RecompNite.Library
             var pills = new List<Pill>();
             void Add(string text, PillKind kind, string tip = null) => pills.Add(new Pill { Text = text, Kind = kind, Tooltip = tip });
 
-            Add(e.IsCurated ? "Curated" : Constants.FullListSourceName, e.IsCurated ? PillKind.Good : PillKind.Neutral,
-                e.IsCurated ? "Picked by RecompNite" : "From the RecompLauncher catalog");
+            // the sources' own scores are badges beside the pills (ScoreBadges)
+            if (e.IsCurated) Add("Curated", PillKind.Good, "Picked by RecompNite");
 
             if (project.Id == e.DefaultProjectId) Add("Recommended", PillKind.Good, RecommendedReason(e) ?? "The project RecompNite suggests for this game");
 
             var rating = Rating(e);
             if (rating != null) pills.Add(rating);
-            var players = Players(e);
-            if (players != null) pills.Add(players);
-            var grade = Grade(project);
-            if (grade != null) pills.Add(grade);
 
             pills.Add(Ai(e, project));
 
@@ -92,26 +86,6 @@ namespace RecompNite.Library
         }
         private static Pill Rating(LibraryEntry e) => string.IsNullOrWhiteSpace(e.Curated?.Rating) ? null
             : new Pill { Text = e.Curated.Rating.Trim(), Kind = PillKind.Info, Tooltip = "Rated by RecompNite" };
-
-        private static Pill Players(LibraryEntry e)
-        {
-            var score = PlayerScore.Parse(e.Title?.Why);
-            return score == null ? null : new Pill { Text = score + "% positive on RecompLauncher", Kind = PillKind.Info, Tooltip = "Player rating from RecompLauncher" };
-        }
-
-        // always named as RecompHaven's: RecompNite never grades ports itself
-        public static Pill Grade(RlApp project)
-        {
-            var h = project.Haven;
-            if (h?.Grade == null) return null;
-            var letter = h.Quality.Trim().ToUpperInvariant();
-            var stage = (h.Stage ?? "").Trim();
-            return new Pill
-            {
-                Text = Constants.HavenSourceName + ": " + letter + " · " + h.Grade, Kind = PillKind.Info, Grade = letter,
-                Tooltip = "Graded by RecompHaven" + (stage.Length == 0 ? "" : " · " + char.ToUpperInvariant(stage[0]) + stage.Substring(1))
-            };
-        }
 
         // neutral only when not stated
         private static Pill Ai(LibraryEntry e, RlApp project)

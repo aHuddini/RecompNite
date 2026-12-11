@@ -68,14 +68,24 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Pills_Ghostship_Recommended_And97Players()
+        public void Pills_Ghostship_RecommendedAndRated_PlayersAsABadge()
         {
             var entry = LibraryBuilder.Build(Sample(), new CuratedList { Titles = { new CuratedEntry { Title = "super-mario-64", Rating = "Great" } } }, false).Single();
             var ghostship = entry.Projects.Single(p => p.Id == "ghostship");
 
             var pills = PillBuilder.For(entry, ghostship, null, null);
 
-            Assert.That(pills.Select(p => p.Text).Take(4), Is.EqualTo(new[] { "Curated", "Recommended", "Great", "97% positive on RecompLauncher" }));
+            Assert.That(pills.Select(p => p.Text).Take(3), Is.EqualTo(new[] { "Curated", "Recommended", "Great" }));
+            Assert.That(pills.Any(p => p.Text.Contains("%")), Is.False);
+            var badge = ScoreBadges.For(entry, ghostship).Single();
+            Assert.That((badge.Score, badge.Label, badge.Source), Is.EqualTo(("97%", "Positive", "RecompLauncher")));
+        }
+
+        [Test]
+        public void Pills_FullListGame_NoSourcePill()
+        {
+            var app = App("green", "abc");
+            Assert.That(PillBuilder.For(EntryFor(app), app, null, null).Any(p => p.Text == "RecompLauncher"), Is.False);
         }
 
         [Test]

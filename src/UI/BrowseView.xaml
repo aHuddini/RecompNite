@@ -7,6 +7,69 @@
              PreviewKeyDown="View_PreviewKeyDown">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
+        <ui:TileWidthConverter x:Key="TileWidth"/>
+        <ui:GradeBrushConverter x:Key="GradeBrush"/>
+        <!-- the panel's labelled facts, one tile each -->
+        <DataTemplate x:Key="FactTile">
+            <Border Margin="0,0,8,8" Padding="10,6" CornerRadius="5" Background="#14FFFFFF">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrushDarker}"/>
+                    <TextBlock Text="{Binding Value}" Margin="0,1,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <!-- a score, named for its source; a grade takes its colours; a click opens the source's page when it has one -->
+        <DataTemplate x:Key="ScoreBadge">
+            <Button Click="Badge_Click" Tag="{Binding Url}" ToolTip="{Binding Tooltip}" Margin="0,0,6,6">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Url}" Value="{x:Null}">
+                                <Setter Property="Cursor" Value="Arrow"/>
+                                <Setter Property="Focusable" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" CornerRadius="5" Padding="8,3" BorderThickness="1" BorderBrush="Transparent">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{Binding Grade, Converter={StaticResource GradeBrush}}"/>
+                                    <Setter Property="TextElement.Foreground" Value="White"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Grade}" Value="{x:Null}">
+                                            <Setter Property="Background" Value="#1FFFFFFF"/>
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Score}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
+                                           Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                <StackPanel Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                    <TextBlock Text="{Binding Source}" FontSize="10" Opacity="0.85"
+                                               Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GlyphBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
         <Style x:Key="Filter" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
             <Setter Property="GroupName" Value="Show"/>
             <Setter Property="Padding" Value="12,4"/>
@@ -589,11 +652,25 @@
                     <TextBlock Text="{Binding ShotsCredit}" Tag="{Binding ShotsCredit}" Style="{StaticResource HiddenText}" Margin="20,0,20,0"
                                FontSize="12" Foreground="{DynamicResource TextBrushDarker}"/>
 
+                    <!-- the game's IGDB rating, its facts as tiles (three a row, two when narrow), then its summary, opened
+                         at four lines -->
                     <StackPanel Margin="20,12,20,0" Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding Description.Summary}" Tag="{Binding Description.Summary}" Style="{StaticResource HiddenText}"
-                                   TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="{Binding Description.Facts}" Tag="{Binding Description.Facts}" Style="{StaticResource HiddenText}"
-                                   Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
+                        <ContentControl Content="{Binding Description.Rating}" ContentTemplate="{StaticResource ScoreBadge}" Tag="{Binding Description.Rating}"
+                                        Style="{StaticResource Hidden}" HorizontalAlignment="Left" Focusable="False" Margin="0,0,0,2"/>
+                        <ItemsControl ItemsSource="{Binding Description.Tiles}" ItemTemplate="{StaticResource FactTile}" Margin="0,0,-8,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource TileWidth}, ConverterParameter='3 2 440'}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock x:Name="SummaryText" Text="{Binding Description.Summary, NotifyOnTargetUpdated=True}" Tag="{Binding Description.Summary}"
+                                   Style="{StaticResource HiddenText}" TargetUpdated="Summary_TargetUpdated" SizeChanged="Summary_SizeChanged"
+                                   Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis" MaxHeight="80"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock x:Name="SummaryMore" Visibility="Collapsed" Margin="0,4,0,0">
+                            <Hyperlink Click="SummaryMore_Click" Foreground="{DynamicResource GlyphBrush}"><Run x:Name="SummaryMoreText" Text="Read more"/></Hyperlink>
+                        </TextBlock>
                     </StackPanel>
                     </StackPanel>
 
@@ -632,41 +709,63 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Border Height="1" Margin="0,8,0,0" Background="{DynamicResource PanelSeparatorBrush}"/>
 
-                        <!-- who makes the port, its GitHub page and, when RecompHaven lists it, its page there -->
-                        <WrapPanel Margin="0,10,0,0">
+                        <!-- who makes the port, its GitHub page and its licence -->
+                        <WrapPanel Margin="0,12,0,0">
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}">
                                 <Run Text="By"/>
                                 <Run Text="{Binding Project.Author, Mode=OneWay, TargetNullValue='an unnamed author'}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
                                 <Run Text="·"/>
                                 <Hyperlink Click="Repo_Click" ToolTip="{Binding Project.RepoUrl}" Foreground="{DynamicResource GlyphBrush}">GitHub</Hyperlink>
                             </TextBlock>
-                            <TextBlock Tag="{Binding Project.HavenUrl}" Style="{StaticResource HiddenText}" Foreground="{DynamicResource TextBrushDarker}">
-                                <Run Text=" ·"/>
-                                <Hyperlink Tag="{Binding Project.HavenUrl}" Click="Link_Click" ToolTip="{Binding Project.HavenUrl}" Foreground="{DynamicResource GlyphBrush}">RecompHaven</Hyperlink>
-                            </TextBlock>
+                            <TextBlock Text="{Binding Project.License, StringFormat=' · {0}'}" Tag="{Binding Project.License}" Style="{StaticResource HiddenText}"
+                                       Foreground="{DynamicResource TextBrushDarker}"/>
                         </WrapPanel>
-                        <TextBlock Text="{Binding Project.Facts}" Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextBrushDarker}"/>
-                        <ui:PillsControl Pills="{Binding Project.Pills}"/>
+                        <!-- stars and releases as tiles, the sources' scores as badges, then RecompNite's own pills -->
+                        <ItemsControl ItemsSource="{Binding Project.Tiles}" ItemTemplate="{StaticResource FactTile}" Margin="0,8,-8,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource TileWidth}, ConverterParameter='3 3 0'}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Project.Badges}" ItemTemplate="{StaticResource ScoreBadge}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ui:PillsControl Pills="{Binding Project.Pills}" Margin="0,2,0,0"/>
                         <TextBlock Text="{Binding Project.Reason}" Tag="{Binding Project.Reason}" Style="{StaticResource HiddenText}"
                                    Margin="0,10,0,0" TextWrapping="Wrap" FontStyle="Italic" Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock Text="{Binding Description.Blurb}" Tag="{Binding Description.Blurb}" Style="{StaticResource HiddenText}" Margin="0,12,0,0"
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                        <!-- features as a check list, two columns when wide -->
                         <ItemsControl ItemsSource="{Binding Description.Features}" Tag="{Binding Description.Features}" Style="{StaticResource Hidden}"
-                                      Margin="0,8,0,0" Focusable="False">
+                                      Margin="0,10,-8,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource TileWidth}, ConverterParameter='2 1 440'}"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,0,0,3">
-                                        <TextBlock Text="•" Margin="2,0,8,0" Foreground="{DynamicResource TextBrushDarker}"/>
+                                    <DockPanel Margin="0,0,8,4">
+                                        <TextBlock Text="✓" FontWeight="Bold" Margin="0,0,8,0" Foreground="#81C784"/>
                                         <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Tag="{Binding Description.Needs}" Style="{StaticResource Hidden}">
-                            <TextBlock Text="What you need" Style="{StaticResource PanelHeading}" FontSize="14"/>
-                            <TextBlock Text="{Binding Description.Needs}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
-                        </StackPanel>
+                        <Border Tag="{Binding Description.Needs}" Style="{StaticResource Hidden}" Margin="0,12,0,0" Padding="12,8"
+                                Background="#14FFFFFF" BorderBrush="#F2A93B" BorderThickness="3,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="What you need" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrushDarker}"/>
+                                <TextBlock Text="{Binding Description.Needs}" Margin="0,1,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Border>
                         <!-- the newest releases, as plain text: release notes are the port author's, never rendered or linked -->
                         <StackPanel Tag="{Binding History}" Style="{StaticResource Hidden}">
                             <DockPanel>

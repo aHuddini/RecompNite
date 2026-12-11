@@ -15,6 +15,9 @@ namespace RecompNite.UI
     // The Recomps view; keeps no state of its own beyond what WPF needs (sizes, focus, which tiles are on screen)
     public partial class BrowseView : UserControl
     {
+        // Tuning: the summary's lines before Read more; the facts and the Port tab stay in view at a glance
+        private const int SummaryLines = 4;
+
         // Tuning: the tile and panel geometry, in px
         public const double TileWidth = BrowseViewModel.CoverWidth;
         public const double TileCoverHeight = BrowseViewModel.CoverHeight;
@@ -385,6 +388,42 @@ namespace RecompNite.UI
         private void History_Click(object sender, RoutedEventArgs e) => _vm.ShowHistory();
 
         private void Repo_Click(object sender, RoutedEventArgs e) => _vm.Visit(_vm.Details?.Project?.RepoUrl);
+
+        private void Badge_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkElement)?.Tag as string);
+
+        // the summary opens at a few lines; Read more shows only when it holds more than that
+        private bool _summaryOpen;
+
+        private void Summary_TargetUpdated(object sender, System.Windows.Data.DataTransferEventArgs e)
+        {
+            _summaryOpen = false;
+            SummaryText.MaxHeight = SummaryLines * SummaryText.LineHeight;
+            UpdateSummaryMore();
+        }
+
+        private void Summary_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSummaryMore();
+
+        private void SummaryMore_Click(object sender, RoutedEventArgs e)
+        {
+            _summaryOpen = !_summaryOpen;
+            SummaryText.MaxHeight = _summaryOpen ? double.PositiveInfinity : SummaryLines * SummaryText.LineHeight;
+            UpdateSummaryMore();
+        }
+
+        private void UpdateSummaryMore()
+        {
+            var t = SummaryText;
+            var longer = false;
+            if (t.Visibility == Visibility.Visible && t.ActualWidth > 0 && !string.IsNullOrEmpty(t.Text))
+            {
+                var whole = new FormattedText(t.Text, System.Globalization.CultureInfo.CurrentUICulture, t.FlowDirection,
+                    new Typeface(t.FontFamily, t.FontStyle, t.FontWeight, t.FontStretch), t.FontSize, Brushes.Black,
+                    VisualTreeHelper.GetDpi(t).PixelsPerDip) { MaxTextWidth = t.ActualWidth, LineHeight = t.LineHeight };
+                longer = whole.Height > SummaryLines * t.LineHeight + 1;
+            }
+            SummaryMore.Visibility = longer ? Visibility.Visible : Visibility.Collapsed;
+            SummaryMoreText.Text = _summaryOpen ? "Show less" : "Read more";
+        }
 
         private void Shot_Click(object sender, RoutedEventArgs e)
         {

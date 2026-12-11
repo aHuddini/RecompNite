@@ -519,7 +519,7 @@ namespace RecompNite.UI
         // a link on the dashboard, in the default browser; only RecompLauncher's own sites
         public void Visit(string url)
         {
-            var safe = SafeUrl.Https(url, "recomplauncher.com", "github.com", "recomphaven.com");
+            var safe = SafeUrl.Https(url, "recomplauncher.com", "github.com", "recomphaven.com", "igdb.com");
             if (safe != null) _host.OpenUrl?.Invoke(safe);
         }
 

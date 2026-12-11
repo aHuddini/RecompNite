@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using RecompNite.Catalog;
 
 namespace RecompNite.Library
@@ -30,6 +31,20 @@ namespace RecompNite.Library
                 parts.Add("Latest " + (tag ?? "release") + (latest != null ? " on " + Day(latest.Value) : ""));
             if (app.Releases > 0) parts.Add(app.Releases.ToString("N0", CultureInfo.CurrentCulture) + (app.Releases == 1 ? " release" : " releases"));
             return string.Join(" · ", parts);
+        }
+
+        // the Port tab's tiles: stars, latest release, first release; any the catalog lacks left out
+        public static IReadOnlyList<Fact> Tiles(RlApp app)
+        {
+            var tiles = new List<Fact>();
+            if (app.Stars > 0) tiles.Add(new Fact { Label = "Stars", Value = app.Stars.ToString("N0", CultureInfo.CurrentCulture) });
+            var tag = Trimmed(app.Tag) ?? Trimmed(app.Version);
+            var latest = Latest(app);
+            if (tag != null || latest != null)
+                tiles.Add(new Fact { Label = "Latest", Value = string.Join(" · ", new[] { tag, latest == null ? null : Day(latest.Value) }.Where(p => p != null)) });
+            var first = Date(app.First);
+            if (first != null) tiles.Add(new Fact { Label = "First release", Value = Day(first.Value) });
+            return tiles;
         }
 
         // who makes the port: the catalog's author on one line, else the owner of its GitHub repo; null when neither

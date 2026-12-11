@@ -25,7 +25,8 @@ namespace RenderBrowse
     // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -new (the New filter), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
-    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
+    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
+    // -port-lower (the About and Port tabs scrolled down)
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -233,10 +234,18 @@ namespace RenderBrowse
                 Console.WriteLine(vm.Details.Project.App.Repo + ": " + (vm.Details.Shots?.Count ?? 0) + " screenshots");
             }
             OpenGame("Majora", prefix + "-details-zelda.png");
+            // below the fold: the facts as tiles and the summary at four lines with Read more
+            PanelToEnd(view);
+            Save(window, 1, Path.Combine(output, prefix + "-about-lower.png"));
+            PanelToTop(view);
             // the Port tab of a game with many ports
             vm.ShowTab(BrowseTab.Port);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Save(window, 1, Path.Combine(output, prefix + "-port-many.png"));
+            // below the fold: badges, pills, the feature list and What you need
+            PanelToEnd(view);
+            Save(window, 1, Path.Combine(output, prefix + "-port-lower.png"));
+            PanelToTop(view);
             Console.WriteLine("ports: " + vm.Details.Cards.Count + ", selected " + vm.Details.Cards.Single(c => c.Selected).Row.Name);
             // Add to library: the buttons keep their slots
             var majora = vm.Details.Tile.Entry.GameId;
@@ -322,6 +331,10 @@ namespace RenderBrowse
             Pump(() => narrowVm.Details?.Hero != null && narrowVm.Details.Shots != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(400));
             Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow-details.png"));
+            narrowVm.ShowTab(BrowseTab.Port);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            PanelToEnd((FrameworkElement)narrow.Content);
+            Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow-port.png"));
             narrow.Close();
 
             // narrower still: the filters take a second line
@@ -385,6 +398,26 @@ namespace RenderBrowse
             }
             Walk(view);
             return found;
+        }
+
+        // the details panel's own scroller: the one holding the summary
+        private static ScrollViewer PanelScroller(FrameworkElement view)
+        {
+            DependencyObject node = (FrameworkElement)Find<FrameworkElement>(view, e => e.Name == "SummaryText");
+            while (node != null && !(node is ScrollViewer)) node = VisualTreeHelper.GetParent(node);
+            return (ScrollViewer)node;
+        }
+
+        private static void PanelToEnd(FrameworkElement view)
+        {
+            PanelScroller(view).ScrollToEnd();
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+        }
+
+        private static void PanelToTop(FrameworkElement view)
+        {
+            PanelScroller(view).ScrollToTop();
+            Pump(() => false, TimeSpan.FromMilliseconds(100));
         }
 
         private static T Find<T>(DependencyObject node, Func<T, bool> match) where T : DependencyObject
