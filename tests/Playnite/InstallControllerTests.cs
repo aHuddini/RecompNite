@@ -44,12 +44,14 @@ namespace RecompNite.Tests.Playnite
             var folder = Path.Combine(_root, "Games", "Some Port");
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "port.exe"), "");
+            File.WriteAllText(Path.Combine(folder, "settings.exe"), "");
             _dialogs.Folders.Enqueue(folder);
             _dialogs.Files.Enqueue(Path.Combine(folder, "port.exe"));
 
             var record = RecompNiteInstallController.Locate(_host, Entry(app), app, "Game");
 
             Assert.That(record?.Program, Is.EqualTo("port.exe"));
+            Assert.That(_dialogs.Files, Is.Empty, "the player was asked");
             Assert.That(record.Located, Is.True);
             Assert.That(_host.Installs.Get(app.Id)?.Folder, Is.EqualTo(folder));
         }

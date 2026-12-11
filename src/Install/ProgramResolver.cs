@@ -10,13 +10,29 @@ namespace RecompNite.Install
     public static class ProgramResolver
     {
         // the program path relative to folder: the first that exists of the manifest's programs, then boot.start,
-        // then the installer's then_start; null when none does, and the caller asks the player once
+        // then the installer's then_start, then a guess from the folder itself; null when none does, and the caller asks the player once
         public static string Resolve(RlApp app, string folder)
         {
             var candidates = (app?.Launcher?.Start?.Program ?? new List<string>())
                 .Concat(new[] { app?.Boot?.Start, app?.Boot?.Installer?.ThenStart });
-            return candidates.Select(c => Find(folder, c)).FirstOrDefault(r => r != null);
+            return candidates.Select(c => Find(folder, c)).FirstOrDefault(r => r != null) ?? Guess(app, folder);
         }
+
+        // About half the ports name no program. A top-level .exe named after the port (ccleste.exe for ccleste) is it;
+        // so is a lone top-level .exe. Anything less certain is left to the player.
+        private static string Guess(RlApp app, string folder)
+        {
+            string[] exes;
+            try { exes = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.exe", SearchOption.TopDirectoryOnly) : new string[0]; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
+
+            var names = new[] { app?.Id, app?.Repo?.Split('/').LastOrDefault(), app?.Name }.Select(Key).Where(k => k.Length > 0).ToList();
+            var named = exes.Where(e => names.Contains(Key(Path.GetFileNameWithoutExtension(e)))).ToList();
+            var pick = named.Count == 1 ? named[0] : exes.Length == 1 ? exes[0] : null;
+            return pick == null ? null : Path.GetFileName(pick);
+        }
+
+        private static string Key(string s) => new string((s ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
         // The first folder of every install-relative path the catalog gives for the app. RecompLauncher writes these
         // against the archive as unpacked, so an archive's single top folder named here is part of the layout, not a wrapper.
