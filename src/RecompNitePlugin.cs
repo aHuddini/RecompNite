@@ -513,19 +513,19 @@ namespace RecompNite
             catch (OperationCanceledException) { return; }
             try
             {
-                var plan = LauncherLibrary.Plan(launcher, _installs.All(), id => byApp.TryGetValue(id, out var x) ? x[0].App : null,
-                    Directory.Exists, ProgramResolver.Resolve);
+                var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
+                    id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
                 if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
-                _logger.Info("RecompLauncher: " + plan.New.Count + " new, " + (plan.Put.Count - plan.New.Count) + " changed, " + plan.Drop.Count + " gone.");
+                _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
 
                 var db = PlayniteApi.Database;
                 var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
-                var played = plan.New.ToDictionary(n => n.Id);
+                var played = plan.Played.ToDictionary(p => p.AppId);
                 using (db.BufferedUpdate())
                 {
-                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop))
+                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Distinct())
                     {
                         if (!byApp.TryGetValue(appId, out var games)) continue;
                         foreach (var (_, entry) in games)
@@ -544,16 +544,18 @@ namespace RecompNite
                             }
                             else if (game.IsInstalled != (record != null) || game.InstallDirectory != record?.Folder) SetInstalled(game, record);
 
-                            if (played.TryGetValue(appId, out var first) && project.Id == appId)
+                            if (played.TryGetValue(appId, out var play) && project.Id == appId)
                             {
-                                game.Playtime += (ulong)first.PlayedSeconds;
-                                var last = first.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(first.LastPlayed).LocalDateTime : (DateTime?)null;
+                                game.Playtime += (ulong)play.Seconds;
+                                var last = play.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(play.LastPlayed).LocalDateTime : (DateTime?)null;
                                 if (last > (game.LastActivity ?? DateTime.MinValue)) game.LastActivity = last;
                                 db.Games.Update(game);
                             }
                         }
                     }
                 }
+                // noted once Playnite has the time: a failure before here adds it on the next sync instead of losing it
+                _installs.NoteLauncherPlayed(plan.Counted);
             }
             catch (Exception ex)
             {
