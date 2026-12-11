@@ -10,6 +10,9 @@ namespace RecompNite.Launch
     {
         public static bool AllowsFile(string kind) => kind != "folder";
 
+        // the catalog's "needs" says the download brings the game ("Nothing. The game data is included…"): no setup to do
+        public static bool BringsItsOwnGame(RlApp app) => (app?.Needs ?? "").TrimStart().StartsWith("Nothing", StringComparison.OrdinalIgnoreCase);
+
         public static bool AllowsFolder(string kind) => kind != "iso";
 
         // the path must exist, and be a file or a folder as the kind says; an unnamed kind accepts either
