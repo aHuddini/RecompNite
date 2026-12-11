@@ -22,7 +22,7 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
+    // -manage (an installed game's Manage menu open), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
     // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
@@ -252,6 +252,15 @@ namespace RenderBrowse
             Console.WriteLine("single port: " + single.Name);
             vm.ShowTab(BrowseTab.About);
             OpenGame("SSX Tricky", prefix + "-details.png");
+            // installed: Manage opens its menu below the button
+            var manage = Find<Button>(view, b => b.DataContext is BrowseActionItem a && a.Action == BrowseAction.Manage);
+            manage.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Pump(() => manage.ContextMenu?.IsOpen == true && manage.ContextMenu.ActualWidth > 0, TimeSpan.FromSeconds(5));
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-manage.png"), manage.ContextMenu, manage);
+            Console.WriteLine("installed: " + string.Join(" | ", vm.Details.Actions.Select(a => a.Text)) + "; Manage: "
+                + string.Join(" | ", manage.ContextMenu.Items.OfType<MenuItem>().Select(m => m.Header)));
+            manage.ContextMenu.IsOpen = false;
             vm.ShowShot(vm.Details.Shots[0]);
             Pump(() => vm.Details.Shot != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
@@ -499,11 +508,20 @@ namespace RenderBrowse
             }
         }
 
-        private static void Save(Window window, double scale, string path)
+        // an open menu is a window of its own, placed on screen, so it is drawn over the view just below its button
+        private static void Save(Window window, double scale, string path, FrameworkElement popup = null, FrameworkElement under = null)
         {
             var root = (Visual)VisualTreeHelper.GetChild(window, 0);
             var bitmap = new RenderTargetBitmap((int)(window.ActualWidth * scale), (int)(window.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(root);
+            if (popup != null)
+            {
+                var at = under.TranslatePoint(new Point(0, under.ActualHeight), window);
+                var over = new DrawingVisual();
+                using (var dc = over.RenderOpen())
+                    dc.DrawRectangle(new VisualBrush(popup), null, new Rect(at, new Size(popup.ActualWidth, popup.ActualHeight)));
+                bitmap.Render(over);
+            }
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(path)) encoder.Save(file);

@@ -342,8 +342,8 @@ namespace RecompNite.Tests.Library
         {
             Assert.That(Browse.Actions(false, false, false), Is.EqualTo(new[] { BrowseAction.AddToLibrary, BrowseAction.Install }));
             Assert.That(Browse.Actions(true, false, false), Is.EqualTo(new[] { BrowseAction.RemoveFromLibrary, BrowseAction.Install, BrowseAction.ShowInLibrary }));
-            Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.ShowInLibrary }));
-            Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.ShowInLibrary }));
+            Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Manage, BrowseAction.ShowInLibrary }));
+            Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.Manage, BrowseAction.ShowInLibrary }));
         }
 
         [Test]

@@ -747,6 +747,13 @@ namespace RecompNite
                     case BrowseAction.Update:
                         if (game != null) Guarded(game, (g, e) => _updates.Update(g, e, ProjectFor(e, out _)));
                         break;
+                    case BrowseAction.OpenFolder:
+                        ProjectFor(entry, out var record);
+                        if (game != null && record?.Folder != null) OpenFolder(game, record.Folder);
+                        break;
+                    case BrowseAction.Uninstall:
+                        if (game != null) PlayniteApi.UninstallGame(game.Id);
+                        break;
                     case BrowseAction.ShowInLibrary:
                         if (game == null) break;
                         PlayniteApi.MainView.SwitchToLibraryView();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -338,7 +339,22 @@ namespace RecompNite.UI
 
         private async void Action_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.DataContext is BrowseActionItem item) await _vm.RunAsync(item.Action);
+            if (!((sender as FrameworkElement)?.DataContext is BrowseActionItem item)) return;
+            if (item.Action == BrowseAction.Manage) ShowManageMenu((FrameworkElement)sender);
+            else await _vm.RunAsync(item.Action);
+        }
+
+        private void ShowManageMenu(FrameworkElement button)
+        {
+            var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+            foreach (var item in BrowseDetails.ManageItems)
+            {
+                var entry = new MenuItem { Header = item.Text };
+                entry.Click += async (s, e) => await _vm.RunAsync(item.Action);
+                menu.Items.Add(entry);
+            }
+            button.ContextMenu = menu;
+            menu.IsOpen = true;
         }
 
         private async void Favorite_Click(object sender, RoutedEventArgs e) => await _vm.ToggleFavoriteAsync();
