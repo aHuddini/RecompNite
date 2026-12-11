@@ -47,7 +47,7 @@ Pick a game to see screenshots, what it needs, and each port's releases. **Add t
 
 Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
 
-RecompNite's curated picks join your library on their own. To add every game, turn on *Also show every game RecompLauncher lists* in the add-on's settings.
+A game joins your Playnite library only when you add or install it. To add every game at once, turn on *Add every game RecompLauncher lists to my library* in the add-on's settings.
 
 ## Screenshots
 

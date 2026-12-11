@@ -23,7 +23,7 @@
                                 <TextBlock Style="{StaticResource RnSectionTitle}" Text="GAMES"/>
                             </Border>
                             <CheckBox Style="{StaticResource RnToggle}" IsChecked="{Binding Settings.IncludeFullList}"
-                                      Content="Show every game RecompLauncher lists"/>
+                                      Content="Add every game RecompLauncher lists to my library"/>
 
                             <Border Style="{StaticResource RnSectionBar}" Margin="0,24,0,12">
                                 <TextBlock Style="{StaticResource RnSectionTitle}" Text="REFRESH"/>

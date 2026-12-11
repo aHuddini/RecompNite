@@ -395,9 +395,9 @@ namespace RecompNite
             }
 
             FollowRenames(catalog);
-            var includeFull = _settingsViewModel.Settings.IncludeFullList;
-            var entries = LibraryBuilder.Build(catalog, curated, includeFull);
-            var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
+            // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
+            var full = LibraryBuilder.Build(catalog, curated, true);
+            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
             SetEntries(full, catalog);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
@@ -898,6 +898,8 @@ namespace RecompNite
             {
                 var db = PlayniteApi.Database;
                 var mine = db.Games.Where(g => g.PluginId == Id).ToList();
+                // a game the player favorited, rated or played is theirs, however it got here (before 0.3.0, curated picks came alone)
+                foreach (var g in mine.Where(g => g.Favorite || g.UserScore != null || g.Playtime > 0)) _installs.Keep(g.GameId);
                 var plan = LibrarySync.Plan(mine.Select(g => (g.GameId, g.IsInstalled, HasDelistedTag(g))), current, full, _installs.Kept());
 
                 var byId = mine.GroupBy(g => g.GameId).ToDictionary(g => g.Key, g => g.ToList());

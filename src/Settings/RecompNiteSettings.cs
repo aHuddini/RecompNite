@@ -23,7 +23,7 @@ namespace RecompNite.Settings
         private bool _askInstallFolder;
         private bool _syncRecompLauncher = true;
 
-        // off: only RecompNite's curated games; on: every game RecompLauncher lists
+        // off: only the games the player added or installed; on: every game RecompLauncher lists
         public bool IncludeFullList
         {
             get => _includeFullList;
