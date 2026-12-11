@@ -5,7 +5,18 @@ Packages:
     ReleaseDate: 2026-12-11
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.3.0/RecompNite-0_3_0.pext'
     Changelog:
-      - '[New] Placeholder.'
+      - '[New] Games installed with RecompLauncher launch through it, so it tracks achievements and play time.'
+      - '[New] Sync from RecompLauncher brings over a game''s play time from RecompLauncher.'
+      - '[New] Manage button in the Recomps view: open the folder or uninstall.'
+      - '[New] Remakes and source ports of PC games are listed.'
+      - '[New] A notice after install explains how to set the port up.'
+      - '[Fixed] Some ports were missing from the library.'
+      - '[Fixed] Ports with no named program no longer ask you to find it.'
+      - '[Improved] RecompLauncher''s play time stays in step with Playnite''s.'
+      - '[Improved] Games installed or removed in RecompLauncher show up within seconds.'
+      - '[Improved] Curated picks no longer join your library on their own.'
+      - '[Improved] Cancelling the game file prompt no longer shows an error.'
+      - '[Improved] Short Recomps view sections fill a row before starting a second.'
   - Version: 0.2.1
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-07

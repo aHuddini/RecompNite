@@ -2,6 +2,26 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - Unreleased
+
+### Added
+- Play on a game RecompLauncher installed runs `RecompLauncher.exe --play <id>`, so RecompLauncher tracks its achievements, play time and cloud saves; without RecompLauncher found, the port starts directly.
+- RecompLauncher's library watched, so its installs, removals and play time reach Playnite seconds after it writes them.
+- Sync from RecompLauncher in the game menu and the Recomps view's Manage menu, adding the play time RecompLauncher recorded on any of the game's ports, installed or removed there.
+- Manage button for installed games in the Recomps view, with Open folder and Uninstall.
+- Remakes and source ports of PC games listed, 319 games the PC-origin filter had hidden.
+- Notice after install on setting the port up once, skipped for ports that bring their own game.
+
+### Changed
+- RecompLauncher's play time kept in step: time played there after a game was picked up is added on each sync, never twice.
+- Curated picks no longer join the library on their own; a game joins when added or installed, or with the full list on.
+- Game file asked for only by ports that pass it on every launch, before the start; a cancel returns quietly instead of showing an error.
+- Recomps view sections that fit in two rows fill the first row before the second instead of stacking in one column.
+
+### Fixed
+- Ports naming their game outside the game's port list missing from the library.
+- Port program guessed from the install folder when the catalog names none, instead of asking the player to pick it.
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed
