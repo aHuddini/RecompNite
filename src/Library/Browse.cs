@@ -181,8 +181,8 @@ namespace RecompNite.Library
             return rows;
         }
 
-        // The page's rows: a heading per section, then its games, as one shelf or, shown all, wrapped perRow to a row;
-        // a closed section keeps only its heading, and a section with nothing to show is left out whole. pinned: the
+        // The page's rows: a heading per section, then its games, as one shelf or, shown all or too few to need one,
+        // wrapped perRow to a row, so a short section fills its first row before the second; a closed section keeps only its heading, and a section with nothing to show is left out whole. pinned: the
         // sections are always open and whole.
         public static IReadOnlyList<BrowseRow<T>> Sections<T>(IEnumerable<BrowseSection<T>> sections, int perRow,
             Func<string, bool> collapsed, Func<string, bool> expanded, bool pinned)
@@ -198,7 +198,7 @@ namespace RecompNite.Library
                     CanExpand = !pinned && !closed && (full || s.Items.Count > perRow * ShelfHeight)
                 });
                 if (closed) continue;
-                if (full) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T> { Key = s.Key, Items = r }));
+                if (full || s.Items.Count <= perRow * ShelfHeight) rows.AddRange(Rows(s.Items, perRow).Select(r => new BrowseRow<T> { Key = s.Key, Items = r }));
                 else rows.Add(new BrowseRow<T> { Key = s.Key, Items = s.Items, Shelf = true });
             }
             return rows;
