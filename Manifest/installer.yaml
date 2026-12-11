@@ -1,11 +1,17 @@
 AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
+  - Version: 0.3.0
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-11
+    PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.3.0/RecompNite-0_3_0.pext'
+    Changelog:
+      - '[New] Placeholder.'
   - Version: 0.2.1
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-07
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.2.1/RecompNite-0_2_1.pext'
     Changelog:
-      - '[Fixed] RecompNite failed to load unless another add-on happened to bring a newer JSON library.'
+      - '[Critical Fix] RecompNite failed to load for other users due to referencing a newer JSON library Playnite did not have.'
   - Version: 0.2.0
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-06
