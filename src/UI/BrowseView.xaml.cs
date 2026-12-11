@@ -45,6 +45,9 @@ namespace RecompNite.UI
         private const double RowSlack = 1;
         // a favorite's heart and a score's stars, the colours they have everywhere
         public static readonly Brush FavoriteBrush = Frozen(Color.FromRgb(0xD8, 0x1B, 0x60));
+        // the New games section: its NEW mark (the pills' green) and a lighter green heading that reads on dark themes
+        public static readonly Brush NewBrush = Frozen(Color.FromRgb(0x2E, 0x7D, 0x32));
+        public static readonly Brush NewTextBrush = Frozen(Color.FromRgb(0x81, 0xC7, 0x84));
         public static readonly Brush StarBrush = Frozen(Color.FromRgb(0xF5, 0xB3, 0x01));
 
         // the section a row of tiles is in, inherited by its tiles: a game shows in several, and Recently updated tiles

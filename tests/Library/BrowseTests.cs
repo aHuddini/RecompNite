@@ -43,6 +43,8 @@ namespace RecompNite.Tests.Library
             Assert.That(Browse.Matches(zelda, false, false, "majoras MASK", BrowseShow.All, null), Is.True);
             Assert.That(Browse.Matches(zelda, false, false, "recompiled", BrowseShow.All, null), Is.True);
             Assert.That(Browse.Matches(zelda, false, false, "mario", BrowseShow.All, null), Is.False);
+            Assert.That((Browse.Matches(zelda, false, false, "", BrowseShow.New, null, false, true), Browse.Matches(zelda, false, false, "", BrowseShow.New, null)),
+                Is.EqualTo((true, false)));
         }
 
         [Test]
@@ -76,27 +78,69 @@ namespace RecompNite.Tests.Library
         private static readonly Func<string, string> Heading = o => o == "n64" ? "Nintendo 64" : o == "x360" ? "Xbox 360" : "Arcade";
 
         [Test]
-        public void Group_InstalledCuratedYourUpdatesRecentlyUpdatedAllGamesThenPlatformsByCount_TiesByName()
+        public void Group_InstalledNewCuratedYourUpdatesRecentlyUpdatedAllGamesThenPlatformsByCount_TiesByName()
         {
             var installed = new[] { ("Halo", "x360") };
+            var fresh = new[] { ("Pong", "arcade") };
             var curated = new[] { ("Mm", "n64") };
             var yours = new[] { ("Mm", "n64") };
             var recent = new[] { ("Halo", "x360"), ("Mm", "n64") };
             var byName = new[] { ("Banjo", "n64"), ("Halo", "x360"), ("Mm", "n64"), ("Pong", "arcade") };
 
-            var sections = Browse.Group(installed, curated, yours, recent, byName, g => g.Item2, Heading, false);
+            var sections = Browse.Group(installed, fresh, "New games added (December 2026)", curated, yours, recent, byName, g => g.Item2, Heading, false);
 
-            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Installed", "Curated", "Updates for your games", "Recently updated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
-            Assert.That(sections.Take(4).Select(s => s.Key), Is.EqualTo(new[] { Browse.InstalledKey, Browse.CuratedKey, Browse.YoursKey, Browse.RecentKey }));
-            Assert.That(sections[4].Items.Count, Is.EqualTo(4));
-            Assert.That(sections[5].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
+            Assert.That(sections.Select(s => s.Header), Is.EqualTo(new[] { "Installed", "New games added (December 2026)", "Curated", "Updates for your games", "Recently updated", "All games", "Nintendo 64", "Arcade", "Xbox 360" }));
+            Assert.That(sections.Take(5).Select(s => s.Key), Is.EqualTo(new[] { Browse.InstalledKey, Browse.NewKey, Browse.CuratedKey, Browse.YoursKey, Browse.RecentKey }));
+            Assert.That(sections[5].Items.Count, Is.EqualTo(4));
+            Assert.That(sections[6].Items.Select(g => g.Item1), Is.EqualTo(new[] { "Banjo", "Mm" }));
             // one platform chosen: its section alone
-            Assert.That(Browse.Group(installed, curated, yours, recent, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
+            Assert.That(Browse.Group(installed, fresh, "", curated, yours, recent, byName.Take(1).ToList(), g => g.Item2, Heading, true).Select(s => s.Header), Is.EqualTo(new[] { "Nintendo 64" }));
             // nothing installed and no updates for the player's games: no heading for either
             var empty = new (string, string)[0];
-            var none = Browse.Group(empty, curated, empty, recent, byName, g => g.Item2, Heading, false);
+            var none = Browse.Group(empty, empty, "", curated, empty, recent, byName, g => g.Item2, Heading, false);
             Assert.That(Browse.Sections(none, 4, k => false, k => false, false).Where(r => r.IsHeading).Select(r => r.Key),
-                Does.Not.Contain(Browse.InstalledKey).And.Not.Contain(Browse.YoursKey));
+                Does.Not.Contain(Browse.InstalledKey).And.Not.Contain(Browse.YoursKey).And.Not.Contain(Browse.NewKey));
+        }
+
+        // a game is new in the month it was first listed; a later port of it is not a new game
+        [Test]
+        public void New_GamesFirstListedThisMonth_NewestFirst_LastMonthOnTheFirst()
+        {
+            var now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);
+            var games = new[]
+            {
+                ("Old game, new port", (DateTime?)new DateTime(2026, 10, 2)),
+                ("Fresh", new DateTime(2026, 12, 3)),
+                ("Fresher", new DateTime(2026, 12, 9)),
+                ("Undated", (DateTime?)null),
+                ("Last month", new DateTime(2026, 11, 28))
+            };
+            var month = Browse.NewMonth(games.Select(g => g.Item2), now);
+            Assert.That(month, Is.EqualTo(new DateTime(2026, 12, 1)));
+            Assert.That(Browse.New(games, g => g.Item2, g => g.Item1, month).Select(g => g.Item1), Is.EqualTo(new[] { "Fresher", "Fresh" }));
+            Assert.That(Browse.NewHeader(month), Is.EqualTo("New games added (December 2026)"));
+            Assert.That(Browse.AddedOn(new DateTime(2026, 12, 9)), Is.EqualTo("Added Dec 9"));
+
+            // the 1st, nothing new yet: last month's stay up
+            var first = Browse.NewMonth(games.Where(g => g.Item2?.Month != 12).Select(g => g.Item2), new DateTime(2026, 12, 1));
+            Assert.That(first, Is.EqualTo(new DateTime(2026, 11, 1)));
+        }
+
+        [Test]
+        public void Added_IsTheDayTheGamesFirstPortWasListed()
+        {
+            var entry = new LibraryEntry
+            {
+                Projects = new List<RlApp> { new RlApp { Id = "late", Added = "2026-12-08" }, new RlApp { Id = "early", Added = "2026-11-02" }, new RlApp { Id = "undated" } }
+            };
+            Assert.That(Browse.Added(entry), Is.EqualTo(new DateTime(2026, 11, 2)));
+        }
+
+        [Test]
+        public void Untold_OnlyGamesNoNotificationNamed()
+        {
+            Assert.That(Browse.Untold(new[] { "a", "b", "c" }, new HashSet<string> { "b" }), Is.EqualTo(new[] { "a", "c" }));
+            Assert.That(Browse.Untold(new[] { "a" }, new HashSet<string> { "a" }), Is.Empty);
         }
 
         [Test]

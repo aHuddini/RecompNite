@@ -14,6 +14,9 @@ namespace RecompNite.Library
         // the port's latest release, UTC: released_at, else the day in released; null when the catalog has neither
         public static DateTime? Latest(RlApp app) => Date(app?.ReleasedAt) ?? Date(app?.Released);
 
+        // the day the port's source listed it, UTC (RecompLauncher's catalog "added"); null when the source has none
+        public static DateTime? Added(RlApp app) => Date(app?.Added);
+
         // "First release 2026-10-04 · Latest v0.1.6 on 2026-11-13 · 7 releases", any part the catalog lacks left out;
         // empty when it has none
         public static string Facts(RlApp app)

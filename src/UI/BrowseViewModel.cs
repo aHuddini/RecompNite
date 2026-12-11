@@ -43,6 +43,10 @@ namespace RecompNite.UI
         public DateTime? Updated { get; private set; }
         // in the Recently updated section: the pills and how long ago
         public IReadOnlyList<Pill> RecentPills { get; private set; }
+        // when the game was first listed, UTC; null when none is dated
+        public DateTime? Added { get; private set; }
+        // in the New games section: the pills and the day it was added
+        public IReadOnlyList<Pill> NewPills { get; private set; }
         // the platform's case-top strip for the cover; null when the platform has none
         public PlatformLabel Label { get; private set; }
         public string Name => Entry.Name;
@@ -86,6 +90,8 @@ namespace RecompNite.UI
             // first: it is what those shelves are about, and a pill that would wrap is the one left out
             RecentPills = Updated == null ? Pills
                 : new[] { new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral } }.Concat(Pills).ToList();
+            Added = Browse.Added(entry);
+            NewPills = Added == null ? Pills : new[] { new Pill { Text = Browse.AddedOn(Added.Value), Kind = PillKind.Good } }.Concat(Pills).ToList();
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -304,6 +310,8 @@ namespace RecompNite.UI
         private IReadOnlyList<BrowseLine<BrowseTile>> _lines = new List<BrowseLine<BrowseTile>>();
         private int _perRow = 1;
         private string _search = "";
+        // the month the New games section and filter show
+        private DateTime _newMonth;
         private string _origin = "";
         private BrowseShow _show;
         private BrowseTile _current;
@@ -456,7 +464,9 @@ namespace RecompNite.UI
         {
             var origin = _origin.Length == 0 ? null : _origin;
             // curated first already, so the curated section is the start of the list
-            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin, t.Favorite)).ToList();
+            _newMonth = Browse.NewMonth(_all.Select(t => t.Added), _host.Now());
+            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin, t.Favorite,
+                Browse.InMonth(t.Added, _newMonth))).ToList();
             if (!force && shown.SequenceEqual(_shown)) return;
             _shown = shown;
             BuildRows();
@@ -476,7 +486,8 @@ namespace RecompNite.UI
             var onePlatform = _origin.Length > 0;
             _installed = Installed();
             _yours = Yours();
-            var sections = Browse.Group(_installed, _shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
+            var sections = Browse.Group(_installed, Browse.New(_shown, t => t.Added, t => t.Name, _newMonth), Browse.NewHeader(_newMonth),
+                _shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
                 Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();

@@ -19,6 +19,8 @@ namespace RecompNite.Install
             public HashSet<string> Kept { get; set; } = new HashSet<string>();
             // app id -> RecompLauncher's play time total, in seconds, already added to Playnite
             public Dictionary<string, long> LauncherPlayed { get; set; } = new Dictionary<string, long>();
+            // Playnite game ids of the month's new games a notification already named
+            public HashSet<string> ToldNew { get; set; } = new HashSet<string>();
         }
 
         private static readonly JsonSerializerSettings _json = new JsonSerializerSettings
@@ -97,6 +99,21 @@ namespace RecompNite.Install
             lock (_lock) return new Dictionary<string, long>(_state.LauncherPlayed);
         }
 
+        public HashSet<string> ToldNew()
+        {
+            lock (_lock) return new HashSet<string>(_state.ToldNew);
+        }
+
+        // the month's new games, now all told; games of earlier months drop out
+        public void NoteToldNew(IEnumerable<string> gameIds)
+        {
+            lock (_lock)
+            {
+                _state.ToldNew = new HashSet<string>(gameIds);
+                Save();
+            }
+        }
+
         public void NoteLauncherPlayed(IReadOnlyDictionary<string, long> totals)
         {
             if (totals.Count == 0) return;
@@ -156,6 +173,7 @@ namespace RecompNite.Install
                     if (state.Selections == null) state.Selections = new Dictionary<string, string>();
                     if (state.Kept == null) state.Kept = new HashSet<string>();
                     if (state.LauncherPlayed == null) state.LauncherPlayed = new Dictionary<string, long>();
+                    if (state.ToldNew == null) state.ToldNew = new HashSet<string>();
                     return state;
                 }
             }

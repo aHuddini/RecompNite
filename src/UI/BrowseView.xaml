@@ -80,7 +80,11 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="12" Width="18"
                                            VerticalAlignment="Center" Foreground="{DynamicResource TextBrushDarker}"/>
-                                <TextBlock Text="{Binding Header}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                <Border x:Name="NewMark" Visibility="Collapsed" Background="{x:Static ui:BrowseView.NewBrush}" CornerRadius="3"
+                                        Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="NEW" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                </Border>
+                                <TextBlock x:Name="HeaderText" Text="{Binding Header}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
                                 <TextBlock Text="{Binding Count, StringFormat=N0}" FontSize="15" Margin="10,0,0,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextBrushDarker}"/>
                             </StackPanel>
@@ -88,6 +92,10 @@
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding Collapsed}" Value="True">
                                 <Setter TargetName="Chevron" Property="Text" Value="&#xE76C;"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Key}" Value="{x:Static lib:Browse.NewKey}">
+                                <Setter TargetName="NewMark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="HeaderText" Property="Foreground" Value="{x:Static ui:BrowseView.NewTextBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Pinned}" Value="True">
                                 <Setter TargetName="Chevron" Property="Visibility" Value="Collapsed"/>
@@ -216,6 +224,9 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding (ui:BrowseView.Section), ElementName=Tile}" Value="{x:Static lib:Browse.YoursKey}">
                     <Setter TargetName="TilePills" Property="Pills" Value="{Binding RecentPills}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding (ui:BrowseView.Section), ElementName=Tile}" Value="{x:Static lib:Browse.NewKey}">
+                    <Setter TargetName="TilePills" Property="Pills" Value="{Binding NewPills}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -359,6 +370,7 @@
                 </Grid>
                 <WrapPanel x:Name="FilterArea" Grid.Column="1" Margin="12,0,0,0">
                     <RadioButton Style="{StaticResource Filter}" Content="All" Tag="{x:Static lib:BrowseShow.All}" IsChecked="True"/>
+                    <RadioButton Style="{StaticResource Filter}" Content="New" Tag="{x:Static lib:BrowseShow.New}"/>
                     <RadioButton Style="{StaticResource Filter}" Content="Curated" Tag="{x:Static lib:BrowseShow.Curated}"/>
                     <RadioButton Style="{StaticResource Filter}" Content="In library" Tag="{x:Static lib:BrowseShow.InLibrary}"/>
                     <RadioButton Style="{StaticResource Filter}" Content="Installed" Tag="{x:Static lib:BrowseShow.Installed}"/>

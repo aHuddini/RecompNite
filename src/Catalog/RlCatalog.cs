@@ -51,6 +51,8 @@ namespace RecompNite.Catalog
         // the port's latest release, to the second (UTC), and its first; the port's dates, never the game's
         [JsonProperty("released_at")] public string ReleasedAt { get; set; }
         [JsonProperty("first")] public string First { get; set; }
+        // the day RecompLauncher added the port to its catalog
+        [JsonProperty("added")] public string Added { get; set; }
         // the title this app belongs to, null when it has none
         [JsonProperty("title")] public string Title { get; set; }
         [JsonProperty("stars")] public int Stars { get; set; }

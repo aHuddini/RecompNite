@@ -22,7 +22,7 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
+    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -new (the New filter), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
     // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
@@ -165,6 +165,16 @@ namespace RenderBrowse
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-swiped.png"));
             Console.WriteLine("swiped " + ((BrowseRow<BrowseTile>)shelf.DataContext).Key + " shelf to " + shelfViewer.HorizontalOffset + " px");
+
+            // the New filter: the month's new games only, newest first
+            Find<RadioButton>(view, b => b.Tag is BrowseShow s && s == BrowseShow.New).IsChecked = true;
+            Settle();
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-new.png"));
+            Console.WriteLine("new: " + Headings());
+            Find<RadioButton>(view, b => b.Tag is BrowseShow s && s == BrowseShow.All).IsChecked = true;
+            Settle();
 
             vm.Show = BrowseShow.Curated;
             Console.WriteLine("curated: " + Headings());

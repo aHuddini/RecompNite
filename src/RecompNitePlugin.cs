@@ -405,6 +405,7 @@ namespace RecompNite
             var full = LibraryBuilder.Build(catalog, curated, true);
             var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
             SetEntries(full, catalog);
+            AnnounceNewGames(full);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
             foreach (var entry in entries)
@@ -640,6 +641,21 @@ namespace RecompNite
             if (!known || record.SaveFolder != null)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
         }
+
+        // One notification for the month's new games the player has not been told about; a game is told once.
+        private void AnnounceNewGames(IReadOnlyList<LibraryEntry> entries)
+        {
+            var month = Browse.NewMonth(entries.Select(Browse.Added), DateTime.UtcNow);
+            var fresh = Browse.New(entries, Browse.Added, e => e.Name, month).Select(e => e.GameId).ToList();
+            var untold = Browse.Untold(fresh, _installs.ToldNew());
+            if (untold.Count > 0)
+                PlayniteApi.Notifications.Add(new NotificationMessage(NewGamesNoticeId, "RecompNite: " + untold.Count + " new game" + (untold.Count == 1 ? "" : "s")
+                    + " added in " + month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + ". See them under New in the Recomps view.",
+                    NotificationType.Info));
+            if (untold.Count > 0 || fresh.Count != _installs.ToldNew().Count) _installs.NoteToldNew(fresh);
+        }
+
+        private const string NewGamesNoticeId = "recompnite-new-games";
 
         // RecompLauncher's play time per app id; null when it has no library or it cannot be read now
         private static IReadOnlyDictionary<string, LauncherPlay> ReadLauncherPlayed()

@@ -74,6 +74,7 @@ namespace RecompNite.Common
 
         // the Recomps view's section headings
         public const string InstalledSection = "Installed";
+        public const string NewSection = "New games added";
         public const string CuratedSection = "Curated";
         public const string YoursSection = "Updates for your games";
         public const string RecentSection = "Recently updated";
