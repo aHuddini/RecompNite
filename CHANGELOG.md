@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-11
 
 ### Added
 - Play on a game RecompLauncher installed runs `RecompLauncher.exe --play <id>`, so RecompLauncher tracks its achievements, play time and cloud saves; without RecompLauncher found, the port starts directly.
