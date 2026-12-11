@@ -51,6 +51,7 @@ namespace RecompNite
         private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
         private DispatcherTimer _updateTimer;
         private DispatcherTimer _catalogTimer;
+        private QuietFileWatch _launcherWatch;
         // RecompNite's sync and Playnite's GetGames both add games, so only one runs at a time
         private readonly SemaphoreSlim _libraryGate = new SemaphoreSlim(1, 1);
         private long _playniteImportUntilTicks;
@@ -213,6 +214,8 @@ namespace RecompNite
             _updateTimer.Tick += (s, e) => StartUpdateCheck();
             _updateTimer.Start();
             ScheduleCatalogRefresh();
+            // what RecompLauncher installs, removes or plays shows up as soon as it writes its library
+            _launcherWatch = new QuietFileWatch(LauncherLibraryPath, () => Task.Run(SyncLauncher));
             // when Playnite updates the library on start, the startup sync waits for OnLibraryUpdated instead of racing it
             var syncNow = !PlayniteApi.ApplicationSettings.UpdateLibStartup;
             Task.Run(async () =>
@@ -226,6 +229,7 @@ namespace RecompNite
         {
             _updateTimer?.Stop();
             _catalogTimer?.Stop();
+            _launcherWatch?.Dispose();
             _stopping.Cancel();
         }
 
