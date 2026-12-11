@@ -1,0 +1,41 @@
+name: Add-on bug
+description: Something in the RecompNite add-on itself doesn't work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: For the RecompNite add-on only. A port's own crashes and glitches go to that port's developer.
+  - type: input
+    id: version
+    attributes:
+      label: RecompNite version
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Part of the add-on
+      options:
+        - Recomps view
+        - Library and sync
+        - Install, update or uninstall
+        - Play button
+        - Save backups
+        - Settings
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The lines around the problem from extensions.log in Playnite's folder. Check them for anything personal first.
+      render: text
