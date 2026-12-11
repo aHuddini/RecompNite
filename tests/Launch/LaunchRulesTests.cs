@@ -264,5 +264,14 @@ namespace RecompNite.Tests.Launch
             Assert.IsFalse(plan.ToStartInfo().CreateNoWindow);
             Assert.IsTrue(plan.Prepare.ToStartInfo().CreateNoWindow);
         }
+
+        [TestCase("Nothing. The game data is included in the download.", true)]
+        [TestCase("  nothing from the player; the installer brings it", true)]
+        [TestCase("Your own copy of Super Mario 64", false)]
+        [TestCase(null, false)]
+        public void BringsItsOwnGame_FromTheCatalogsNeeds(string needs, bool expected)
+        {
+            Assert.AreEqual(expected, GameInput.BringsItsOwnGame(new RlApp { Needs = needs }));
+        }
     }
 }

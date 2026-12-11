@@ -49,6 +49,13 @@ namespace RecompNite.Common
         // RecompLauncher's data folder, in AppData\Roaming, and the file listing what it installed
         public const string LauncherDataFolder = "com.recomplauncher.app";
         public const string LauncherLibraryFile = "library.json";
+        // under HKEY_CURRENT_USER; RecompLauncher writes its link's command there on every start, a portable copy too
+        public const string LauncherLinkCommandKey = @"Software\Classes\recomplauncher\shell\open\command";
+        // its per-user install, in AppData\Local, for when the link is not registered
+        public const string LauncherInstallFolder = "RecompLauncher";
+        public const string LauncherProgram = "RecompLauncher.exe";
+        // what its own desktop and Steam shortcuts pass: it plays the game and stays open until the game closes
+        public const string LauncherPlayArgument = "--play";
 
         #endregion
 
@@ -72,9 +79,12 @@ namespace RecompNite.Common
         public const string RecentSection = "Recently updated";
         public const string AllGamesSection = "All games";
 
-        // the Recomps view's credit links, and the only addresses it opens
+        // the Recomps view's credit links
         public const string RecompLauncherSite = "https://recomplauncher.com";
         public const string RecompLauncherRepo = "https://github.com/elripalda/RecompLauncher";
+        // the pinned issue that collects port and source suggestions, and the add-on bug form (the version goes after it)
+        public const string SuggestionsUrl = "https://github.com/aHuddini/RecompNite/issues/1";
+        public const string BugReportUrl = "https://github.com/aHuddini/RecompNite/issues/new?template=bug.yml&version=";
 
         public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
 

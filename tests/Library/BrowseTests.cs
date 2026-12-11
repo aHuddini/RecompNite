@@ -174,13 +174,13 @@ namespace RecompNite.Tests.Library
         };
 
         [Test]
-        public void Sections_EachAHeadingWithItsCountAndOneShelf_ShowAllOnlyWhereAShelfOverflows()
+        public void Sections_EachAHeadingWithItsCount_RowsUntilAShelfOverflows()
         {
             var rows = Browse.Sections(FourSections, 2, key => false, key => false, false);
 
             Assert.That(rows.Select(r => r.Header), Is.EqualTo(new[] { "Curated", null, "Xbox 360", null, "All games", null }));
             Assert.That(rows.Where(r => r.IsHeading).Select(r => r.Count), Is.EqualTo(new[] { 2, 1, 5 }));
-            Assert.That(rows.Where(r => !r.IsHeading).Select(r => (r.Shelf, r.Items.Count)), Is.EqualTo(new[] { (true, 2), (true, 1), (true, 5) }));
+            Assert.That(rows.Where(r => !r.IsHeading).Select(r => (r.Shelf, r.Items.Count)), Is.EqualTo(new[] { (false, 2), (false, 1), (true, 5) }));
             Assert.That(rows.Where(r => r.IsHeading).Select(r => r.CanExpand), Is.EqualTo(new[] { false, false, true }));
         }
 
@@ -342,8 +342,8 @@ namespace RecompNite.Tests.Library
         {
             Assert.That(Browse.Actions(false, false, false), Is.EqualTo(new[] { BrowseAction.AddToLibrary, BrowseAction.Install }));
             Assert.That(Browse.Actions(true, false, false), Is.EqualTo(new[] { BrowseAction.RemoveFromLibrary, BrowseAction.Install, BrowseAction.ShowInLibrary }));
-            Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.ShowInLibrary }));
-            Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.ShowInLibrary }));
+            Assert.That(Browse.Actions(true, true, false), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Manage, BrowseAction.ShowInLibrary }));
+            Assert.That(Browse.Actions(true, true, true), Is.EqualTo(new[] { BrowseAction.Play, BrowseAction.Update, BrowseAction.Manage, BrowseAction.ShowInLibrary }));
         }
 
         [Test]

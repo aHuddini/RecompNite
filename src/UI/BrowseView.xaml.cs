@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -234,6 +235,14 @@ namespace RecompNite.UI
 
         private void Link_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkContentElement)?.Tag as string);
 
+        // the suggestion list goes on the clipboard, to paste as a comment on the pinned issue
+        private void Suggest_Click(object sender, RoutedEventArgs e)
+        {
+            try { Clipboard.SetText(Feedback.Suggestion(_vm.Search)); }
+            catch (System.Runtime.InteropServices.COMException) { }
+            _vm.Visit(Common.Constants.SuggestionsUrl);
+        }
+
         private static ScrollViewer ShelfViewer(ItemsControl shelf) =>
             shelf != null && VisualTreeHelper.GetChildrenCount(shelf) > 0 ? VisualTreeHelper.GetChild(shelf, 0) as ScrollViewer : null;
 
@@ -338,7 +347,22 @@ namespace RecompNite.UI
 
         private async void Action_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.DataContext is BrowseActionItem item) await _vm.RunAsync(item.Action);
+            if (!((sender as FrameworkElement)?.DataContext is BrowseActionItem item)) return;
+            if (item.Action == BrowseAction.Manage) ShowManageMenu((FrameworkElement)sender);
+            else await _vm.RunAsync(item.Action);
+        }
+
+        private void ShowManageMenu(FrameworkElement button)
+        {
+            var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+            foreach (var item in _vm.Details.ManageItems)
+            {
+                var entry = new MenuItem { Header = item.Text };
+                entry.Click += async (s, e) => await _vm.RunAsync(item.Action);
+                menu.Items.Add(entry);
+            }
+            button.ContextMenu = menu;
+            menu.IsOpen = true;
         }
 
         private async void Favorite_Click(object sender, RoutedEventArgs e) => await _vm.ToggleFavoriteAsync();

@@ -27,16 +27,26 @@ namespace RecompNite.Install
         public long LastPlayed { get; set; }
     }
 
+    // play time RecompLauncher recorded that Playnite has not had yet
+    public class LauncherPlay
+    {
+        public string AppId { get; set; }
+        public long Seconds { get; set; }
+        // Unix seconds; 0 for never
+        public long LastPlayed { get; set; }
+    }
+
     public class LauncherSyncPlan
     {
         // new and changed records of RecompLauncher's installs
         public List<InstallRecord> Put { get; } = new List<InstallRecord>();
-        // the first sight of each, for its play time
-        public List<LauncherInstall> New { get; } = new List<LauncherInstall>();
         // app ids of RecompLauncher's records it no longer lists, or whose folder is gone
         public List<string> Drop { get; } = new List<string>();
+        public List<LauncherPlay> Played { get; } = new List<LauncherPlay>();
+        // RecompLauncher's play time totals to remember as counted, once Played is in Playnite
+        public Dictionary<string, long> Counted { get; } = new Dictionary<string, long>();
 
-        public bool IsEmpty => Put.Count == 0 && Drop.Count == 0;
+        public bool IsEmpty => Put.Count == 0 && Drop.Count == 0 && Counted.Count == 0;
     }
 
     // RecompLauncher's library.json, read only. Its installs become records RecompNite plays from but never deletes or
@@ -74,9 +84,47 @@ namespace RecompNite.Install
             return list;
         }
 
-        // app: the catalog's project of an id, null when it lists none; program: RecompNite's own guess when the record names none
+        // RecompLauncher's play time per app id, of its installs and of the games taken out of it (it keeps theirs apart);
+        // null when the file is not a library
+        public static IReadOnlyDictionary<string, LauncherPlay> ReadPlayed(string json)
+        {
+            JObject root;
+            try { root = JObject.Parse(json ?? ""); }
+            catch (JsonException) { return null; }
+
+            var played = new Dictionary<string, LauncherPlay>();
+            void Add(string id, JToken token)
+            {
+                if (id == null || !(token is JObject o)) return;
+                var seconds = Number(o["played_secs"]);
+                if (seconds > 0) played[id] = new LauncherPlay { AppId = id, Seconds = seconds, LastPlayed = Number(o["last_played"]) };
+            }
+            foreach (var p in (root["removed_play_history"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>()) Add(p.Name, p.Value);
+            foreach (var p in (root["installed"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>()) Add(Text((p.Value as JObject)?["id"]) ?? p.Name, p.Value);
+            return played;
+        }
+
+        // the player asked for RecompLauncher's time on a game's projects: what Playnite has not counted yet, and the totals
+        // to note once it has. A lower total (RecompLauncher reset it) adds nothing, and later play counts from there.
+        public static LauncherSyncPlan Pull(IReadOnlyDictionary<string, LauncherPlay> played, IEnumerable<string> appIds,
+            IReadOnlyDictionary<string, long> counted)
+        {
+            var plan = new LauncherSyncPlan();
+            foreach (var id in appIds.Distinct())
+            {
+                if (!played.TryGetValue(id, out var play)) continue;
+                counted.TryGetValue(id, out var already);
+                if (play.Seconds > already)
+                    plan.Played.Add(new LauncherPlay { AppId = id, Seconds = play.Seconds - already, LastPlayed = play.LastPlayed });
+                if (play.Seconds != already) plan.Counted[id] = play.Seconds;
+            }
+            return plan;
+        }
+
+        // app: the catalog's project of an id, null when it lists none; program: RecompNite's own guess when the record names none;
+        // counted: RecompLauncher's play time total per app id as far as Playnite already has it
         public static LauncherSyncPlan Plan(IReadOnlyList<LauncherInstall> launcher, IReadOnlyList<InstallRecord> records,
-            Func<string, RlApp> app, Func<string, bool> folderExists, Func<RlApp, string, string> program)
+            IReadOnlyDictionary<string, long> counted, Func<string, RlApp> app, Func<string, bool> folderExists, Func<RlApp, string, string> program)
         {
             var plan = new LauncherSyncPlan();
             var mine = records.GroupBy(r => r.AppId).ToDictionary(g => g.Key, g => g.First());
@@ -105,8 +153,16 @@ namespace RecompNite.Install
                 if (install.SetUp) record.PrepareDoneForTag = LaunchPlanner.PrepareDoneMark(project, record);
 
                 kept.Add(install.Id);
-                if (existing == null) plan.New.Add(install);
                 if (existing == null || !Same(existing, record)) plan.Put.Add(record);
+
+                // kept apart from the record, so a game that drops out and comes back is not counted twice. One picked up
+                // before 0.3.0 had its time added once and nothing noted: it counts from now.
+                var known = counted.TryGetValue(install.Id, out var already);
+                if (!known) already = existing != null ? install.PlayedSeconds : 0;
+                if (install.PlayedSeconds > already)
+                    plan.Played.Add(new LauncherPlay { AppId = install.Id, Seconds = install.PlayedSeconds - already, LastPlayed = install.LastPlayed });
+                // a lower total (RecompLauncher reset it) is noted too, so later play counts from there
+                if (!known || install.PlayedSeconds != already) plan.Counted[install.Id] = install.PlayedSeconds;
             }
             plan.Drop.AddRange(records.Where(r => r.Launcher && !kept.Contains(r.AppId)).Select(r => r.AppId));
             return plan;

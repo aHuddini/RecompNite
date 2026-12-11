@@ -31,5 +31,7 @@ namespace RecompNite.Playnite
         public Action<Guid> UninstallCancelled { get; set; }
         // sets a game installed from a record, after Playnite has handled an uninstall
         public Action<Guid, InstallRecord> MarkInstalled { get; set; }
+        // RecompLauncher's program when it plays the game of this record itself, else null
+        public Func<InstallRecord, string> LauncherProgram { get; set; }
     }
 }

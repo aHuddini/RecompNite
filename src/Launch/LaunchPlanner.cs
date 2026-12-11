@@ -56,7 +56,10 @@ namespace RecompNite.Launch
             if (manifest == null) return plan;
 
             var ctx = PlaceholderContext.For(folder, rec.GameFilePath ?? "");
-            var prepareDue = manifest.Prepare != null && rec.PrepareDoneForTag != PrepareDoneMark(app, rec);
+            var noGameFile = string.IsNullOrEmpty(rec.GameFilePath);
+            // a setup step that reads the game file is the player's to do in the port itself when RecompNite has no file
+            var prepareDue = manifest.Prepare != null && rec.PrepareDoneForTag != PrepareDoneMark(app, rec)
+                && !(noGameFile && (manifest.Prepare.Args ?? new List<string>()).Concat((manifest.Prepare.Env ?? new Dictionary<string, string>()).Values).Any(Placeholders.UsesGame));
             var start = manifest.Start;
 
             var startArgs = (start?.Args ?? new List<string>()).Select(a => (Template: a, Value: Placeholders.Resolve(a, ctx))).ToList();
@@ -65,11 +68,9 @@ namespace RecompNite.Launch
             AddEnv(plan.Env, start?.Env, ctx);
             plan.Env["RECOMPLAUNCHER_DATA"] = ctx.Data;
 
+            // only a port whose every launch is handed the game file needs it from RecompNite
             var templates = (start?.Args ?? new List<string>()).Concat((start?.Env ?? new Dictionary<string, string>()).Values);
-            if (prepareDue)
-                templates = templates.Concat(manifest.Prepare.Args ?? new List<string>())
-                    .Concat((manifest.Prepare.Env ?? new Dictionary<string, string>()).Values);
-            plan.NeedsGameFile = string.IsNullOrEmpty(rec.GameFilePath) && templates.Any(Placeholders.UsesGame);
+            plan.NeedsGameFile = noGameFile && templates.Any(Placeholders.UsesGame);
 
             if (prepareDue && plan.Refusal == null) PlanPrepare(plan, manifest.Prepare, folder, ctx, name);
             return plan;

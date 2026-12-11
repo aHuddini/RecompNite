@@ -90,6 +90,27 @@ namespace RecompNite.Tests.Install
         }
 
         [Test]
+        public void Resolve_CatalogNamesNone_TakesTheExeNamedAfterThePort()
+        {
+            Touch("ccleste.exe");
+            Touch("ccleste-fixedp.exe");
+            Touch("ccleste-fixedp-balloonhack.exe");
+            Touch(@"tools\other.exe");
+
+            Assert.AreEqual("ccleste.exe", ProgramResolver.Resolve(new RlApp { Id = "ccleste", Repo = "lemon32767/ccleste" }, _folder));
+        }
+
+        [Test]
+        public void Resolve_CatalogNamesNone_TakesALoneExe_ButNeverGuessesBetweenTwo()
+        {
+            Touch("OpenTricky.exe");
+            Assert.AreEqual("OpenTricky.exe", ProgramResolver.Resolve(new RlApp { Id = "x" }, _folder));
+
+            Touch("Editor.exe");
+            Assert.IsNull(ProgramResolver.Resolve(new RlApp { Id = "x" }, _folder));
+        }
+
+        [Test]
         public void Resolve_IgnoresProgramOutsideFolder()
         {
             File.WriteAllText(Path.Combine(_dir, "evil.exe"), "");

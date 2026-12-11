@@ -1,11 +1,29 @@
 AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
+  - Version: 0.3.0
+    RequiredApiVersion: 6.16.0
+    ReleaseDate: 2026-12-11
+    PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.3.0/RecompNite-0_3_0.pext'
+    Changelog:
+      - '[New] Games installed with RecompLauncher launch through it, so RecompNite can better track stats like play time.'
+      - '[New] Manual button: Sync from RecompLauncher -  brings over a game''s play time from RecompLauncher.'
+      - '[New] Manage button in the Recomps view: new open the folder or uninstall.'
+      - '[New] Remakes and source ports of PC games are listed which were previously reported missing.'
+      - '[New] A notice after install generically explains how to set the port up.'
+      - '[New] Suggest a missing port from the Recomps view, or report a bug from settings.'
+      - '[Fixed] Some ports were missing from the library.'
+      - '[Fixed] Ports with no normal launcher detected after install will no longer simply ask you to find it. RecompNite will attempt to find it for you.'
+      - '[Improved] RecompLauncher''s play time stays in step with Playnite''s rather than having to restart Playnite for the sync to take effect.'
+      - '[Improved] Games installed or removed in RecompLauncher should show up within seconds.'
+      - '[Improved] Curated picks no longer join your library on their own, as these are just a list of games Huddini recommends trying out. Notice: You may need to remove existing curated picks from your library to prevent a forced library entry.'
+      - '[Improved] Cancelling the game file prompt no longer shows an error.'
+      - '[Improved] Short Recomps view sections fill a row before starting a second. UI should be easier to navigate as a result.'
   - Version: 0.2.1
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-07
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.2.1/RecompNite-0_2_1.pext'
     Changelog:
-      - '[Fixed] RecompNite failed to load unless another add-on happened to bring a newer JSON library.'
+      - '[Critical Fix] RecompNite failed to load for other users due to referencing a newer JSON library Playnite did not have.'
   - Version: 0.2.0
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-06

@@ -32,6 +32,41 @@ namespace RecompNite.Tests.Install
             Assert.That((list[1].SetUp, list[1].Program, list[1].PlayedSeconds), Is.EqualTo((false, (string)null, 0L)));
         }
 
+        // a game taken out of RecompLauncher keeps its time apart from the installs; an install's own wins
+        [Test]
+        public void ReadPlayed_TakesInstallsAndGamesTakenOut()
+        {
+            var json = @"{ ""installed"": { ""zelda64recomp"": { ""id"": ""zelda64recomp"", ""played_secs"": 5400, ""last_played"": 1764979200 },
+                ""own-x"": { ""id"": ""own-x"" } },
+              ""removed_play_history"": { ""sm64"": { ""played_secs"": 600, ""last_played"": 1700000000, ""sessions"": [[1, 600]] },
+                ""zelda64recomp"": { ""played_secs"": 60 } } }";
+            var played = LauncherLibrary.ReadPlayed(json);
+            Assert.That(played.Keys.OrderBy(k => k), Is.EqualTo(new[] { "sm64", "zelda64recomp" }));
+            Assert.That((played["zelda64recomp"].Seconds, played["sm64"].Seconds, played["sm64"].LastPlayed), Is.EqualTo((5400L, 600L, 1700000000L)));
+            Assert.IsNull(LauncherLibrary.ReadPlayed("{cut short"));
+        }
+
+        [Test]
+        public void Pull_AddsOnlyWhatIsNotCounted_AcrossTheGamesProjects()
+        {
+            var played = new Dictionary<string, LauncherPlay>
+            {
+                ["a"] = new LauncherPlay { AppId = "a", Seconds = 3600, LastPlayed = 10 },
+                ["b"] = new LauncherPlay { AppId = "b", Seconds = 100, LastPlayed = 20 },
+                ["other"] = new LauncherPlay { AppId = "other", Seconds = 999 }
+            };
+            var counted = new Dictionary<string, long> { ["a"] = 600 };
+
+            var plan = LauncherLibrary.Pull(played, new[] { "a", "b", "c" }, counted);
+            Assert.That(plan.Played.Select(p => (p.AppId, p.Seconds)), Is.EquivalentTo(new[] { ("a", 3000L), ("b", 100L) }));
+            Assert.That(plan.Counted, Is.EquivalentTo(new Dictionary<string, long> { ["a"] = 3600, ["b"] = 100 }));
+
+            // once noted, a second pull adds nothing; a lower total is noted and adds nothing
+            Assert.That(LauncherLibrary.Pull(played, new[] { "a", "b" }, plan.Counted).Played, Is.Empty);
+            var reset = LauncherLibrary.Pull(played, new[] { "a" }, new Dictionary<string, long> { ["a"] = 9000 });
+            Assert.That((reset.Played.Count, reset.Counted["a"]), Is.EqualTo((0, 3600L)));
+        }
+
         // an empty list would drop every install picked up before, so a file that is not a library must say so
         [Test]
         public void Read_NotALibrary_IsNull()
@@ -44,8 +79,16 @@ namespace RecompNite.Tests.Install
         private static readonly LauncherInstall Installed = new LauncherInstall
             { Id = "zelda64recomp", Tag = "v1.2.0", Folder = @"C:\RL\zelda64recomp", Program = "z.exe", Verified = true, SetUp = true, PlayedSeconds = 60 };
 
+        private static readonly Dictionary<string, long> None = new Dictionary<string, long>();
+
         private static LauncherSyncPlan Plan(IReadOnlyList<LauncherInstall> launcher, params InstallRecord[] records) =>
-            LauncherLibrary.Plan(launcher, records, id => id == Zelda.Id ? Zelda : null, f => f.StartsWith(@"C:\RL"), (a, f) => null);
+            Plan(launcher, None, records);
+
+        private static LauncherSyncPlan Plan(IReadOnlyList<LauncherInstall> launcher, IReadOnlyDictionary<string, long> counted, params InstallRecord[] records) =>
+            LauncherLibrary.Plan(launcher, records, counted, id => id == Zelda.Id ? Zelda : null, f => f.StartsWith(@"C:\RL"), (a, f) => null);
+
+        private static LauncherInstall PlayedFor(long seconds) => new LauncherInstall
+            { Id = Installed.Id, Tag = Installed.Tag, Folder = Installed.Folder, Program = "z.exe", Verified = true, SetUp = true, PlayedSeconds = seconds, LastPlayed = 1700000000 };
 
         [Test]
         public void Plan_NewInstall_RecordedAsLauncherAndNeverDeleted()
@@ -55,19 +98,49 @@ namespace RecompNite.Tests.Install
             var record = plan.Put.Single();
             Assert.That((record.Folder, record.Program, record.Tag, record.Checked, record.Located, record.Launcher, record.PrepareDoneForTag),
                 Is.EqualTo((@"C:\RL\zelda64recomp", "z.exe", "v1.2.0", true, true, true, "v1.2.0")));
-            Assert.That(plan.New.Single().PlayedSeconds, Is.EqualTo(60));
+            Assert.That(plan.Played.Single().Seconds, Is.EqualTo(60));
+            Assert.That(plan.Counted[Zelda.Id], Is.EqualTo(60));
             Assert.IsEmpty(plan.Drop);
         }
 
         [Test]
-        public void Plan_SeenBefore_OnlyChangesCount_AndPlayTimeIsNotAddedAgain()
+        public void Plan_SeenBefore_OnlyChangesCount()
         {
             var first = Plan(new[] { Installed }).Put.Single();
-            Assert.That(Plan(new[] { Installed }, first).IsEmpty);
+            var counted = new Dictionary<string, long> { [Zelda.Id] = 60 };
+            Assert.That(Plan(new[] { Installed }, counted, first).IsEmpty);
 
-            var updated = Plan(new[] { new LauncherInstall { Id = Installed.Id, Tag = "v1.3.0", Folder = Installed.Folder, Program = "z.exe" } }, first);
+            var updated = Plan(new[] { new LauncherInstall { Id = Installed.Id, Tag = "v1.3.0", Folder = Installed.Folder, Program = "z.exe", PlayedSeconds = 60 } }, counted, first);
             Assert.That(updated.Put.Single().Tag, Is.EqualTo("v1.3.0"));
-            Assert.IsEmpty(updated.New);
+            Assert.IsEmpty(updated.Played);
+        }
+
+        [Test]
+        public void Plan_PlayTime_AddsOnlyWhatRecompLauncherRecordedSince()
+        {
+            var first = Plan(new[] { PlayedFor(60) }).Put.Single();
+
+            var plan = Plan(new[] { PlayedFor(100) }, new Dictionary<string, long> { [Zelda.Id] = 60 }, first);
+
+            Assert.That((plan.Played.Single().Seconds, plan.Played.Single().LastPlayed, plan.Counted[Zelda.Id]), Is.EqualTo((40L, 1700000000L, 100L)));
+        }
+
+        [Test]
+        public void Plan_PlayTime_NeverCountedTwice()
+        {
+            var first = Plan(new[] { PlayedFor(60) }).Put.Single();
+
+            // picked up by 0.2.x: its time was added then, with no total noted
+            var before030 = Plan(new[] { PlayedFor(60) }, None, first);
+            Assert.That((before030.Played.Count, before030.Counted[Zelda.Id]), Is.EqualTo((0, 60L)));
+
+            // dropped (its drive was away) and back: the noted total still stands
+            var back = Plan(new[] { PlayedFor(60) }, new Dictionary<string, long> { [Zelda.Id] = 60 });
+            Assert.IsEmpty(back.Played);
+
+            // RecompLauncher reset its total: nothing added, later play counts from the new total
+            var reset = Plan(new[] { PlayedFor(10) }, new Dictionary<string, long> { [Zelda.Id] = 60 }, first);
+            Assert.That((reset.Played.Count, reset.Counted[Zelda.Id]), Is.EqualTo((0, 10L)));
         }
 
         [Test]

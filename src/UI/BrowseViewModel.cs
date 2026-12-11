@@ -249,6 +249,12 @@ namespace RecompNite.UI
             foreach (var star in Stars) star.Filled = star.Number <= filled;
         }
 
+        // the Manage button's menu; Sync from RecompLauncher only while it has play time Playnite has not counted
+        public IReadOnlyList<BrowseActionItem> ManageItems =>
+            new[] { BrowseAction.OpenFolder, BrowseAction.SyncLauncher, BrowseAction.Uninstall }
+                .Where(a => a != BrowseAction.SyncLauncher || _host.LauncherHasPlay?.Invoke(Tile.Entry) == true)
+                .Select(a => new BrowseActionItem { Action = a, Text = Label(a) }).ToList();
+
         private static string Label(BrowseAction action)
         {
             switch (action)
@@ -258,6 +264,10 @@ namespace RecompNite.UI
                 case BrowseAction.RemoveFromLibrary: return "Remove from library";
                 case BrowseAction.Play: return "Play";
                 case BrowseAction.Update: return "Update";
+                case BrowseAction.Manage: return "Manage";
+                case BrowseAction.OpenFolder: return "Open folder";
+                case BrowseAction.SyncLauncher: return "Sync from RecompLauncher";
+                case BrowseAction.Uninstall: return "Uninstall";
                 default: return "Show in library";
             }
         }
@@ -473,6 +483,7 @@ namespace RecompNite.UI
             _starts.Clear();
             _lines = Browse.Lines(Rows);
             OnPropertyChanged(nameof(Rows));
+            OnPropertyChanged(nameof(NothingFound));
         }
 
         private IReadOnlyList<BrowseTile> Installed() => Browse.ByName(_shown.Where(t => t.Installed), t => t.Name).ToList();
@@ -490,6 +501,9 @@ namespace RecompNite.UI
             };
             OnPropertyChanged(nameof(Stats));
         }
+
+        // a search that found no game: the dashboard offers to suggest one
+        public bool NothingFound => _search.Trim().Length > 0 && _shown.Count == 0;
 
         // a link on the dashboard, in the default browser; only RecompLauncher's own sites
         public void Visit(string url)

@@ -16,16 +16,18 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
-## What's New in 0.2.1
+## What's New in 0.3.0
+
+- Games installed with RecompLauncher launch through it, so it keeps tracking their play time and achievements.
+- Sync from RecompLauncher brings a game's RecompLauncher play time into Playnite.
+- A Manage button in the Recomps view opens the game's folder or uninstalls it.
+- Remakes and source ports of PC games are listed, and ports that were missing are back.
+- Suggest a missing port from the Recomps view, or report a bug from settings.
+- Curated picks no longer join your library on their own.
+
+### 0.2.1
 
 - Fixed RecompNite not loading for most players.
-
-### 0.2.0
-
-- Games you installed with RecompLauncher show as installed and play from Playnite.
-- Choose where each game installs, and open its folder when it's done.
-- The game menu opens the install folder and each port's own folders.
-- Smaller covers in the Recomps view, and a reorganised settings page.
 
 ## Why use it
 
@@ -47,7 +49,7 @@ Pick a game to see screenshots, what it needs, and each port's releases. **Add t
 
 Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
 
-RecompNite's curated picks join your library on their own. To add every game, turn on *Also show every game RecompLauncher lists* in the add-on's settings.
+A game joins your Playnite library only when you add or install it. To add every game at once, turn on *Add every game RecompLauncher lists to my library* in the add-on's settings.
 
 ## Screenshots
 

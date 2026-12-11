@@ -10,6 +10,7 @@ using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
 using RecompNite.Install;
+using RecompNite.Launch;
 using RecompNite.Library;
 using RecompNite.Net;
 using RecompNite.UI;
@@ -144,7 +145,7 @@ namespace RecompNite.Playnite
                     Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
-                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName);
+                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName, LaunchPlanner.Plan(app, record).NeedsGameFile);
                 return record;
             }
             finally
@@ -201,11 +202,17 @@ namespace RecompNite.Playnite
             return string.IsNullOrEmpty(picked) ? null : Path.GetFullPath(picked);
         }
 
-        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName)
+        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName, bool needsGame)
         {
             var open = new MessageBoxOption("Open folder");
             var choice = dialogs.ShowMessage("Installed " + ProjectName(app) + " " + tag + " in " + folder + ".\n\n"
-                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + " Press Play to start it.", gameName,
+                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + "\n\n"
+                // every port finds the player's game its own way: RecompNite hands it over only when the port's launch needs it
+                + (GameInput.BringsItsOwnGame(app) ? "Press Play to start it."
+                    : (needsGame
+                        ? "Press Play and choose your copy of the game when asked."
+                        : "Start the port once from its folder and load your game in it. Every port does this differently, so check its instructions.")
+                    + " After that, Playnite's Play button should launch the game normally."), gameName,
                 MessageBoxImage.Information, new List<MessageBoxOption> { open, new MessageBoxOption("OK", true, true) });
             if (choice == open) OpenFolder(folder);
         }

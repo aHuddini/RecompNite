@@ -22,7 +22,7 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
+    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
     // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
@@ -46,19 +46,24 @@ namespace RenderBrowse
             var entries = LibraryBuilder.Build(catalog, curated, true);
             Console.WriteLine(entries.Count + " games");
 
-            // made up: the first curated game installed with an update out, a favorite scored 73 (4 stars), the second in
-            // the library, the third not
+            // made up: the first curated game installed with an update out, a favorite scored 73 (4 stars), the second
+            // installed too (two installed games share one row), the third not in the library
             var ordered = Browse.Order(entries);
             var library = new Dictionary<string, LibraryGame>
             {
                 [ordered[0].GameId] = new LibraryGame { Id = Guid.NewGuid(), Installed = true, Favorite = true, Score = 73 },
-                [ordered[1].GameId] = new LibraryGame { Id = Guid.NewGuid() }
+                [ordered[1].GameId] = new LibraryGame { Id = Guid.NewGuid(), Installed = true }
             };
             // and one game each from other platforms with case-top strips, for -strips
             foreach (var origin in new[] { "x360", "ps3", "ps4", "switch" })
                 library[ordered.First(e => e.Origin == origin && !library.ContainsKey(e.GameId)).GameId] = new LibraryGame { Id = Guid.NewGuid() };
             var installed = ordered[0].Projects.First(p => p.Id == ordered[0].DefaultProjectId);
-            var records = new Dictionary<string, InstallRecord> { [installed.Id] = new InstallRecord { AppId = installed.Id, Tag = "v0.9", Folder = @"C:\Ports\x", Checked = true } };
+            var second = ordered[1].Projects.First(p => p.Id == ordered[1].DefaultProjectId);
+            var records = new Dictionary<string, InstallRecord>
+            {
+                [installed.Id] = new InstallRecord { AppId = installed.Id, Tag = "v0.9", Folder = @"C:\Ports\x", Checked = true },
+                [second.Id] = new InstallRecord { AppId = second.Id, Tag = "v1.0", Folder = @"C:\Ports\y", Checked = true }
+            };
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
             var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
@@ -81,6 +86,8 @@ namespace RenderBrowse
                 Installed = id => records.TryGetValue(id, out var r) ? r : null,
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
+                // RecompLauncher has time on the first game that Playnite has not counted: Sync from RecompLauncher in its Manage menu
+                LauncherHasPlay = e => e.GameId == ordered[0].GameId,
                 // as the plugin: a game not in the library is added first
                 SetFavorite = (e, on) => Edit(library, e, g => { g.Favorite = on; return g; }),
                 SetScore = (e, score) => Edit(library, e, g => { g.Score = score; return g; }),
@@ -123,14 +130,14 @@ namespace RenderBrowse
             pageViewer.ScrollToVerticalOffset(pageViewer.VerticalOffset + headingTop);
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-shelves.png"));
-            Console.WriteLine("yours: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.YoursKey && r.Shelf).Items
+            Console.WriteLine("yours: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.YoursKey && !r.IsHeading).Items
                 .Select(t => t.Name + (t.InLibrary ? " [library]" : "") + (t.Entry.IsCurated ? " [curated]" : "") + " (" + t.RecentPills.First().Text + ")")));
 
             // Recently updated: newest first, each tile saying when
-            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.RecentKey && r.Shelf));
+            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.RecentKey && !r.IsHeading));
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-recent.png"));
-            Console.WriteLine("recent: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.RecentKey && r.Shelf).Items.Take(6)
+            Console.WriteLine("recent: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.RecentKey && !r.IsHeading).Items.Take(6)
                 .Select(t => t.Name + " (" + t.RecentPills.First().Text + ")")));
             Find<ScrollViewer>(tiles, v => true).ScrollToTop();
             Settle();
@@ -139,7 +146,7 @@ namespace RenderBrowse
             // the others pushing it down), and the corner badges
             vm.Show = BrowseShow.InLibrary;
             Settle();
-            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.AllGamesKey && r.Shelf));
+            tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.AllGamesKey && !r.IsHeading));
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-strips.png"));
             Console.WriteLine("in library: " + string.Join(", ", vm.Rows.Where(r => r.Key == Browse.AllGamesKey).SelectMany(r => r.Items).Select(t => t.Entry.Origin)));
@@ -171,6 +178,12 @@ namespace RenderBrowse
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-search.png"));
             Console.WriteLine("zelda: " + Headings());
+            // a search that finds nothing: the dashboard offers Suggest a port
+            ((TextBox)view.FindName("SearchBox")).Text = "no such port";
+            Pump(() => vm.Search == "no such port", TimeSpan.FromSeconds(5));
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-nomatch.png"));
+            Console.WriteLine("nothing found: " + vm.NothingFound);
             ((TextBox)view.FindName("SearchBox")).Text = "";
             Pump(() => vm.Search == "", TimeSpan.FromSeconds(5));
 
@@ -252,6 +265,15 @@ namespace RenderBrowse
             Console.WriteLine("single port: " + single.Name);
             vm.ShowTab(BrowseTab.About);
             OpenGame("SSX Tricky", prefix + "-details.png");
+            // installed: Manage opens its menu below the button
+            var manage = Find<Button>(view, b => b.DataContext is BrowseActionItem a && a.Action == BrowseAction.Manage);
+            manage.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Pump(() => manage.ContextMenu?.IsOpen == true && manage.ContextMenu.ActualWidth > 0, TimeSpan.FromSeconds(5));
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Save(window, 1, Path.Combine(output, prefix + "-manage.png"), manage.ContextMenu, manage);
+            Console.WriteLine("installed: " + string.Join(" | ", vm.Details.Actions.Select(a => a.Text)) + "; Manage: "
+                + string.Join(" | ", manage.ContextMenu.Items.OfType<MenuItem>().Select(m => m.Header)));
+            manage.ContextMenu.IsOpen = false;
             vm.ShowShot(vm.Details.Shots[0]);
             Pump(() => vm.Details.Shot != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
@@ -499,11 +521,20 @@ namespace RenderBrowse
             }
         }
 
-        private static void Save(Window window, double scale, string path)
+        // an open menu is a window of its own, placed on screen, so it is drawn over the view just below its button
+        private static void Save(Window window, double scale, string path, FrameworkElement popup = null, FrameworkElement under = null)
         {
             var root = (Visual)VisualTreeHelper.GetChild(window, 0);
             var bitmap = new RenderTargetBitmap((int)(window.ActualWidth * scale), (int)(window.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(root);
+            if (popup != null)
+            {
+                var at = under.TranslatePoint(new Point(0, under.ActualHeight), window);
+                var over = new DrawingVisual();
+                using (var dc = over.RenderOpen())
+                    dc.DrawRectangle(new VisualBrush(popup), null, new Rect(at, new Size(popup.ActualWidth, popup.ActualHeight)));
+                bitmap.Render(over);
+            }
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(path)) encoder.Save(file);

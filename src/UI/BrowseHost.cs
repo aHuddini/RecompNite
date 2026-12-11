@@ -62,6 +62,8 @@ namespace RecompNite.UI
         public Action<LibraryEntry, RlApp, IReadOnlyList<RecompNite.Net.GhRelease>> ShowHistory { get; set; }
         // the time now, UTC: the clock "Recently updated" counts from
         public Func<DateTime> Now { get; set; } = () => DateTime.UtcNow;
+        // RecompLauncher has play time on one of the entry's projects that Playnite has not counted yet
+        public Func<LibraryEntry, bool> LauncherHasPlay { get; set; }
         // an https address in the default browser
         public Action<string> OpenUrl { get; set; }
         public TileImages Images { get; set; }

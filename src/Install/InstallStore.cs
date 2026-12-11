@@ -17,6 +17,8 @@ namespace RecompNite.Install
             public Dictionary<string, string> Selections { get; set; } = new Dictionary<string, string>();
             // Playnite game ids the player added to the library themselves; the library sync never removes them
             public HashSet<string> Kept { get; set; } = new HashSet<string>();
+            // app id -> RecompLauncher's play time total, in seconds, already added to Playnite
+            public Dictionary<string, long> LauncherPlayed { get; set; } = new Dictionary<string, long>();
         }
 
         private static readonly JsonSerializerSettings _json = new JsonSerializerSettings
@@ -90,6 +92,21 @@ namespace RecompNite.Install
             lock (_lock) return new HashSet<string>(_state.Kept);
         }
 
+        public Dictionary<string, long> LauncherPlayed()
+        {
+            lock (_lock) return new Dictionary<string, long>(_state.LauncherPlayed);
+        }
+
+        public void NoteLauncherPlayed(IReadOnlyDictionary<string, long> totals)
+        {
+            if (totals.Count == 0) return;
+            lock (_lock)
+            {
+                foreach (var t in totals) _state.LauncherPlayed[t.Key] = t.Value;
+                Save();
+            }
+        }
+
         // Records and selections of projects the catalog renamed (old id -> new id, chains followed) move to the new id.
         // A record stays where it is when the new id already has one. Returns the ids that moved, old -> new.
         public IReadOnlyList<KeyValuePair<string, string>> FollowRenames(IDictionary<string, string> replaced)
@@ -138,6 +155,7 @@ namespace RecompNite.Install
                     if (state.Installs == null) state.Installs = new List<InstallRecord>();
                     if (state.Selections == null) state.Selections = new Dictionary<string, string>();
                     if (state.Kept == null) state.Kept = new HashSet<string>();
+                    if (state.LauncherPlayed == null) state.LauncherPlayed = new Dictionary<string, long>();
                     return state;
                 }
             }

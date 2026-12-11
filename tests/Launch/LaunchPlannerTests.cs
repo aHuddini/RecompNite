@@ -123,6 +123,17 @@ namespace RecompNite.Tests.Launch
         }
 
         [Test]
+        public void Plan_GameFileOnlyForSetup_LaunchesThePortWithoutIt()
+        {
+            Touch("a.exe");
+            var app = Launcher(@"{ ""start"": { ""program"": [""a.exe""] }, ""prepare"": { ""program"": [""a.exe""], ""args"": [""--extract={game}""] } }");
+
+            var plan = LaunchPlanner.Plan(app, Record("a.exe"));
+
+            Assert.That((plan.NeedsGameFile, plan.Prepare, plan.Refusal), Is.EqualTo((false, (PreparePlan)null, (string)null)));
+        }
+
+        [Test]
         public void Plan_InputGameIsTheSameAsGame()
         {
             Touch("a.exe");
@@ -178,6 +189,7 @@ namespace RecompNite.Tests.Launch
         {
             Touch("skate3.exe");
             var rec = Record();
+            rec.GameFilePath = @"D:\isos\skate3.iso";
             rec.PrepareDoneForTag = "v0";
 
             Assert.IsNotNull(LaunchPlanner.Plan(App(Skate3Json), rec).Prepare);
@@ -188,6 +200,7 @@ namespace RecompNite.Tests.Launch
         {
             Touch("skate3.exe");
             var rec = Record();
+            rec.GameFilePath = @"D:\isos\skate3.iso";
             rec.Tag = null;
             Assert.IsNotNull(LaunchPlanner.Plan(App(Skate3Json), rec).Prepare);
 

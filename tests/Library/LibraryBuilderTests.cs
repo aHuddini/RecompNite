@@ -68,12 +68,12 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Build_FullList_AddsTitleLessConsoleGroups_NotPc()
+        public void Build_FullList_AddsTitleLessGroups()
         {
             var ids = LibraryBuilder.Build(Sample(), Curated(), true).Select(e => e.GameId).ToList();
 
             Assert.That(ids, Does.Contain("g:gb:pokemonred"));
-            Assert.That(ids.Any(i => i.StartsWith("g:pc:")), Is.False);
+            Assert.That(ids.Any(i => i.StartsWith("g:pc:")), Is.True);
             Assert.That(ids.Count, Is.EqualTo(ids.Distinct().Count()), "a curated game must not be repeated by the full list");
             Assert.That(ids.Take(3), Is.EqualTo(new[] { "g:xbox:ssxtricky", "super-mario-64", "the-legend-of-zelda-majora-s-mask" }));
         }
@@ -113,6 +113,21 @@ namespace RecompNite.Tests.Library
             };
 
             Assert.That(LibraryBuilder.Build(catalog, new CuratedList(), true).Single().Projects.Single().Id, Is.EqualTo("new"));
+        }
+
+        [Test]
+        public void Build_ProjectNamingItsTitle_JoinsTitleOutsideItsList()
+        {
+            var linked = App("linked", 5); // names title "t"
+            var catalog = new RlCatalog
+            {
+                Apps = { App("listed", 9), linked },
+                Titles = { new RlTitle { Id = "t", Name = "T", Origin = "ps2", Pc = { "listed" } } }
+            };
+
+            var entry = LibraryBuilder.Build(catalog, new CuratedList(), true).Single();
+
+            Assert.That(entry.Projects.Select(p => p.Id), Is.EquivalentTo(new[] { "listed", "linked" }));
         }
 
         [Test]

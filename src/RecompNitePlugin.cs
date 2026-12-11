@@ -51,6 +51,7 @@ namespace RecompNite
         private readonly ConcurrentDictionary<string, string> _announced = new ConcurrentDictionary<string, string>();
         private DispatcherTimer _updateTimer;
         private DispatcherTimer _catalogTimer;
+        private QuietFileWatch _launcherWatch;
         // RecompNite's sync and Playnite's GetGames both add games, so only one runs at a time
         private readonly SemaphoreSlim _libraryGate = new SemaphoreSlim(1, 1);
         private long _playniteImportUntilTicks;
@@ -113,6 +114,7 @@ namespace RecompNite
                     PlayniteApi.Notifications.Remove(UpdateNoticeId(appId));
                 }),
                 UninstallCancelled = ClearUninstalling,
+                LauncherProgram = ViaLauncher.Find,
                 MarkInstalled = (id, record) =>
                 {
                     var game = PlayniteApi.Database.Games.Get(id);
@@ -157,6 +159,7 @@ namespace RecompNite
                 Installed = _installs.Get,
                 UpdateTag = appId => _announced.TryGetValue(appId, out var tag) ? tag : null,
                 Run = RunBrowseActionAsync,
+                LauncherHasPlay = LauncherHasNewPlay,
                 SetFavorite = (entry, on) => SetFromViewAsync(entry, () => _membership.Favorite(entry, on)),
                 SetScore = (entry, score) => SetFromViewAsync(entry, () => _membership.Score(entry, score)),
                 ChooseProject = ChooseProjectFromView,
@@ -212,6 +215,8 @@ namespace RecompNite
             _updateTimer.Tick += (s, e) => StartUpdateCheck();
             _updateTimer.Start();
             ScheduleCatalogRefresh();
+            // what RecompLauncher installs, removes or plays shows up as soon as it writes its library
+            _launcherWatch = new QuietFileWatch(LauncherLibraryPath, () => Task.Run(SyncLauncher));
             // when Playnite updates the library on start, the startup sync waits for OnLibraryUpdated instead of racing it
             var syncNow = !PlayniteApi.ApplicationSettings.UpdateLibStartup;
             Task.Run(async () =>
@@ -225,6 +230,7 @@ namespace RecompNite
         {
             _updateTimer?.Stop();
             _catalogTimer?.Stop();
+            _launcherWatch?.Dispose();
             _stopping.Cancel();
         }
 
@@ -395,9 +401,9 @@ namespace RecompNite
             }
 
             FollowRenames(catalog);
-            var includeFull = _settingsViewModel.Settings.IncludeFullList;
-            var entries = LibraryBuilder.Build(catalog, curated, includeFull);
-            var full = includeFull ? entries : LibraryBuilder.Build(catalog, curated, true);
+            // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
+            var full = LibraryBuilder.Build(catalog, curated, true);
+            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
             SetEntries(full, catalog);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
@@ -513,19 +519,19 @@ namespace RecompNite
             catch (OperationCanceledException) { return; }
             try
             {
-                var plan = LauncherLibrary.Plan(launcher, _installs.All(), id => byApp.TryGetValue(id, out var x) ? x[0].App : null,
-                    Directory.Exists, ProgramResolver.Resolve);
+                var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
+                    id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
                 if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
-                _logger.Info("RecompLauncher: " + plan.New.Count + " new, " + (plan.Put.Count - plan.New.Count) + " changed, " + plan.Drop.Count + " gone.");
+                _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
 
                 var db = PlayniteApi.Database;
                 var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
-                var played = plan.New.ToDictionary(n => n.Id);
+                var played = plan.Played.ToDictionary(p => p.AppId);
                 using (db.BufferedUpdate())
                 {
-                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop))
+                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Distinct())
                     {
                         if (!byApp.TryGetValue(appId, out var games)) continue;
                         foreach (var (_, entry) in games)
@@ -544,16 +550,18 @@ namespace RecompNite
                             }
                             else if (game.IsInstalled != (record != null) || game.InstallDirectory != record?.Folder) SetInstalled(game, record);
 
-                            if (played.TryGetValue(appId, out var first) && project.Id == appId)
+                            if (played.TryGetValue(appId, out var play) && project.Id == appId)
                             {
-                                game.Playtime += (ulong)first.PlayedSeconds;
-                                var last = first.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(first.LastPlayed).LocalDateTime : (DateTime?)null;
+                                game.Playtime += (ulong)play.Seconds;
+                                var last = play.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(play.LastPlayed).LocalDateTime : (DateTime?)null;
                                 if (last > (game.LastActivity ?? DateTime.MinValue)) game.LastActivity = last;
                                 db.Games.Update(game);
                             }
                         }
                     }
                 }
+                // noted once Playnite has the time: a failure before here adds it on the next sync instead of losing it
+                _installs.NoteLauncherPlayed(plan.Counted);
             }
             catch (Exception ex)
             {
@@ -606,6 +614,10 @@ namespace RecompNite
             if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
                 yield return new GameMenuItem { MenuSection = Name, Description = "Change game file…", Action = _ => Guarded(game, ChangeGameFile) };
 
+            var shown = PeekEntry(game.GameId);
+            if (shown != null && LauncherHasNewPlay(shown))
+                yield return new GameMenuItem { MenuSection = Name, Description = "Sync from RecompLauncher", Action = _ => Guarded(game, PullLauncherPlay) };
+
             var record = game.IsInstalled ? _host.Saves.Selected(game.GameId) : null;
             if (record == null) yield break;
             yield return new GameMenuItem { MenuSection = Name, Description = "Open install folder", Action = _ => OpenFolder(game, record.Folder) };
@@ -629,10 +641,85 @@ namespace RecompNite
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
         }
 
+        // RecompLauncher's play time per app id; null when it has no library or it cannot be read now
+        private static IReadOnlyDictionary<string, LauncherPlay> ReadLauncherPlayed()
+        {
+            try { return File.Exists(LauncherLibraryPath) ? LauncherLibrary.ReadPlayed(File.ReadAllText(LauncherLibraryPath)) : null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
+        }
+
+        private bool LauncherHasNewPlay(LibraryEntry entry)
+        {
+            var played = ReadLauncherPlayed();
+            return played != null && LauncherLibrary.Pull(played, entry.Projects.Select(p => p.Id), _installs.LauncherPlayed()).Played.Count > 0;
+        }
+
+        // Adds the play time RecompLauncher recorded on any of the game's projects, installed there or taken out, that Playnite
+        // has not counted yet; noted as counted, so the automatic sync and a second click add nothing more. Off the UI thread,
+        // after any sync under way.
+        private void PullLauncherPlay(Game game, LibraryEntry entry) => Task.Run(async () =>
+        {
+            try
+            {
+                var added = await Gated(() =>
+                {
+                    var played = ReadLauncherPlayed();
+                    var current = PlayniteApi.Database.Games.Get(game.Id);
+                    if (played == null || current == null) return 0L;
+                    var plan = LauncherLibrary.Pull(played, entry.Projects.Select(p => p.Id), _installs.LauncherPlayed());
+                    var seconds = plan.Played.Sum(p => p.Seconds);
+                    if (seconds > 0)
+                    {
+                        current.Playtime += (ulong)seconds;
+                        var lastPlayed = plan.Played.Max(p => p.LastPlayed);
+                        var last = lastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(lastPlayed).LocalDateTime : (DateTime?)null;
+                        if (last > (current.LastActivity ?? DateTime.MinValue)) current.LastActivity = last;
+                        PlayniteApi.Database.Games.Update(current);
+                    }
+                    _installs.NoteLauncherPlayed(plan.Counted);
+                    return seconds;
+                }).ConfigureAwait(false);
+                SaveActions.OnUi(() => PlayniteApi.Dialogs.ShowMessage(added > 0
+                    ? "Added " + Duration(added) + " of play time from RecompLauncher."
+                    : "RecompLauncher has no new play time for " + game.Name + ".", game.Name));
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not sync play time of " + game.GameId + " from RecompLauncher.");
+                SaveActions.OnUi(() => PlayniteApi.Dialogs.ShowErrorMessage("Could not sync from RecompLauncher. " + ex.Message, game.Name));
+            }
+        });
+
+        private static string Duration(long seconds)
+        {
+            var t = TimeSpan.FromSeconds(seconds);
+            return t.TotalHours >= 1 ? (int)t.TotalHours + " h " + t.Minutes + " min" : t.TotalMinutes >= 1 ? t.Minutes + " min" : seconds + " s";
+        }
+
         private void OpenFolder(Game game, string folder)
         {
             if (Directory.Exists(folder)) RecompNiteInstallController.OpenFolder(folder);
             else PlayniteApi.Dialogs.ShowMessage(folder + " does not exist yet. Play the game once first.", game.Name);
+        }
+
+        // The game file is asked for here, before the start begins: a cancel then stops the start quietly, back to the menu,
+        // where the play controller could only fail it with an error box.
+        public override void OnGameStarting(OnGameStartingEventArgs args)
+        {
+            if (args.Game.PluginId != Id) return;
+            try
+            {
+                var entry = FindEntry(args.Game.GameId);
+                if (entry == null) return;
+                var app = ProjectFor(entry, out var record);
+                if (record?.Folder == null) return;
+                if (!RecompNitePlayController.EnsureGameFile(_host, args.Game.Name, app, record)) args.CancelStartup = true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not check the game file of " + args.Game.GameId + "; Play asks instead.");
+            }
         }
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
@@ -720,6 +807,16 @@ namespace RecompNite
                         break;
                     case BrowseAction.Update:
                         if (game != null) Guarded(game, (g, e) => _updates.Update(g, e, ProjectFor(e, out _)));
+                        break;
+                    case BrowseAction.OpenFolder:
+                        ProjectFor(entry, out var record);
+                        if (game != null && record?.Folder != null) OpenFolder(game, record.Folder);
+                        break;
+                    case BrowseAction.SyncLauncher:
+                        if (game != null) PullLauncherPlay(game, entry);
+                        break;
+                    case BrowseAction.Uninstall:
+                        if (game != null) PlayniteApi.UninstallGame(game.Id);
                         break;
                     case BrowseAction.ShowInLibrary:
                         if (game == null) break;
@@ -898,6 +995,8 @@ namespace RecompNite
             {
                 var db = PlayniteApi.Database;
                 var mine = db.Games.Where(g => g.PluginId == Id).ToList();
+                // a game the player favorited, rated or played is theirs, however it got here (before 0.3.0, curated picks came alone)
+                foreach (var g in mine.Where(g => g.Favorite || g.UserScore != null || g.Playtime > 0)) _installs.Keep(g.GameId);
                 var plan = LibrarySync.Plan(mine.Select(g => (g.GameId, g.IsInstalled, HasDelistedTag(g))), current, full, _installs.Kept());
 
                 var byId = mine.GroupBy(g => g.GameId).ToDictionary(g => g.Key, g => g.ToList());
