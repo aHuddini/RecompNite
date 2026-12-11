@@ -32,6 +32,41 @@ namespace RecompNite.Tests.Install
             Assert.That((list[1].SetUp, list[1].Program, list[1].PlayedSeconds), Is.EqualTo((false, (string)null, 0L)));
         }
 
+        // a game taken out of RecompLauncher keeps its time apart from the installs; an install's own wins
+        [Test]
+        public void ReadPlayed_TakesInstallsAndGamesTakenOut()
+        {
+            var json = @"{ ""installed"": { ""zelda64recomp"": { ""id"": ""zelda64recomp"", ""played_secs"": 5400, ""last_played"": 1764979200 },
+                ""own-x"": { ""id"": ""own-x"" } },
+              ""removed_play_history"": { ""sm64"": { ""played_secs"": 600, ""last_played"": 1700000000, ""sessions"": [[1, 600]] },
+                ""zelda64recomp"": { ""played_secs"": 60 } } }";
+            var played = LauncherLibrary.ReadPlayed(json);
+            Assert.That(played.Keys.OrderBy(k => k), Is.EqualTo(new[] { "sm64", "zelda64recomp" }));
+            Assert.That((played["zelda64recomp"].Seconds, played["sm64"].Seconds, played["sm64"].LastPlayed), Is.EqualTo((5400L, 600L, 1700000000L)));
+            Assert.IsNull(LauncherLibrary.ReadPlayed("{cut short"));
+        }
+
+        [Test]
+        public void Pull_AddsOnlyWhatIsNotCounted_AcrossTheGamesProjects()
+        {
+            var played = new Dictionary<string, LauncherPlay>
+            {
+                ["a"] = new LauncherPlay { AppId = "a", Seconds = 3600, LastPlayed = 10 },
+                ["b"] = new LauncherPlay { AppId = "b", Seconds = 100, LastPlayed = 20 },
+                ["other"] = new LauncherPlay { AppId = "other", Seconds = 999 }
+            };
+            var counted = new Dictionary<string, long> { ["a"] = 600 };
+
+            var plan = LauncherLibrary.Pull(played, new[] { "a", "b", "c" }, counted);
+            Assert.That(plan.Played.Select(p => (p.AppId, p.Seconds)), Is.EquivalentTo(new[] { ("a", 3000L), ("b", 100L) }));
+            Assert.That(plan.Counted, Is.EquivalentTo(new Dictionary<string, long> { ["a"] = 3600, ["b"] = 100 }));
+
+            // once noted, a second pull adds nothing; a lower total is noted and adds nothing
+            Assert.That(LauncherLibrary.Pull(played, new[] { "a", "b" }, plan.Counted).Played, Is.Empty);
+            var reset = LauncherLibrary.Pull(played, new[] { "a" }, new Dictionary<string, long> { ["a"] = 9000 });
+            Assert.That((reset.Played.Count, reset.Counted["a"]), Is.EqualTo((0, 3600L)));
+        }
+
         // an empty list would drop every install picked up before, so a file that is not a library must say so
         [Test]
         public void Read_NotALibrary_IsNull()

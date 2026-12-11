@@ -86,6 +86,8 @@ namespace RenderBrowse
                 Installed = id => records.TryGetValue(id, out var r) ? r : null,
                 UpdateTag = id => id == installed.Id ? "v1.0" : null,
                 Run = (a, e) => Task.CompletedTask,
+                // RecompLauncher has time on the first game that Playnite has not counted: Sync from RecompLauncher in its Manage menu
+                LauncherHasPlay = e => e.GameId == ordered[0].GameId,
                 // as the plugin: a game not in the library is added first
                 SetFavorite = (e, on) => Edit(library, e, g => { g.Favorite = on; return g; }),
                 SetScore = (e, score) => Edit(library, e, g => { g.Score = score; return g; }),

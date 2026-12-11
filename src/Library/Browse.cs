@@ -7,8 +7,8 @@ namespace RecompNite.Library
 {
     public enum BrowseShow { All, Curated, InLibrary, Installed, Favorites }
 
-    // Manage opens a menu of OpenFolder and Uninstall
-    public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, Manage, ShowInLibrary, OpenFolder, Uninstall }
+    // Manage opens a menu of OpenFolder, SyncLauncher and Uninstall
+    public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, Manage, ShowInLibrary, OpenFolder, SyncLauncher, Uninstall }
 
     // the details panel's tabs: the game, or its ports
     public enum BrowseTab { About, Port }

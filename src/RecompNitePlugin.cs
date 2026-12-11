@@ -159,6 +159,7 @@ namespace RecompNite
                 Installed = _installs.Get,
                 UpdateTag = appId => _announced.TryGetValue(appId, out var tag) ? tag : null,
                 Run = RunBrowseActionAsync,
+                LauncherHasPlay = LauncherHasNewPlay,
                 SetFavorite = (entry, on) => SetFromViewAsync(entry, () => _membership.Favorite(entry, on)),
                 SetScore = (entry, score) => SetFromViewAsync(entry, () => _membership.Score(entry, score)),
                 ChooseProject = ChooseProjectFromView,
@@ -613,6 +614,10 @@ namespace RecompNite
             if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
                 yield return new GameMenuItem { MenuSection = Name, Description = "Change game file…", Action = _ => Guarded(game, ChangeGameFile) };
 
+            var shown = PeekEntry(game.GameId);
+            if (shown != null && LauncherHasNewPlay(shown))
+                yield return new GameMenuItem { MenuSection = Name, Description = "Sync from RecompLauncher", Action = _ => Guarded(game, PullLauncherPlay) };
+
             var record = game.IsInstalled ? _host.Saves.Selected(game.GameId) : null;
             if (record == null) yield break;
             yield return new GameMenuItem { MenuSection = Name, Description = "Open install folder", Action = _ => OpenFolder(game, record.Folder) };
@@ -634,6 +639,62 @@ namespace RecompNite
             }
             if (!known || record.SaveFolder != null)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
+        }
+
+        // RecompLauncher's play time per app id; null when it has no library or it cannot be read now
+        private static IReadOnlyDictionary<string, LauncherPlay> ReadLauncherPlayed()
+        {
+            try { return File.Exists(LauncherLibraryPath) ? LauncherLibrary.ReadPlayed(File.ReadAllText(LauncherLibraryPath)) : null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
+        }
+
+        private bool LauncherHasNewPlay(LibraryEntry entry)
+        {
+            var played = ReadLauncherPlayed();
+            return played != null && LauncherLibrary.Pull(played, entry.Projects.Select(p => p.Id), _installs.LauncherPlayed()).Played.Count > 0;
+        }
+
+        // Adds the play time RecompLauncher recorded on any of the game's projects, installed there or taken out, that Playnite
+        // has not counted yet; noted as counted, so the automatic sync and a second click add nothing more. Off the UI thread,
+        // after any sync under way.
+        private void PullLauncherPlay(Game game, LibraryEntry entry) => Task.Run(async () =>
+        {
+            try
+            {
+                var added = await Gated(() =>
+                {
+                    var played = ReadLauncherPlayed();
+                    var current = PlayniteApi.Database.Games.Get(game.Id);
+                    if (played == null || current == null) return 0L;
+                    var plan = LauncherLibrary.Pull(played, entry.Projects.Select(p => p.Id), _installs.LauncherPlayed());
+                    var seconds = plan.Played.Sum(p => p.Seconds);
+                    if (seconds > 0)
+                    {
+                        current.Playtime += (ulong)seconds;
+                        var lastPlayed = plan.Played.Max(p => p.LastPlayed);
+                        var last = lastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(lastPlayed).LocalDateTime : (DateTime?)null;
+                        if (last > (current.LastActivity ?? DateTime.MinValue)) current.LastActivity = last;
+                        PlayniteApi.Database.Games.Update(current);
+                    }
+                    _installs.NoteLauncherPlayed(plan.Counted);
+                    return seconds;
+                }).ConfigureAwait(false);
+                SaveActions.OnUi(() => PlayniteApi.Dialogs.ShowMessage(added > 0
+                    ? "Added " + Duration(added) + " of play time from RecompLauncher."
+                    : "RecompLauncher has no new play time for " + game.Name + ".", game.Name));
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not sync play time of " + game.GameId + " from RecompLauncher.");
+                SaveActions.OnUi(() => PlayniteApi.Dialogs.ShowErrorMessage("Could not sync from RecompLauncher. " + ex.Message, game.Name));
+            }
+        });
+
+        private static string Duration(long seconds)
+        {
+            var t = TimeSpan.FromSeconds(seconds);
+            return t.TotalHours >= 1 ? (int)t.TotalHours + " h " + t.Minutes + " min" : t.TotalMinutes >= 1 ? t.Minutes + " min" : seconds + " s";
         }
 
         private void OpenFolder(Game game, string folder)
@@ -750,6 +811,9 @@ namespace RecompNite
                     case BrowseAction.OpenFolder:
                         ProjectFor(entry, out var record);
                         if (game != null && record?.Folder != null) OpenFolder(game, record.Folder);
+                        break;
+                    case BrowseAction.SyncLauncher:
+                        if (game != null) PullLauncherPlay(game, entry);
                         break;
                     case BrowseAction.Uninstall:
                         if (game != null) PlayniteApi.UninstallGame(game.Id);

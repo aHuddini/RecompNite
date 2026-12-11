@@ -347,7 +347,7 @@ namespace RecompNite.UI
         private void ShowManageMenu(FrameworkElement button)
         {
             var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
-            foreach (var item in BrowseDetails.ManageItems)
+            foreach (var item in _vm.Details.ManageItems)
             {
                 var entry = new MenuItem { Header = item.Text };
                 entry.Click += async (s, e) => await _vm.RunAsync(item.Action);

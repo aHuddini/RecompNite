@@ -249,9 +249,11 @@ namespace RecompNite.UI
             foreach (var star in Stars) star.Filled = star.Number <= filled;
         }
 
-        // the Manage button's menu
-        public static readonly IReadOnlyList<BrowseActionItem> ManageItems = new[] { BrowseAction.OpenFolder, BrowseAction.Uninstall }
-            .Select(a => new BrowseActionItem { Action = a, Text = Label(a) }).ToList();
+        // the Manage button's menu; Sync from RecompLauncher only while it has play time Playnite has not counted
+        public IReadOnlyList<BrowseActionItem> ManageItems =>
+            new[] { BrowseAction.OpenFolder, BrowseAction.SyncLauncher, BrowseAction.Uninstall }
+                .Where(a => a != BrowseAction.SyncLauncher || _host.LauncherHasPlay?.Invoke(Tile.Entry) == true)
+                .Select(a => new BrowseActionItem { Action = a, Text = Label(a) }).ToList();
 
         private static string Label(BrowseAction action)
         {
@@ -264,6 +266,7 @@ namespace RecompNite.UI
                 case BrowseAction.Update: return "Update";
                 case BrowseAction.Manage: return "Manage";
                 case BrowseAction.OpenFolder: return "Open folder";
+                case BrowseAction.SyncLauncher: return "Sync from RecompLauncher";
                 case BrowseAction.Uninstall: return "Uninstall";
                 default: return "Show in library";
             }
