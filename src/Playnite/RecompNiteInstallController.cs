@@ -10,6 +10,7 @@ using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
 using RecompNite.Install;
+using RecompNite.Launch;
 using RecompNite.Library;
 using RecompNite.Net;
 using RecompNite.UI;
@@ -144,7 +145,10 @@ namespace RecompNite.Playnite
                     Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
-                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName);
+                var needsGame = LaunchPlanner.Plan(app, record).NeedsGameFile;
+                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName, needsGame);
+                // asked now, so Play starts straight away; a cancel leaves it to Play
+                if (needsGame) RecompNitePlayController.EnsureGameFile(host, gameName, app, record);
                 return record;
             }
             finally
@@ -201,11 +205,12 @@ namespace RecompNite.Playnite
             return string.IsNullOrEmpty(picked) ? null : Path.GetFullPath(picked);
         }
 
-        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName)
+        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName, bool needsGame)
         {
             var open = new MessageBoxOption("Open folder");
             var choice = dialogs.ShowMessage("Installed " + ProjectName(app) + " " + tag + " in " + folder + ".\n\n"
-                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + " Press Play to start it.", gameName,
+                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.")
+                + (needsGame ? " Next, choose your copy of the game." : " Press Play to start it."), gameName,
                 MessageBoxImage.Information, new List<MessageBoxOption> { open, new MessageBoxOption("OK", true, true) });
             if (choice == open) OpenFolder(folder);
         }

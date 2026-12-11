@@ -637,6 +637,25 @@ namespace RecompNite
             else PlayniteApi.Dialogs.ShowMessage(folder + " does not exist yet. Play the game once first.", game.Name);
         }
 
+        // The game file is asked for here, before the start begins: a cancel then stops the start quietly, back to the menu,
+        // where the play controller could only fail it with an error box.
+        public override void OnGameStarting(OnGameStartingEventArgs args)
+        {
+            if (args.Game.PluginId != Id) return;
+            try
+            {
+                var entry = FindEntry(args.Game.GameId);
+                if (entry == null) return;
+                var app = ProjectFor(entry, out var record);
+                if (record?.Folder == null) return;
+                if (!RecompNitePlayController.EnsureGameFile(_host, args.Game.Name, app, record)) args.CancelStartup = true;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not check the game file of " + args.Game.GameId + "; Play asks instead.");
+            }
+        }
+
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
             if (args.Game.PluginId == Id) _host.Saves.AfterSession(args.Game);

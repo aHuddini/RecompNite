@@ -6,6 +6,7 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using RecompNite.Catalog;
+using RecompNite.Install;
 using RecompNite.Launch;
 using RecompNite.UI;
 
@@ -65,22 +66,9 @@ namespace RecompNite.Playnite
                 _host.Installs.Put(record);
             }
 
-            // a game file that has since moved or been deleted is asked for again, and the setup that read it runs again
-            if (!string.IsNullOrEmpty(record.GameFilePath) && !GameInput.Matches(app.Launcher?.Game?.Kind, record.GameFilePath))
-            {
-                LaunchPlanner.SetGameFile(app, record, null);
-                _host.Installs.Put(record);
-            }
-
+            // the plugin's game-starting step asks first, where a cancel stops quietly; this covers a start that skipped it
+            if (!EnsureGameFile(_host, Game.Name, app, record)) throw new Refused("No game file was chosen.");
             var plan = LaunchPlanner.Plan(app, record);
-            if (plan.Refusal == null && plan.NeedsGameFile)
-            {
-                var path = GameFilePrompt.Ask(dialogs, Game.Name, app.Launcher?.Game);
-                if (path == null) throw new Refused("No game file was chosen.");
-                LaunchPlanner.SetGameFile(app, record, path);
-                _host.Installs.Put(record);
-                plan = LaunchPlanner.Plan(app, record);
-            }
             if (plan.Refusal != null) throw new Refused(plan.Refusal);
 
             // setup steps write there too
@@ -145,6 +133,25 @@ namespace RecompNite.Playnite
                 var last = string.IsNullOrWhiteSpace(result.LastLines) ? "" : "\n\n" + result.LastLines;
                 throw new Refused("Setting up " + Game.Name + " " + what + ". It stays installed; Play tries again." + last);
             }
+        }
+
+        // Asks for the player's own game file when the port needs one and none is recorded; a recorded one that has since
+        // moved or been deleted is asked for again, and the setup that read it runs again. False when the player cancelled.
+        public static bool EnsureGameFile(PortHost host, string gameName, RlApp app, InstallRecord record)
+        {
+            if (!string.IsNullOrEmpty(record.GameFilePath) && !GameInput.Matches(app.Launcher?.Game?.Kind, record.GameFilePath))
+            {
+                LaunchPlanner.SetGameFile(app, record, null);
+                host.Installs.Put(record);
+            }
+
+            var plan = LaunchPlanner.Plan(app, record);
+            if (plan.Refusal != null || !plan.NeedsGameFile) return true;
+            var path = GameFilePrompt.Ask(host.Dialogs, gameName, app.Launcher?.Game);
+            if (path == null) return false;
+            LaunchPlanner.SetGameFile(app, record, path);
+            host.Installs.Put(record);
+            return true;
         }
 
         // asks again for the player's own game file and records it
