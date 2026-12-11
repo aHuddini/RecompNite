@@ -64,13 +64,15 @@ namespace RecompNite.Library
         private static Dictionary<string, Draft> DraftTitles(RlCatalog catalog, Func<string, RlApp> resolve)
         {
             var drafts = new Dictionary<string, Draft>();
+            // an app can name its title without the title's pc list naming it back
+            var linked = catalog.Apps.Where(a => a?.Id != null && a.Title != null).ToLookup(a => a.Title);
             foreach (var t in catalog.Titles.Where(t => t?.Id != null))
             {
                 // the pc list can name apps the catalog does not have
                 drafts[t.Id] = new Draft
                 {
                     Id = t.Id, Name = t.Name, Origin = t.Origin, Title = t,
-                    Apps = t.Pc.Select(resolve).Where(a => a != null).ToList()
+                    Apps = t.Pc.Select(resolve).Where(a => a != null).Concat(linked[t.Id]).ToList()
                 };
             }
             return drafts;

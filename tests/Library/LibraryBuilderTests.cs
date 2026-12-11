@@ -116,6 +116,21 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Build_ProjectNamingItsTitle_JoinsTitleOutsideItsList()
+        {
+            var linked = App("linked", 5); // names title "t"
+            var catalog = new RlCatalog
+            {
+                Apps = { App("listed", 9), linked },
+                Titles = { new RlTitle { Id = "t", Name = "T", Origin = "ps2", Pc = { "listed" } } }
+            };
+
+            var entry = LibraryBuilder.Build(catalog, new CuratedList(), true).Single();
+
+            Assert.That(entry.Projects.Select(p => p.Id), Is.EquivalentTo(new[] { "listed", "linked" }));
+        }
+
+        [Test]
         public void Build_NoInstallableProject_Dropped()
         {
             var ids = LibraryBuilder.Build(Sample(), Curated(), true).Select(e => e.GameId).ToList();
