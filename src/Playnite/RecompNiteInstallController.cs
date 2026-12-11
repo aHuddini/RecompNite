@@ -145,10 +145,7 @@ namespace RecompNite.Playnite
                     Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
-                var needsGame = LaunchPlanner.Plan(app, record).NeedsGameFile;
-                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName, needsGame);
-                // asked now, so Play starts straight away; a cancel leaves it to Play
-                if (needsGame) RecompNitePlayController.EnsureGameFile(host, gameName, app, record);
+                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName, LaunchPlanner.Plan(app, record).NeedsGameFile);
                 return record;
             }
             finally
@@ -209,8 +206,12 @@ namespace RecompNite.Playnite
         {
             var open = new MessageBoxOption("Open folder");
             var choice = dialogs.ShowMessage("Installed " + ProjectName(app) + " " + tag + " in " + folder + ".\n\n"
-                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.")
-                + (needsGame ? " Next, choose your copy of the game." : " Press Play to start it."), gameName,
+                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + "\n\n"
+                // every port finds the player's game its own way: RecompNite hands it over only when the port's launch needs it
+                + (needsGame
+                    ? "Press Play and choose your copy of the game when asked."
+                    : "Start the port once from its folder and load your game in it. Every port does this differently, so check its instructions.")
+                + " After that, Playnite's Play button should launch the game normally.", gameName,
                 MessageBoxImage.Information, new List<MessageBoxOption> { open, new MessageBoxOption("OK", true, true) });
             if (choice == open) OpenFolder(folder);
         }
