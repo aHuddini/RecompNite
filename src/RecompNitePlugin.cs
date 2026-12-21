@@ -257,6 +257,7 @@ namespace RecompNite
         {
             var entries = _entries;
             if (entries == null) return;
+            ApplyOriginBranding(entries);
             var games = new List<(Guid Id, string Icon, string Cover)>();
             try
             {
@@ -273,6 +274,154 @@ namespace RecompNite
                 return;
             }
             await _badges.RunAsync(games, _stopping.Token).ConfigureAwait(false);
+        }
+
+        // Every RecompNite game: source "Recomp <console>", platforms [console, PC (Recomp)], the Recomp tag, and the source's
+        // banner drawn once. Idempotent: a game already right is not updated. Only RecompNite's own games are touched.
+        private void ApplyOriginBranding(Dictionary<string, LibraryEntry> entries)
+        {
+            var settings = _settingsViewModel.Settings;
+            if (!settings.OriginBranding) return;
+            try
+            {
+                var db = PlayniteApi.Database;
+                var mine = db.Games.Where(g => g.PluginId == Id).ToList();
+                var pc = db.Platforms.FirstOrDefault(p => p.Name == OriginBranding.PcPlatformName) ?? db.Platforms.Add(OriginBranding.PcPlatformName);
+                var tag = db.Tags.FirstOrDefault(t => t.Name == OriginBranding.Tag) ?? db.Tags.Add(OriginBranding.Tag);
+                var sources = new Dictionary<string, OriginPlatform>();
+                var updated = 0;
+                using (db.BufferedUpdate())
+                {
+                    foreach (var g in mine)
+                    {
+                        if (!entries.TryGetValue(g.GameId, out var entry)) continue;
+                        var origin = OriginBranding.Resolve(entry.Origin);
+                        if (origin == null) continue;
+                        var platform = (origin.SpecId == null ? null : db.Platforms.FirstOrDefault(p => p.SpecificationId == origin.SpecId))
+                            ?? db.Platforms.FirstOrDefault(p => string.Equals(p.Name, origin.Name, StringComparison.OrdinalIgnoreCase));
+                        if (platform == null)
+                        {
+                            platform = new Platform(origin.Name) { SpecificationId = origin.SpecId };
+                            db.Platforms.Add(platform);
+                            _logger.Info("Origin: added platform " + origin.Name + ".");
+                        }
+                        var source = db.Sources.FirstOrDefault(x => x.Name == origin.SourceName) ?? db.Sources.Add(origin.SourceName);
+                        sources[origin.SourceName] = origin;
+                        var plan = OriginBranding.Plan(g.SourceId, g.PlatformIds, g.TagIds, source.Id, platform.Id, pc.Id, tag.Id);
+                        if (!plan.Changed) continue;
+                        g.SourceId = plan.SourceId;
+                        g.PlatformIds = plan.PlatformIds;
+                        g.TagIds = plan.TagIds;
+                        db.Games.Update(g);
+                        updated++;
+                    }
+                }
+                _logger.Info("Origin: " + updated + " of " + mine.Count + " game(s) updated; sources: " + string.Join(", ", sources.Keys.OrderBy(k => k)) + ".");
+                WriteBanners(sources.Values, settings);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Could not set the games' origin source, platforms and tag.");
+            }
+        }
+
+        // both startup paths (RecompNite's sync and OnLibraryUpdated) reach here; one at a time, each reading the markers after the lock
+        private readonly object _bannerLock = new object();
+
+        private void WriteBanners(IEnumerable<OriginPlatform> origins, RecompNiteSettings settings)
+        {
+            lock (_bannerLock) WriteBannersLocked(origins, settings);
+        }
+
+        private void WriteBannersLocked(IEnumerable<OriginPlatform> origins, RecompNiteSettings settings)
+        {
+            var folders = new[] { settings.ThemeExtrasBannerFolder, string.IsNullOrWhiteSpace(settings.AnikiBannerFolder) ? AnikiFolder() : settings.AnikiBannerFolder }
+                .Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (folders.Count == 0) return;
+            var themes = ThemeDirs();
+            // ThemeExtras' Banners folder (the parent of BySourceName) may hold a base banner the player supplied
+            var overrides = new[] { settings.ThemeExtrasBannerFolder }.Where(f => !string.IsNullOrWhiteSpace(f))
+                .Select(f => Path.GetDirectoryName(f.TrimEnd('\\', '/'))).ToList();
+            // banners drawn by an older style are drawn again once; the marker moves on only when no write failed
+            var stale = folders.Where(f => BannerComposer.ReadStyle(f) < BannerComposer.StyleVersion).ToList();
+            var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var origin in origins)
+            {
+                foreach (var folder in folders)
+                {
+                    var target = Path.Combine(folder, OriginBranding.FileName(origin.SourceName));
+                    try
+                    {
+                        if (File.Exists(target) && !settings.RegenerateBanners && !stale.Contains(folder)) continue;
+                        var basePath = BannerComposer.FindBase(overrides, themes, origin);
+                        if (basePath == null)
+                        {
+                            _logger.Info("Origin banner: no theme banner for " + origin.Name + "; " + target + " not drawn.");
+                            break;
+                        }
+                        BannerComposer.Compose(basePath, ExtensionIcon(), target);
+                        _logger.Info("Origin banner: wrote " + target + " from " + basePath + ".");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warn(ex, "Origin banner: could not write " + target + ".");
+                        failed.Add(folder);
+                    }
+                }
+            }
+            foreach (var folder in stale.Where(f => !failed.Contains(f)))
+            {
+                try
+                {
+                    BannerComposer.WriteStyle(folder);
+                    _logger.Info("Origin banner: " + folder + " now at banner style " + BannerComposer.StyleVersion + ".");
+                }
+                catch (Exception ex) { _logger.Warn(ex, "Origin banner: could not record the banner style in " + folder + "."); }
+            }
+        }
+
+        // icon.png beside the dll: the icon the sidebar shows, and the banners' badge
+        private static string ExtensionIcon() => Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), "icon.png");
+
+        // the active desktop theme first, then every other installed one
+        private List<string> ThemeDirs()
+        {
+            var roots = new[] { PlayniteApi.Paths.ConfigurationPath, PlayniteApi.Paths.ApplicationPath }
+                .Where(r => r != null).Select(r => Path.Combine(r, "Themes", "Desktop")).Where(Directory.Exists).Distinct().ToList();
+            var all = roots.SelectMany(Directory.GetDirectories).ToList();
+            string current = null;
+            try
+            {
+                var config = Path.Combine(PlayniteApi.Paths.ConfigurationPath, "config.json");
+                if (File.Exists(config)) current = (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(config))["Theme"];
+            }
+            catch (Exception ex) { _logger.Warn(ex, "Origin banner: could not read the active theme."); }
+            var active = current == null ? null : all.FirstOrDefault(d =>
+                string.Equals(Path.GetFileName(d), current, StringComparison.OrdinalIgnoreCase)
+                || (File.Exists(Path.Combine(d, "theme.yaml")) && File.ReadAllLines(Path.Combine(d, "theme.yaml"))
+                    .Any(l => l.Trim().Equals("Id: " + current, StringComparison.OrdinalIgnoreCase))));
+            return (active == null ? all : new[] { active }.Concat(all.Where(d => d != active))).ToList();
+        }
+
+        // AnikiHelper's CustomBannerAboveCoverFolder, from its settings in ExtensionsData; null when it has none
+        private string AnikiFolder()
+        {
+            try
+            {
+                var data = Path.Combine(PlayniteApi.Paths.ExtensionsDataPath);
+                if (!Directory.Exists(data)) return null;
+                foreach (var dir in Directory.GetDirectories(data))
+                {
+                    var config = Path.Combine(dir, "config.json");
+                    if (!File.Exists(config)) continue;
+                    var text = File.ReadAllText(config);
+                    if (!text.Contains("CustomBannerAboveCoverFolder")) continue;
+                    var folder = (string)Newtonsoft.Json.Linq.JObject.Parse(text)["CustomBannerAboveCoverFolder"];
+                    if (!string.IsNullOrWhiteSpace(folder)) return folder;
+                }
+            }
+            catch (Exception ex) { _logger.Warn(ex, "Origin banner: could not read AnikiHelper's settings."); }
+            return null;
         }
 
         // the player's refresh choice; on the UI thread, at start and after every settings save
@@ -403,7 +552,10 @@ namespace RecompNite
             FollowRenames(catalog);
             // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
             var full = LibraryBuilder.Build(catalog, curated, true);
-            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
+            // with the full list off, the games installed (by RecompNite or RecompLauncher) are still listed, so Playnite imports them
+            var entries = _settingsViewModel.Settings.IncludeFullList ? full : LibraryBuilder.Installed(full, id => _installs.Get(id) != null);
+            _logger.Info("Library: " + full.Count + " catalog entries, " + entries.Count + " listed for Playnite"
+                + (_settingsViewModel.Settings.IncludeFullList ? " (full list)." : " (installed only): " + string.Join(", ", entries.Select(e => e.GameId))));
             SetEntries(full, catalog);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
@@ -495,7 +647,11 @@ namespace RecompNite
         private void SyncLauncher()
         {
             var entries = _entries;
-            if (entries == null) return;
+            if (entries == null)
+            {
+                _logger.Info("RecompLauncher sync skipped: no catalog entries yet.");
+                return;
+            }
             IReadOnlyList<LauncherInstall> launcher = new LauncherInstall[0];
             var path = LauncherLibraryPath;
             try
@@ -521,19 +677,30 @@ namespace RecompNite
             {
                 var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
                     id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
-                if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
-                _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
+                var unimported = LauncherLibrary.Unimported(_installs.All(),
+                    id => !byApp.TryGetValue(id, out var x) || x.All(g => FindGame(g.Entry.GameId) != null));
+                if (plan.IsEmpty && unimported.Count == 0)
+                {
+                    _logger.Info("RecompLauncher: nothing to do (" + launcher.Count + " launcher installs, each already has its game).");
+                    return;
+                }
+                if (unimported.Count > 0) _logger.Info("RecompLauncher: installed without a game: " + string.Join(", ", unimported));
+                if (!plan.IsEmpty) _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
 
                 var db = PlayniteApi.Database;
                 var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
                 var played = plan.Played.ToDictionary(p => p.AppId);
                 using (db.BufferedUpdate())
                 {
-                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Distinct())
+                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Concat(unimported).Distinct())
                     {
-                        if (!byApp.TryGetValue(appId, out var games)) continue;
+                        if (!byApp.TryGetValue(appId, out var games))
+                        {
+                            _logger.Info("RecompLauncher: " + appId + " is in no library entry; skipped.");
+                            continue;
+                        }
                         foreach (var (_, entry) in games)
                         {
                             // a game following another project RecompNite installed keeps it
@@ -544,9 +711,15 @@ namespace RecompNite
                             var game = FindGame(entry.GameId);
                             if (game == null)
                             {
-                                if (record == null || excluded.Contains(entry.GameId)) continue;
+                                if (record == null || excluded.Contains(entry.GameId))
+                                {
+                                    _logger.Info("RecompLauncher: " + entry.GameId + " for " + appId + " not added: "
+                                        + (record == null ? "its project " + project.Id + " has no install record." : "it is in Playnite's import exclusions."));
+                                    continue;
+                                }
                                 _installs.Keep(entry.GameId);
                                 game = db.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
+                                _logger.Info("RecompLauncher: added " + entry.GameId + " for " + appId + ".");
                             }
                             else if (game.IsInstalled != (record != null) || game.InstallDirectory != record?.Folder) SetInstalled(game, record);
 

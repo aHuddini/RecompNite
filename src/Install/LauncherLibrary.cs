@@ -168,6 +168,13 @@ namespace RecompNite.Install
             return plan;
         }
 
+        // RecompLauncher's records whose game is not in Playnite: a record kept while its import was skipped (or the game was
+        // added later to the catalog) never shows up in a plan again, so each sync offers them for import anew
+        public static IReadOnlyList<string> Unimported(IEnumerable<InstallRecord> records, Func<string, bool> hasGame)
+        {
+            return records.Where(r => r.Launcher && !hasGame(r.AppId)).Select(r => r.AppId).Distinct().ToList();
+        }
+
         private static bool Same(InstallRecord a, InstallRecord b) =>
             a.Folder == b.Folder && a.Tag == b.Tag && a.Program == b.Program && a.Checked == b.Checked
             && a.GameFilePath == b.GameFilePath && a.PrepareDoneForTag == b.PrepareDoneForTag;

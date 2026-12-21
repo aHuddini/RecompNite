@@ -60,6 +60,12 @@ namespace RecompNite.Library
             return entries;
         }
 
+        // the entries with a project installed: listed for Playnite even when the full list is off
+        public static List<LibraryEntry> Installed(IEnumerable<LibraryEntry> entries, Func<string, bool> isInstalled)
+        {
+            return entries.Where(e => e.Projects.Any(p => isInstalled(p.Id))).ToList();
+        }
+
         private static Dictionary<string, Draft> DraftTitles(RlCatalog catalog, Func<string, RlApp> resolve)
         {
             var drafts = new Dictionary<string, Draft>();

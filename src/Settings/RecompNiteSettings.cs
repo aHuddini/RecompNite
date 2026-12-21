@@ -49,6 +49,40 @@ namespace RecompNite.Settings
             set { _syncRecompLauncher = value; OnPropertyChanged(); }
         }
 
+        private bool _originBranding = true;
+        private bool _regenerateBanners;
+        private string _themeExtrasBannerFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Playnite", "ExtensionsData", "d2039edd-78f5-47c5-b190-72afef560fbe", "Banners", "BySourceName");
+        private string _anikiBannerFolder;
+
+        // source "Recomp <console>", platforms [console, PC (Recomp)], the Recomp tag and the source banners
+        public bool OriginBranding
+        {
+            get => _originBranding;
+            set { _originBranding = value; OnPropertyChanged(); }
+        }
+
+        // on: banners are drawn again over the ones already there
+        public bool RegenerateBanners
+        {
+            get => _regenerateBanners;
+            set { _regenerateBanners = value; OnPropertyChanged(); }
+        }
+
+        // ThemeExtras' BySourceName override folder; empty: not written
+        public string ThemeExtrasBannerFolder
+        {
+            get => _themeExtrasBannerFolder;
+            set { _themeExtrasBannerFolder = value; OnPropertyChanged(); }
+        }
+
+        // AnikiHelper's CustomBannerAboveCoverFolder; empty: read from AnikiHelper's settings, skipped when it has none
+        public string AnikiBannerFolder
+        {
+            get => _anikiBannerFolder;
+            set { _anikiBannerFolder = value; OnPropertyChanged(); }
+        }
+
         public CatalogRefresh CatalogRefresh
         {
             get => _catalogRefresh;

@@ -79,6 +79,18 @@ namespace RecompNite.Tests.Catalog
         }
 
         [Test]
+        public void Parse_AppsMin_AddsOnlyAppsMissingFromApps()
+        {
+            const string json = @"{""catalogVersion"":1,""apps"":[{""id"":""a"",""name"":""A""}],
+                ""apps_min"":[{""min"":""0.90.0"",""apps"":[{""id"":""a"",""name"":""Other""},{""id"":""longshot"",""name"":""Longshot""}]}]}";
+
+            var catalog = CatalogParser.Parse(json);
+
+            Assert.That(catalog.Apps.Select(a => a.Id), Is.EqualTo(new[] { "a", "longshot" }));
+            Assert.That(catalog.Apps[0].Name, Is.EqualTo("A"));
+        }
+
+        [Test]
         public void Parse_WrongVersion_Throws()
         {
             Assert.Throws<CatalogFormatException>(() => CatalogParser.Parse("{\"catalogVersion\":2,\"apps\":[]}"));
