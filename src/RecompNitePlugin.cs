@@ -403,7 +403,10 @@ namespace RecompNite
             FollowRenames(catalog);
             // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
             var full = LibraryBuilder.Build(catalog, curated, true);
-            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
+            // with the full list off, the games installed (by RecompNite or RecompLauncher) are still listed, so Playnite imports them
+            var entries = _settingsViewModel.Settings.IncludeFullList ? full : LibraryBuilder.Installed(full, id => _installs.Get(id) != null);
+            _logger.Info("Library: " + full.Count + " catalog entries, " + entries.Count + " listed for Playnite"
+                + (_settingsViewModel.Settings.IncludeFullList ? " (full list)." : " (installed only): " + string.Join(", ", entries.Select(e => e.GameId))));
             SetEntries(full, catalog);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
@@ -495,7 +498,11 @@ namespace RecompNite
         private void SyncLauncher()
         {
             var entries = _entries;
-            if (entries == null) return;
+            if (entries == null)
+            {
+                _logger.Info("RecompLauncher sync skipped: no catalog entries yet.");
+                return;
+            }
             IReadOnlyList<LauncherInstall> launcher = new LauncherInstall[0];
             var path = LauncherLibraryPath;
             try
@@ -521,19 +528,30 @@ namespace RecompNite
             {
                 var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
                     id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
-                if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
-                _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
+                var unimported = LauncherLibrary.Unimported(_installs.All(),
+                    id => !byApp.TryGetValue(id, out var x) || x.All(g => FindGame(g.Entry.GameId) != null));
+                if (plan.IsEmpty && unimported.Count == 0)
+                {
+                    _logger.Info("RecompLauncher: nothing to do (" + launcher.Count + " launcher installs, each already has its game).");
+                    return;
+                }
+                if (unimported.Count > 0) _logger.Info("RecompLauncher: installed without a game: " + string.Join(", ", unimported));
+                if (!plan.IsEmpty) _logger.Info("RecompLauncher: " + plan.Put.Count + " new or changed, " + plan.Drop.Count + " gone, " + plan.Played.Count + " played.");
 
                 var db = PlayniteApi.Database;
                 var excluded = new HashSet<string>(db.ImportExclusions.Where(x => x.LibraryId == Id).Select(x => x.GameId));
                 var played = plan.Played.ToDictionary(p => p.AppId);
                 using (db.BufferedUpdate())
                 {
-                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Distinct())
+                    foreach (var appId in plan.Put.Select(r => r.AppId).Concat(plan.Drop).Concat(played.Keys).Concat(unimported).Distinct())
                     {
-                        if (!byApp.TryGetValue(appId, out var games)) continue;
+                        if (!byApp.TryGetValue(appId, out var games))
+                        {
+                            _logger.Info("RecompLauncher: " + appId + " is in no library entry; skipped.");
+                            continue;
+                        }
                         foreach (var (_, entry) in games)
                         {
                             // a game following another project RecompNite installed keeps it
@@ -544,9 +562,15 @@ namespace RecompNite
                             var game = FindGame(entry.GameId);
                             if (game == null)
                             {
-                                if (record == null || excluded.Contains(entry.GameId)) continue;
+                                if (record == null || excluded.Contains(entry.GameId))
+                                {
+                                    _logger.Info("RecompLauncher: " + entry.GameId + " for " + appId + " not added: "
+                                        + (record == null ? "its project " + project.Id + " has no install record." : "it is in Playnite's import exclusions."));
+                                    continue;
+                                }
                                 _installs.Keep(entry.GameId);
                                 game = db.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
+                                _logger.Info("RecompLauncher: added " + entry.GameId + " for " + appId + ".");
                             }
                             else if (game.IsInstalled != (record != null) || game.InstallDirectory != record?.Folder) SetInstalled(game, record);
 

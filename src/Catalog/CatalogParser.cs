@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -35,6 +36,12 @@ namespace RecompNite.Catalog
             var serializer = JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
             var catalog = new RlCatalog { CatalogVersion = SupportedVersion };
             catalog.Apps = ReadEntries<RlApp>(root["apps"], serializer, catalog);
+            // apps gated to newer launchers ship apart, as groups of { min, apps }; take the ones "apps" lacks
+            var ids = new HashSet<string>(catalog.Apps.Select(a => a.Id).Where(id => id != null));
+            if (root["apps_min"] is JArray groups)
+                foreach (var group in groups.OfType<JObject>())
+                    foreach (var app in ReadEntries<RlApp>(group["apps"], serializer, catalog))
+                        if (app.Id != null && ids.Add(app.Id)) catalog.Apps.Add(app);
             catalog.Titles = ReadEntries<RlTitle>(root["titles"], serializer, catalog);
             catalog.Origins = ReadEntries<RlOrigin>(root["origins"], serializer, catalog);
             catalog.Labels = PlatformLabel.Read(root["labels"]);

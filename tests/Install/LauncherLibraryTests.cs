@@ -159,5 +159,18 @@ namespace RecompNite.Tests.Install
             Assert.That(Plan(new[] { new LauncherInstall { Id = Zelda.Id, Folder = Installed.Folder, Program = @"..\..\evil.exe" } }, first).Drop,
                 Is.EqualTo(new[] { Zelda.Id }));
         }
+
+        [Test]
+        public void Unimported_LauncherRecordWithoutGame_OfferedEverySync()
+        {
+            // longshot was recorded in an earlier sync, its game never made it: the plan is empty from then on
+            var records = new[]
+            {
+                new InstallRecord { AppId = "longshot", Launcher = true },
+                new InstallRecord { AppId = "mario-kart-world", Launcher = true },
+                new InstallRecord { AppId = "own-install", Launcher = false }
+            };
+            Assert.That(LauncherLibrary.Unimported(records, id => id == "mario-kart-world"), Is.EqualTo(new[] { "longshot" }));
+        }
     }
 }

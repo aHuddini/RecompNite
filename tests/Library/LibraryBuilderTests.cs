@@ -40,6 +40,24 @@ namespace RecompNite.Tests.Library
         };
 
         [Test]
+        public void Installed_LongshotFromAppsMin_ListedUnderItsTitle()
+        {
+            const string json = @"{""catalogVersion"":1,
+                ""titles"":[{""id"":""the-legend-of-zelda-ocarina-of-time"",""name"":""The Legend of Zelda: Ocarina of Time"",""origin"":""switch2"",""pick"":""pc:longshot"",""pc"":[""longshot""]}],
+                ""apps"":[{""id"":""mkw"",""name"":""MKW"",""game"":""Mario Kart World"",""origin"":""switch2"",""systems"":[""windows""],""assets"":{""windows"":""mkw.zip""}}],
+                ""apps_min"":[{""min"":""0.90.0-beta.44"",""apps"":[{""id"":""longshot"",""name"":""Longshot"",""game"":""The Legend of Zelda: Ocarina of Time"",
+                    ""title"":""the-legend-of-zelda-ocarina-of-time"",""origin"":""switch2"",""systems"":[""windows"",""linux""],
+                    ""assets"":{""windows"":""longshot-builder-*-windows-x64-recomplauncher.zip""}}]}]}";
+
+            var full = LibraryBuilder.Build(CatalogParser.Parse(json), null, true);
+            var listed = LibraryBuilder.Installed(full, id => id == "longshot");
+
+            Assert.That(full.Count, Is.EqualTo(2));
+            Assert.That(listed.Select(e => (e.GameId, e.DefaultProjectId)),
+                Is.EqualTo(new[] { ("the-legend-of-zelda-ocarina-of-time", "longshot") }));
+        }
+
+        [Test]
         public void Build_CuratedOnly_ReturnsCuratedInFileOrder()
         {
             var entries = LibraryBuilder.Build(Sample(), Curated(), false);
