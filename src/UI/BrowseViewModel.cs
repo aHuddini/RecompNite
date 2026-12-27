@@ -500,7 +500,7 @@ namespace RecompNite.UI
         private IReadOnlyList<BrowseTile> Installed() => Browse.ByName(_shown.Where(t => t.Installed), t => t.Name).ToList();
 
         private IReadOnlyList<BrowseTile> Yours() =>
-            Browse.Yours(_shown, t => t.Updated, t => t.Name, t => t.InLibrary, t => t.Entry.IsCurated, _host.Now());
+            Browse.Yours(_shown, t => t.Updated, t => t.Name, t => t.InLibrary, _host.Now());
 
         // the dashboard's figures: the whole catalog and library, whatever the filters
         private void CountStats()

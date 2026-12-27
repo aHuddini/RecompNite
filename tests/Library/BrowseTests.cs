@@ -144,23 +144,22 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
-        public void Yours_InTheLibraryOrCurated_UpdatedInTheLastFortnight_NewestFirst_Uncapped()
+        public void Yours_InTheLibrary_UpdatedInTheLastFortnight_NewestFirst_Uncapped()
         {
-            var games = new (string Name, bool InLibrary, bool Curated, DateTime? At)[]
+            var games = new (string Name, bool InLibrary, DateTime? At)[]
             {
-                ("Library", true, false, Now.AddDays(-3)),
-                ("Curated", false, true, Now.AddHours(-1)),
-                ("Neither", false, false, Now.AddHours(-2)),
-                ("Edge", true, true, Now.AddDays(-Browse.RecentDays)),
-                ("Past the edge", true, false, Now.AddDays(-Browse.RecentDays).AddSeconds(-1)),
-                ("Undated", true, true, null)
+                ("Library", true, Now.AddDays(-3)),
+                ("Not in the library", false, Now.AddHours(-1)),
+                ("Edge", true, Now.AddDays(-Browse.RecentDays)),
+                ("Past the edge", true, Now.AddDays(-Browse.RecentDays).AddSeconds(-1)),
+                ("Undated", true, null)
             };
 
-            var yours = Browse.Yours(games, g => g.At, g => g.Name, g => g.InLibrary, g => g.Curated, Now);
+            var yours = Browse.Yours(games, g => g.At, g => g.Name, g => g.InLibrary, Now);
 
-            Assert.That(yours.Select(g => g.Name), Is.EqualTo(new[] { "Curated", "Library", "Edge" }));
+            Assert.That(yours.Select(g => g.Name), Is.EqualTo(new[] { "Library", "Edge" }));
             var many = Enumerable.Range(0, Browse.RecentCount + 5).Select(i => (i, (DateTime?)Now.AddMinutes(-i))).ToList();
-            Assert.That(Browse.Yours(many, g => g.Item2, g => "", g => true, g => false, Now).Count, Is.EqualTo(Browse.RecentCount + 5));
+            Assert.That(Browse.Yours(many, g => g.Item2, g => "", g => true, Now).Count, Is.EqualTo(Browse.RecentCount + 5));
         }
 
         private static readonly DateTime Now = new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc);

@@ -69,14 +69,14 @@ namespace RecompNite.Library
         public const string AllGamesKey = "all";
 
         // Tuning: "Updates for your games" holds a fortnight, so a port that releases every week or two stays on it
-        // between releases; only the player's games and the curated ones, so it stays short
+        // between releases; only the player's games, so it stays short
         public const int RecentDays = 14;
 
-        // the games in the library or curated with a port released in the last RecentDays before now, newest first (ties
-        // by name), all of them
+        // the games in the library with a port released in the last RecentDays before now, newest first (ties by name),
+        // all of them
         public static IReadOnlyList<T> Yours<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name,
-            Func<T, bool> inLibrary, Func<T, bool> curated, DateTime now) =>
-            Newest(items.Where(i => inLibrary(i) || curated(i)), updated, name)
+            Func<T, bool> inLibrary, DateTime now) =>
+            Newest(items.Where(inLibrary), updated, name)
                 .Where(p => now - p.At <= TimeSpan.FromDays(RecentDays)).Select(p => p.Item).ToList();
 
         // a game's newest port release, UTC; null when the catalog dates none of its ports
