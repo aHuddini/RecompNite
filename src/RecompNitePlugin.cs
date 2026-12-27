@@ -143,6 +143,7 @@ namespace RecompNite
                     var id = global::Playnite.ImportExclusionItem.GetId(gameId, Id);
                     if (exclusions.Get(id) != null) exclusions.Remove(id);
                 },
+                IsExcluded = gameId => exclusions.Get(global::Playnite.ImportExclusionItem.GetId(gameId, Id)) != null,
                 SetFavorite = (id, on) => EditGame(id, g => g.Favorite = on),
                 SetScore = (id, score) => EditGame(id, g => g.UserScore = score)
             };
@@ -816,7 +817,8 @@ namespace RecompNite
                         await RemoveFromViewAsync(game, entry);
                         break;
                     case BrowseAction.Install:
-                        PlayniteApi.InstallGame(game?.Id ?? await AddFromViewAsync(entry));
+                        if (game != null) PlayniteApi.InstallGame(game.Id);
+                        else await AddAndInstallAsync(entry);
                         break;
                     case BrowseAction.Play:
                         if (game != null) PlayniteApi.StartGame(game.Id);
@@ -855,6 +857,24 @@ namespace RecompNite
             var id = await Gated(() => _membership.Add(entry));
             _ = Task.Run(RunBadgesAsync);
             return id;
+        }
+
+        // Playnite installs only library games, so the game is added first, and taken out again when the player cancels or
+        // the install fails. InstallGame returns once Playnite has handled the outcome; its own cancel handler needs the
+        // game to still be there, so it is not removed from the cancel event. The badge waits for the outcome too.
+        private async Task AddAndInstallAsync(LibraryEntry entry)
+        {
+            var (id, undo) = await Gated(() => _membership.AddForInstall(entry));
+            PlayniteApi.InstallGame(id);
+            var game = PlayniteApi.Database.Games.Get(id);
+            if (game == null) return;
+            // still installing: another add-on's install action, which runs on after this
+            if (game.IsInstalled || game.IsInstalling) _ = Task.Run(RunBadgesAsync);
+            else await Gated(() =>
+            {
+                undo();
+                return true;
+            });
         }
 
         // never for an installed game (the view offers no Remove then); asks first

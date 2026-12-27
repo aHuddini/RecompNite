@@ -89,6 +89,14 @@ namespace RecompNite.Install
             }
         }
 
+        public void Unkeep(string gameId)
+        {
+            lock (_lock)
+            {
+                if (_state.Kept.Remove(gameId)) Save();
+            }
+        }
+
         public HashSet<string> Kept()
         {
             lock (_lock) return new HashSet<string>(_state.Kept);
