@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Windows;
 using NUnit.Framework;
 using RecompNite.Catalog;
 using RecompNite.Install;
 using RecompNite.Library;
+using RecompNite.Net;
 using RecompNite.Playnite;
+using RecompNite.Tests.Net;
 
 namespace RecompNite.Tests.Playnite
 {
@@ -111,6 +114,33 @@ namespace RecompNite.Tests.Playnite
             Assert.That(_dialogs.Shown[0], Is.EqualTo("Port has not been scanned or tested by RecompNite.\nIt is not listed on RecompLauncher or RecompHaven.\nCheck the project yourself before installing."));
             Assert.That(_dialogs.Shown, Has.Count.EqualTo(answer == "Install anyway" ? 2 : 1));
             Assert.That(url, Is.EqualTo(opened));
+        }
+
+        // "Locate existing install…" downloads nothing and asks nothing, so the first update is where the player must agree
+        [Test]
+        public void Update_CommunityPortNeverAgreedTo_AsksFirst()
+        {
+            var app = new RlApp { Id = "community-port", Name = "Port", Repo = "maker/port", Community = true };
+            _host.Installs.Put(new InstallRecord { AppId = app.Id, Folder = _root, Program = "port.exe", Tag = "v1" });
+            var http = new FakeHandler().Reply(HttpStatusCode.OK, "[{\"tag_name\":\"v2\"}]");
+            _host.Installer = new PortInstaller(new GitHubReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
+                http, _root, "RecompNite/test");
+            _dialogs.RunsProgress = true;
+            _dialogs.Choices.Enqueue("Cancel");
+
+            Assert.That(new UpdateActions(_host).Update(new global::Playnite.SDK.Models.Game("Game"), Entry(app), app), Is.False);
+
+            StringAssert.EndsWith("Check the project yourself before updating.", _dialogs.Shown.Single());
+            Assert.That(_host.Installs.Get(app.Id).Tag, Is.EqualTo("v1"));
+        }
+
+        [Test]
+        public void ConfirmUnvettedUpdate_AgreedBefore_DoesNotAskAgain()
+        {
+            var app = new RlApp { Id = "community-port", Repo = "maker/port", Community = true };
+
+            Assert.That(RecompNiteInstallController.ConfirmUnvettedUpdate(_host, app, new InstallRecord { UnscannedAccepted = true }, "Game"), Is.True);
+            Assert.That(_dialogs.Shown, Is.Empty);
         }
 
         [Test]

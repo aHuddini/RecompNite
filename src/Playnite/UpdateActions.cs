@@ -80,7 +80,8 @@ namespace RecompNite.Playnite
                     + "\nto " + latest.TagName + "? Files it replaces are copied to a backup folder there first.", game.Name,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
 
-            if (!RecompNiteInstallController.ConfirmScan(dialogs, app, game.Name, "Update anyway")) return false;
+            if (!RecompNiteInstallController.ConfirmScan(dialogs, app, game.Name, "Update anyway")
+                || !RecompNiteInstallController.ConfirmUnvettedUpdate(_host, app, record, game.Name)) return false;
 
             var saves = _host.Saves.Of(game.GameId, record);
             string saveFailure = null;
@@ -169,6 +170,7 @@ namespace RecompNite.Playnite
                 updated.Program = program;
                 updated.Kind = kind;
                 updated.Checked = download.Checked;
+                updated.UnscannedAccepted |= ScanPolicy.Unvetted(app);
                 updated.Folder = folder;
                 _host.Installs.Put(updated);
                 if (folder != record.Folder) _host.MarkInstalled(game.Id, updated);

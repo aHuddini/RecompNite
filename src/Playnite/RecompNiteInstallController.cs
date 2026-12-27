@@ -141,7 +141,7 @@ namespace RecompNite.Playnite
                 if (program == null) return kind == DownloadKind.Installer ? null : Undo();
 
                 var record = new InstallRecord { AppId = app.Id, Folder = folder, Tag = release.TagName, Program = program, Kind = kind,
-                    Checked = download.Checked, Located = kind != DownloadKind.Installer && place.HeldFiles,
+                    Checked = download.Checked, UnscannedAccepted = ScanPolicy.Unvetted(app), Located = kind != DownloadKind.Installer && place.HeldFiles,
                     Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
@@ -238,15 +238,19 @@ namespace RecompNite.Playnite
             return choice == anyway;
         }
 
-        // A community port neither site lists is installed only when the player says so after reading this. Asked on
-        // every install and not on updates, where the label and the panel's warning stay.
-        internal static bool ConfirmUnvetted(PortHost host, RlApp app, string gameName)
+        // An update asks only when the player never agreed: an install they located, or a port RecompHaven listed at the
+        // time and no longer does.
+        public static bool ConfirmUnvettedUpdate(PortHost host, RlApp app, InstallRecord record, string gameName) =>
+            record.UnscannedAccepted || ConfirmUnvetted(host, app, gameName, "Update anyway", "updating");
+
+        // A community port neither site lists is installed only when the player says so after reading this
+        internal static bool ConfirmUnvetted(PortHost host, RlApp app, string gameName, string goOnText = "Install anyway", string doing = "installing")
         {
             if (!ScanPolicy.Unvetted(app)) return true;
             var view = new MessageBoxOption("View on GitHub");
-            var anyway = new MessageBoxOption("Install anyway");
+            var anyway = new MessageBoxOption(goOnText);
             var choice = host.Dialogs.ShowMessage(ProjectName(app) + " has not been scanned or tested by RecompNite.\n"
-                + "It is not listed on RecompLauncher or RecompHaven.\nCheck the project yourself before installing.", gameName,
+                + "It is not listed on RecompLauncher or RecompHaven.\nCheck the project yourself before " + doing + ".", gameName,
                 MessageBoxImage.Warning, new List<MessageBoxOption> { view, anyway, new MessageBoxOption("Cancel", true, true) });
             if (choice == view) host.OpenUrl(SafeUrl.GitHubRepo(app.Repo));
             return choice == anyway;

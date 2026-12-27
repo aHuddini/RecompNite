@@ -7,7 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - New games added section in the Recomps view, with a New filter, the date each game was listed and one notification for the month's new games.
 - RecompHaven's grade, stage and AI flag on ports it lists as well, linking to the game's RecompHaven page.
-- Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing (#1).
+- Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing, or before updating an install never asked about (#1).
 - Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
 
 ### Changed
