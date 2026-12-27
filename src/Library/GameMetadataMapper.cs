@@ -28,7 +28,7 @@ namespace RecompNite.Library
             {
                 GameId = e.GameId,
                 Name = e.Name,
-                Source = new MetadataNameProperty(e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
+                Source = new MetadataNameProperty(e.CommunityOnly ? Constants.CommunitySourceName : e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
                 IsInstalled = isInstalled,
                 InstallDirectory = isInstalled ? installed.Folder : null,
                 Icon = File(IconUrl(e, project)),
@@ -124,7 +124,7 @@ namespace RecompNite.Library
             if (rating == null) Section("Rating", evidence);
             else Paragraph(evidence);
             if (!string.IsNullOrWhiteSpace(e.Curated?.Note)) Paragraph("RecompNite's note: " + e.Curated.Note);
-            if (!e.IsCurated) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
+            if (!e.IsCurated && !e.CommunityOnly) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
             return html.ToString();
         }
 

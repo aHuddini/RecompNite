@@ -25,6 +25,8 @@ namespace RecompNite.Install
         public GhAsset Asset { get; set; }
         // true only when the catalog published a checksum for this very file and it matched
         public bool Checked { get; set; }
+        // a community port whose file matched GitHub's checksum: it arrived whole, which says nothing about what is in it
+        public bool MatchedGitHub { get; set; }
     }
 
     public class PortInstaller
@@ -35,6 +37,8 @@ namespace RecompNite.Install
         private const int CopyBufferSize = 81920;
         // progress is reported per whole percent so a fast download does not flood the UI thread
         private const double ProgressStep = 0.01;
+
+        private const string DigestPrefix = "sha256:";
 
         private readonly HttpClient _http;
         private readonly string _tempDir;
@@ -74,7 +78,13 @@ namespace RecompNite.Install
                 if (checkable && !await Task.Run(() => ChecksumVerifier.Verify(path, published.Sha256)).ConfigureAwait(false))
                     throw new ChecksumMismatchException(asset.Name);
 
-                return new InstallResult { FilePath = path, Asset = asset, Checked = checkable };
+                // no catalog vouches for a community port's file, so GitHub's checksum is what there is to compare
+                var digest = app.Community && asset.Digest?.StartsWith(DigestPrefix, StringComparison.OrdinalIgnoreCase) == true
+                    ? asset.Digest.Substring(DigestPrefix.Length) : null;
+                if (digest != null && !await Task.Run(() => ChecksumVerifier.Verify(path, digest)).ConfigureAwait(false))
+                    throw new ChecksumMismatchException(asset.Name);
+
+                return new InstallResult { FilePath = path, Asset = asset, Checked = checkable, MatchedGitHub = digest != null };
             }
             catch
             {

@@ -31,6 +31,9 @@ namespace RecompNite.UI
         public IReadOnlyList<Fact> Tiles { get; }
         public IReadOnlyList<ScoreBadge> Badges { get; }
         public string License { get; }
+        // set on a community port nobody has checked: the panel's warning
+        public string Warning { get; }
+        public string QuiverUrl { get; }
 
         public ProjectRow(LibraryEntry entry, RlApp app, InstallRecord installed, bool delisted)
         {
@@ -38,21 +41,24 @@ namespace RecompNite.UI
             var pills = PillBuilder.For(entry, app, installed, null, delisted).ToList();
             if (installed != null) pills.Insert(0, new Pill { Text = "Installed", Kind = PillKind.Good, Tooltip = installed.Folder });
             Pills = pills;
-            CardPills = pills.Where(p => p.Text == "Installed" || p.Text == "Recommended" || p.Kind == PillKind.Bad).ToList();
+            CardPills = pills.Where(p => p.Text == "Installed" || p.Text == "Recommended" || p.Text == Common.Constants.UnscannedLabel || p.Kind == PillKind.Bad).ToList();
 
             var released = DateTime.TryParse(app.Released, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
                 ? "Last release " + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : "Last release not stated";
             var stars = app.Stars.ToString("N0", CultureInfo.CurrentCulture) + " stars";
-            Summary = stars + " · " + released;
+            // the community list carries neither stars nor releases
+            Summary = app.Community ? Common.Constants.CommunitySection : stars + " · " + released;
             var port = PortRelease.Facts(app);
-            Facts = port.Length == 0 ? stars : stars + " · " + port;
+            Facts = app.Community ? port : port.Length == 0 ? stars : stars + " · " + port;
             Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
             Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
             Author = PortRelease.Author(app);
             RepoUrl = SafeUrl.GitHubRepo(app.Repo);
             Tiles = PortRelease.Tiles(app);
             Badges = ScoreBadges.For(entry, app);
+            Warning = ScanPolicy.Unvetted(app) ? Common.Constants.UnscannedWarning : null;
+            QuiverUrl = app.QuiverUrl;
             License = string.IsNullOrWhiteSpace(app.License) ? null : app.License.Trim();
         }
     }

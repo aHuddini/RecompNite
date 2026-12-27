@@ -525,6 +525,14 @@
                                    FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
                     </DockPanel>
 
+                    <!-- a community port nobody has checked says so where Install is pressed -->
+                    <Border Tag="{Binding Project.Warning}" Style="{StaticResource Hidden}" Margin="20,16,20,0" Padding="12,8" CornerRadius="4" Background="#9A5B00">
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="18" Margin="0,1,10,0" VerticalAlignment="Center" Foreground="White"/>
+                            <TextBlock Text="{Binding Project.Warning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="White"/>
+                        </DockPanel>
+                    </Border>
+
                     <Grid Margin="20,16,20,0" IsEnabled="{Binding Idle}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/>
@@ -720,6 +728,9 @@
                                 <Run Text="{Binding Project.Author, Mode=OneWay, TargetNullValue='an unnamed author'}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
                                 <Run Text="·"/>
                                 <Hyperlink Click="Repo_Click" ToolTip="{Binding Project.RepoUrl}" Foreground="{DynamicResource GlyphBrush}">GitHub</Hyperlink>
+                            </TextBlock>
+                            <TextBlock Tag="{Binding Project.QuiverUrl}" Style="{StaticResource HiddenText}" Foreground="{DynamicResource TextBrushDarker}">
+                                <Run Text=" · "/><Hyperlink Tag="{Binding Project.QuiverUrl}" Click="Link_Click" ToolTip="{Binding Project.QuiverUrl}" Foreground="{DynamicResource GlyphBrush}">Player reports on Quiver</Hyperlink>
                             </TextBlock>
                             <TextBlock Text="{Binding Project.License, StringFormat=' · {0}'}" Tag="{Binding Project.License}" Style="{StaticResource HiddenText}"
                                        Foreground="{DynamicResource TextBrushDarker}"/>

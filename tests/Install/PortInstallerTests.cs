@@ -91,6 +91,26 @@ namespace RecompNite.Tests.Install
             Assert.That(Directory.GetFiles(_temp, "*", SearchOption.AllDirectories), Is.Empty);
         }
 
+        // GitHub's own checksum: enough to refuse a broken file, not enough to call the port checked
+        [Test]
+        public async Task Download_CommunityPort_ComparedWithGitHubsChecksum_NeverChecked()
+        {
+            var app = App();
+            app.Files = null;
+            app.Community = true;
+            var release = Release();
+            release.Assets[0].Digest = "sha256:" + Sha(Body).ToLowerInvariant();
+
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body)).DownloadAsync(app, release, null, CancellationToken.None);
+            Assert.That((result.Checked, result.MatchedGitHub), Is.EqualTo((false, true)));
+            Directory.Delete(_temp, true);
+
+            release.Assets[0].Digest = "sha256:" + new string('0', 64);
+            Assert.ThrowsAsync<ChecksumMismatchException>(() =>
+                Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body)).DownloadAsync(app, release, null, CancellationToken.None));
+            Assert.That(Directory.GetFiles(_temp, "*", SearchOption.AllDirectories), Is.Empty);
+        }
+
         [Test]
         public async Task Download_NamesDiffer_NotChecked()
         {

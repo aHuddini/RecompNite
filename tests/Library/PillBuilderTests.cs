@@ -31,6 +31,29 @@ namespace RecompNite.Tests.Library
             Projects = new[] { app }, DefaultProjectId = app.Id
         };
 
+        // a suggested port nobody has checked must not look vetted; on RecompHaven it reads as any unscanned port
+        [Test]
+        public void Pills_CommunityPort_Unscanned_UnlessRecompHavenListsIt_NeverRecommended()
+        {
+            var app = App(null, null);
+            app.Files = null;
+            app.Community = true;
+
+            var pills = PillBuilder.For(EntryFor(app), app, null, null).Select(p => p.Text).ToList();
+            var tile = PillBuilder.ForTile(EntryFor(app), app, "Nintendo 64", null, false, null);
+
+            Assert.That(pills, Does.Contain("Unscanned").And.Not.Contain("Recommended").And.Not.Contain("Checked").And.Not.Contain("Scan: not clear"));
+            Assert.That((tile[0].Text, tile[0].Kind), Is.EqualTo(("Unscanned", PillKind.Warn)));
+            // the tile drops what does not fit, so a shelf's own pill comes after it
+            Assert.That(PillBuilder.Lead(new Pill { Text = "Added Dec 9" }, tile).Take(2).Select(p => p.Text), Is.EqualTo(new[] { "Unscanned", "Added Dec 9" }));
+
+            app.Haven = new HavenProject();
+            Assert.That(PillBuilder.For(EntryFor(app), app, null, null).Select(p => p.Text), Does.Contain("Scan: not clear").And.Not.Contain("Unscanned"));
+            var plain = PillBuilder.ForTile(EntryFor(app), app, "Nintendo 64", null, false, null);
+            Assert.That(plain.Select(p => p.Text), Does.Not.Contain("Unscanned"));
+            Assert.That(PillBuilder.Lead(new Pill { Text = "Added Dec 9" }, plain)[0].Text, Is.EqualTo("Added Dec 9"));
+        }
+
         [Test]
         public void Pills_RedProject_HasScanRed_NoChecked()
         {

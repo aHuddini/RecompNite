@@ -60,6 +60,11 @@ namespace RecompNite.Library
             return entries;
         }
 
+        // the games the settings put in the player's library: every one RecompLauncher lists, or none; a game only the
+        // community list has is the player's to add
+        public static IReadOnlyList<LibraryEntry> ForLibrary(IReadOnlyList<LibraryEntry> full, bool includeFullList) =>
+            includeFullList ? full.Where(e => !e.CommunityOnly).ToList() : new List<LibraryEntry>();
+
         private static Dictionary<string, Draft> DraftTitles(RlCatalog catalog, Func<string, RlApp> resolve)
         {
             var drafts = new Dictionary<string, Draft>();
@@ -154,7 +159,8 @@ namespace RecompNite.Library
             picked = Among(projects, titlePick != null && titlePick.StartsWith(PickPrefix) ? titlePick.Substring(PickPrefix.Length) : titlePick, resolve);
             if (picked != null && ScanPolicy.Evaluate(picked) != ScanVerdict.Block) return picked.Id;
 
-            var byStars = projects.OrderByDescending(a => a.Stars).ToList();
+            // a community port only when the game has no other
+            var byStars = projects.Where(a => !a.Community).DefaultIfEmpty(projects[0]).OrderByDescending(a => a.Stars).ToList();
             return (byStars.FirstOrDefault(a => ScanPolicy.Evaluate(a) != ScanVerdict.Block) ?? byStars[0]).Id;
         }
 

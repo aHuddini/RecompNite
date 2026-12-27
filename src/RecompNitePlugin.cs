@@ -106,6 +106,7 @@ namespace RecompNite
                 FindEntry = FindEntry,
                 CurrentProject = e => ProjectFor(e, out _),
                 PeekEntry = PeekEntry,
+                OpenUrl = OpenInBrowser,
                 Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
                 NotifyError = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Error)),
                 ClearUpdateNotice = appId => SaveActions.OnUi(() =>
@@ -404,7 +405,7 @@ namespace RecompNite
             FollowRenames(catalog);
             // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
             var full = LibraryBuilder.Build(catalog, curated, true);
-            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
+            var entries = LibraryBuilder.ForLibrary(full, _settingsViewModel.Settings.IncludeFullList);
             SetEntries(full, catalog);
             AnnounceNewGames(full);
             var games = new List<GameMetadata>();

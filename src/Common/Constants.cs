@@ -68,6 +68,7 @@ namespace RecompNite.Common
         public const string CuratedSourceName = "RecompNite";
         public const string FullListSourceName = "RecompLauncher";
         public const string HavenSourceName = "RecompHaven";
+        public const string CommunitySourceName = CommunitySection;
 
         #endregion
 
@@ -81,9 +82,14 @@ namespace RecompNite.Common
         public const string InstalledSection = "Installed";
         public const string NewSection = "New games added";
         public const string CuratedSection = "Curated";
+        public const string CommunitySection = "Community Discovered";
         public const string YoursSection = "Updates for your games";
         public const string RecentSection = "Recently updated";
         public const string AllGamesSection = "All games";
+
+        // a community port neither RecompLauncher nor RecompHaven lists
+        public const string UnscannedLabel = "Unscanned";
+        public const string UnscannedWarning = "Not scanned or tested by RecompNite. Check the project yourself before installing.";
 
         // the Recomps view's credit links
         public const string RecompLauncherSite = "https://recomplauncher.com";

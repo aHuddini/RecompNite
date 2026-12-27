@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "community": [{"id":"community-nvforever","name":"NVForever","game":"Fallout: New Vegas","origin":"pc","repo":"LootJunkieAzza/NVForever","asset":"NVForever-*-x86_64-pc-windows-msvc.zip","start":"nvforever.exe","author":"LootJunkieAzza","license":"GPL-3.0","blurb":"The Fallout: New Vegas engine rebuilt for PC. It plays from your own installed copy of the game.","needs":"Your own copy of Fallout: New Vegas, installed. The expansions are optional.","ai":{"uses":["code"],"by":"developer","note":"Much of it is written with AI coding assistants, says its contributing guide."},"about":{"name":"Fallout: New Vegas","released":"2010-10-19","developer":"Obsidian Entertainment","publisher":"Bethesda Softworks"},"added":"2026-12-26","cover":"https://cdn.cloudflare.steamstatic.com/steam/apps/22380/library_600x900_2x.jpg","hero":"https://cdn.cloudflare.steamstatic.com/steam/apps/22380/library_hero.jpg","quiver":"https://quiverlauncher.com/apps/fallout-new-vegas-nvforever"}],
   "titles": [
     {"app":"opentricky","pick":"opentricky"},
     {"title":"metroid-fusion","pick":"metrofuse"},

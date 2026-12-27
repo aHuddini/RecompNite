@@ -89,9 +89,9 @@ namespace RecompNite.UI
             Updated = Browse.Updated(entry);
             // first: it is what those shelves are about, and a pill that would wrap is the one left out
             RecentPills = Updated == null ? Pills
-                : new[] { new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral } }.Concat(Pills).ToList();
+                : PillBuilder.Lead(new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral }, Pills);
             Added = Browse.Added(entry);
-            NewPills = Added == null ? Pills : new[] { new Pill { Text = Browse.AddedOn(Added.Value), Kind = PillKind.Good } }.Concat(Pills).ToList();
+            NewPills = Added == null ? Pills : PillBuilder.Lead(new Pill { Text = Browse.AddedOn(Added.Value), Kind = PillKind.Good }, Pills);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -487,7 +487,7 @@ namespace RecompNite.UI
             _installed = Installed();
             _yours = Yours();
             var sections = Browse.Group(_installed, Browse.New(_shown, t => t.Added, t => t.Name, _newMonth), Browse.NewHeader(_newMonth),
-                _shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
+                _shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown.Where(t => t.Entry.HasCommunity), t => t.Name).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
                 Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();

@@ -48,6 +48,18 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Map_CommunityOnly_IsNotCreditedToRecompLauncher()
+        {
+            var (entry, project) = Tricky(false);
+            foreach (var p in entry.Projects) p.Community = true;
+
+            var meta = GameMetadataMapper.Map(entry, project, null);
+
+            Assert.That(((MetadataNameProperty)meta.Source).Name, Is.EqualTo("Community Discovered"));
+            Assert.That(meta.Description, Does.Not.Contain("Catalog data from RecompLauncher"));
+        }
+
+        [Test]
         public void Map_FullListEntry_SourceRecompLauncher_HasAttribution()
         {
             var (entry, project) = Tricky(false);

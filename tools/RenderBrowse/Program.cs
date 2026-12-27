@@ -43,9 +43,10 @@ namespace RenderBrowse
             Directory.CreateDirectory(output);
 
             var catalog = CatalogParser.Parse(File.ReadAllText(Path.Combine(root, "catalog", "pc-catalog.json")));
+            var curated = JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(Path.Combine(root, "catalog", "curated.json")));
+            CommunityPorts.Merge(catalog, curated.Community);
             var haven = Path.Combine(root, "catalog", "recomps.js");
             if (File.Exists(haven)) RecompHaven.Attach(catalog, RecompHaven.Parse(File.ReadAllText(haven)));
-            var curated = JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(Path.Combine(root, "catalog", "curated.json")));
             var entries = LibraryBuilder.Build(catalog, curated, true);
             Console.WriteLine(entries.Count + " games");
 
@@ -135,6 +136,23 @@ namespace RenderBrowse
             Save(window, 1, Path.Combine(output, prefix + "-shelves.png"));
             Console.WriteLine("yours: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.YoursKey && !r.IsHeading).Items
                 .Select(t => t.Name + (t.InLibrary ? " [library]" : "") + (t.Entry.IsCurated ? " [curated]" : "") + " (" + t.RecentPills.First().Text + ")")));
+
+            // Community Discovered: the Unscanned label on the tile, then the panel's warning above Install and the Quiver link
+            var community = vm.Rows.First(r => r.Key == Browse.CommunityKey && !r.IsHeading);
+            tiles.ScrollIntoView(community);
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-community.png"));
+            vm.Open(community.Items[0]);
+            Pump(() => vm.Details?.Hero != null && vm.Details.Shots != null, ImageWait);
+            Save(window, 1, Path.Combine(output, prefix + "-community-details.png"));
+            vm.ShowTab(BrowseTab.Port);
+            Pump(() => vm.Details.History != null, ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Save(window, 1, Path.Combine(output, prefix + "-community-port.png"));
+            Console.WriteLine("community: " + string.Join(", ", community.Items.Select(t => t.Name + " (" + string.Join(" | ", t.Pills.Select(p => p.Text)) + ")"))
+                + "; panel " + string.Join(" | ", vm.Details.Project.Pills.Select(p => p.Text)));
+            vm.ShowTab(BrowseTab.About);
+            vm.Close();
 
             // Recently updated: newest first, each tile saying when
             tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.RecentKey && !r.IsHeading));

@@ -67,6 +67,22 @@ namespace RecompNite.Tests.Catalog
             Assert.That(curated.Titles.Count, Is.EqualTo(BundledCount()));
         }
 
+        // an online list from before community ports leaves the shipped ones in place; one that has the key decides, even empty
+        [TestCase("{\"version\":1,\"titles\":[]}", true)]
+        [TestCase("{\"version\":1,\"titles\":[],\"community\":[]}", false)]
+        public void Load_CommunityPorts_OnlineListDecides_ElseTheShippedOnes(string online, bool shipped)
+        {
+            File.WriteAllText(Path.Combine(_bundled, "curated.json"), "{\"version\":1,\"titles\":[{\"app\":\"x\"}],\"community\":[{\"id\":\"community-port\","
+                + "\"name\":\"Port\",\"game\":\"A Game\",\"origin\":\"pc\",\"repo\":\"maker/port\",\"asset\":\"Port-*.zip\"}]}");
+            _handler.Reply(HttpStatusCode.OK, Sample()).Reply(HttpStatusCode.OK, online)
+                .Throw(new HttpRequestException("offline")).Throw(new HttpRequestException("offline"));
+
+            var (catalog, curated) = Load();
+
+            Assert.That(catalog.Apps.Any(a => a.Id == "community-port"), Is.EqualTo(shipped));
+            Assert.That(curated.Titles, Is.Empty, "the picks still come from the online list");
+        }
+
         [Test]
         public void Load_Online_ReturnsCatalogAndNetworkCurated()
         {
@@ -135,7 +151,7 @@ namespace RecompNite.Tests.Catalog
         public void Load_FetchedCopy_WinsOverTheShippedSnapshot()
         {
             ShipSnapshot();
-            _handler.Reply(HttpStatusCode.OK, "{\"catalogVersion\":1,\"apps\":[]}").Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[]}");
+            _handler.Reply(HttpStatusCode.OK, "{\"catalogVersion\":1,\"apps\":[]}").Reply(HttpStatusCode.OK, "{\"version\":1,\"titles\":[],\"community\":[]}");
             _service.LoadAsync(true, CancellationToken.None).GetAwaiter().GetResult();
 
             var (catalog, _) = Load();

@@ -84,6 +84,10 @@ namespace RecompNite.Catalog
         [JsonProperty("games")] public List<RlSubGame> Games { get; set; }
         // RecompHaven's entry for the same repository, null when it lists none
         [JsonIgnore] public HavenProject Haven { get; set; }
+        // from the owner's list of suggested ports, not from this catalog
+        [JsonIgnore] public bool Community { get; set; }
+        // its page on Quiver, where players report how it runs; null when the entry names none
+        [JsonIgnore] public string QuiverUrl { get; set; }
     }
 
     public class RlFile

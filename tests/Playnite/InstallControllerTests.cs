@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using NUnit.Framework;
 using RecompNite.Catalog;
@@ -89,6 +90,39 @@ namespace RecompNite.Tests.Playnite
             Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
             StringAssert.Contains(Path.Combine(_root, app.Id), _dialogs.Shown[0]);
             StringAssert.Contains(folder, _dialogs.Shown[1]);
+        }
+
+        // neither site lists it: nothing goes on before the player has read the warning and agreed
+        [TestCase("Cancel", null)]
+        [TestCase("View on GitHub", "https://github.com/maker/port")]
+        [TestCase("Install anyway", null)]
+        public void InstallProject_CommunityPort_AsksFirst(string answer, string opened)
+        {
+            var app = new RlApp { Id = "community-port", Name = "Port", Repo = "maker/port", Community = true };
+            string url = null;
+            _host.OpenUrl = u => url = u;
+            _host.AskInstallFolder = () => true;
+            _dialogs.Choices.Enqueue(answer);
+            // the next question, reached only by agreeing
+            _dialogs.Choices.Enqueue("Cancel");
+
+            Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
+
+            Assert.That(_dialogs.Shown[0], Is.EqualTo("Port has not been scanned or tested by RecompNite.\nIt is not listed on RecompLauncher or RecompHaven.\nCheck the project yourself before installing."));
+            Assert.That(_dialogs.Shown, Has.Count.EqualTo(answer == "Install anyway" ? 2 : 1));
+            Assert.That(url, Is.EqualTo(opened));
+        }
+
+        [Test]
+        public void InstallProject_CommunityPortOnRecompHaven_DoesNotAsk()
+        {
+            var app = new RlApp { Id = "community-port", Name = "Port", Repo = "maker/port", Community = true, Haven = new HavenProject() };
+            _host.AskInstallFolder = () => true;
+            _dialogs.Choices.Enqueue("Cancel");
+
+            RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game");
+
+            StringAssert.StartsWith("Install Port in ", _dialogs.Shown.Single());
         }
 
         [Test]

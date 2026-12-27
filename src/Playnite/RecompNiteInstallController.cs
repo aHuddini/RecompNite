@@ -67,7 +67,7 @@ namespace RecompNite.Playnite
             var existing = host.Installs.Get(app.Id);
             if (existing?.Program != null && existing.Folder != null && File.Exists(Path.Combine(existing.Folder, existing.Program))) return existing;
 
-            if (!ConfirmScan(dialogs, app, gameName, "Install anyway")) return null;
+            if (!ConfirmScan(dialogs, app, gameName, "Install anyway") || !ConfirmUnvetted(host, app, gameName)) return null;
 
             var root = host.InstallRoot();
             if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root))
@@ -145,7 +145,7 @@ namespace RecompNite.Playnite
                     Root = kind == DownloadKind.Installer ? null : root };
                 host.Installs.Put(record);
                 host.Saves.OfferRestore(entry.GameId, gameName, record);
-                ShowInstalled(dialogs, app, release.TagName, download.Checked, folder, gameName, LaunchPlanner.Plan(app, record).NeedsGameFile);
+                ShowInstalled(dialogs, app, release.TagName, download, folder, gameName, LaunchPlanner.Plan(app, record).NeedsGameFile);
                 return record;
             }
             finally
@@ -202,11 +202,12 @@ namespace RecompNite.Playnite
             return string.IsNullOrEmpty(picked) ? null : Path.GetFullPath(picked);
         }
 
-        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, bool verified, string folder, string gameName, bool needsGame)
+        private static void ShowInstalled(IDialogsFactory dialogs, RlApp app, string tag, InstallResult download, string folder, string gameName, bool needsGame)
         {
             var open = new MessageBoxOption("Open folder");
             var choice = dialogs.ShowMessage("Installed " + ProjectName(app) + " " + tag + " in " + folder + ".\n\n"
-                + (verified ? "Checksum matches RecompLauncher's." : "No checksum to compare.") + "\n\n"
+                + (download.Checked ? "Checksum matches RecompLauncher's."
+                    : download.MatchedGitHub ? "The download matches GitHub's checksum." : "No checksum to compare.") + "\n\n"
                 // every port finds the player's game its own way: RecompNite hands it over only when the port's launch needs it
                 + (GameInput.BringsItsOwnGame(app) ? "Press Play to start it."
                     : (needsGame
@@ -234,6 +235,20 @@ namespace RecompNite.Playnite
             var anyway = new MessageBoxOption(goOnText);
             var choice = dialogs.ShowMessage("The malware scan flagged the download for " + ProjectName(app) + ".", gameName,
                 MessageBoxImage.Warning, new List<MessageBoxOption> { anyway, new MessageBoxOption("Cancel", true, true) });
+            return choice == anyway;
+        }
+
+        // A community port neither site lists is installed only when the player says so after reading this. Asked on
+        // every install and not on updates, where the label and the panel's warning stay.
+        internal static bool ConfirmUnvetted(PortHost host, RlApp app, string gameName)
+        {
+            if (!ScanPolicy.Unvetted(app)) return true;
+            var view = new MessageBoxOption("View on GitHub");
+            var anyway = new MessageBoxOption("Install anyway");
+            var choice = host.Dialogs.ShowMessage(ProjectName(app) + " has not been scanned or tested by RecompNite.\n"
+                + "It is not listed on RecompLauncher or RecompHaven.\nCheck the project yourself before installing.", gameName,
+                MessageBoxImage.Warning, new List<MessageBoxOption> { view, anyway, new MessageBoxOption("Cancel", true, true) });
+            if (choice == view) host.OpenUrl(SafeUrl.GitHubRepo(app.Repo));
             return choice == anyway;
         }
 

@@ -36,7 +36,13 @@ namespace RecompNite.Catalog
             var catalog = await LoadSourceAsync("catalog", new[] { Constants.CatalogUrl, Constants.CatalogMirrorUrl },
                 _bundledCatalogPath, CatalogParser.Parse, force, ct).ConfigureAwait(false);
             var curated = await LoadCuratedAsync(force, ct).ConfigureAwait(false);
-            if (catalog != null) await AttachHavenAsync(catalog, force, ct).ConfigureAwait(false);
+            if (catalog != null)
+            {
+                // before the grades: whether RecompHaven lists a community port decides its warning
+                var skipped = CommunityPorts.Merge(catalog, curated.Community);
+                if (skipped > 0) _log(skipped + " of the community ports could not be read and were left out.");
+                await AttachHavenAsync(catalog, force, ct).ConfigureAwait(false);
+            }
             return (catalog, curated);
         }
 
@@ -100,14 +106,21 @@ namespace RecompNite.Catalog
                 var result = await _fetcher.GetAsync(Constants.CuratedUrl, Constants.CacheMaxAge, force, ct,
                     body => TryParseCurated(body) != null).ConfigureAwait(false);
                 var curated = TryParseCurated(result.Body);
-                if (curated != null) return curated;
+                if (curated != null)
+                {
+                    // the online list may be from before community ports; one that wants none says so with an empty list
+                    if (curated.Community == null) curated.Community = BundledCurated().Community;
+                    return curated;
+                }
             }
             catch (FetchFailedException)
             {
             }
-            return (File.Exists(_bundledCuratedPath) ? TryParseCurated(File.ReadAllText(_bundledCuratedPath)) : null)
-                ?? new CuratedList();
+            return BundledCurated();
         }
+
+        private CuratedList BundledCurated() =>
+            (File.Exists(_bundledCuratedPath) ? TryParseCurated(File.ReadAllText(_bundledCuratedPath)) : null) ?? new CuratedList();
 
         private static CuratedList TryParseCurated(string body)
         {
