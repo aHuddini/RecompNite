@@ -53,7 +53,7 @@ A game joins your Playnite library only when you add or install it. To add every
 
 ## Screenshots
 
-New releases for the games you own and the curated picks:
+New releases for the games in your library:
 
 ![Updates for your games](docs/screenshots/updates.jpg)
 
