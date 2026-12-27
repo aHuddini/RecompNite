@@ -22,7 +22,7 @@ namespace RecompNite.Library
         public string Blurb { get; private set; }
         public IReadOnlyList<string> Features { get; private set; }
         public string Needs { get; private set; }
-        public bool HasAbout => Summary != null || Tiles.Count > 0 || Rating != null;
+        public bool HasAbout => Summary != null || Tiles.Count > 0;
         // the game on IGDB, for its screenshots; null when the catalog has no id
         public long? Igdb { get; private set; }
 

@@ -11,7 +11,7 @@
         <ui:GradeBrushConverter x:Key="GradeBrush"/>
         <!-- the panel's labelled facts, one tile each -->
         <DataTemplate x:Key="FactTile">
-            <Border Margin="0,0,8,8" Padding="10,6" CornerRadius="5" Background="#14FFFFFF">
+            <Border Margin="0,0,8,8" Padding="9,4" CornerRadius="5" Background="#14FFFFFF">
                 <StackPanel>
                     <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrushDarker}"/>
                     <TextBlock Text="{Binding Value}" Margin="0,1,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
@@ -605,10 +605,15 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel x:Name="TabStrip" Orientation="Horizontal" Margin="20,10,20,4">
-                        <RadioButton Style="{StaticResource PanelTab}" Content="About" Tag="{x:Static lib:BrowseTab.About}" IsChecked="{Binding IsAbout, Mode=OneWay}"/>
-                        <RadioButton Style="{StaticResource PanelTab}" Content="Port" Tag="{x:Static lib:BrowseTab.Port}" IsChecked="{Binding IsPort, Mode=OneWay}"/>
-                    </StackPanel>
+                    <!-- the tabs, and at their end the game's IGDB rating: it is the game's, so it stays on both tabs -->
+                    <DockPanel Margin="20,10,20,4">
+                        <ContentControl DockPanel.Dock="Right" Content="{Binding Description.Rating}" ContentTemplate="{StaticResource ScoreBadge}"
+                                        Tag="{Binding Description.Rating}" Style="{StaticResource Hidden}" VerticalAlignment="Center" Margin="12,0,0,-6" Focusable="False"/>
+                        <StackPanel x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton Style="{StaticResource PanelTab}" Content="About" Tag="{x:Static lib:BrowseTab.About}" IsChecked="{Binding IsAbout, Mode=OneWay}"/>
+                            <RadioButton Style="{StaticResource PanelTab}" Content="Port" Tag="{x:Static lib:BrowseTab.Port}" IsChecked="{Binding IsPort, Mode=OneWay}"/>
+                        </StackPanel>
+                    </DockPanel>
 
                     <StackPanel Visibility="{Binding IsAbout, Converter={StaticResource Visible}}">
                     <!-- the game's screenshots, else the port's README pictures; nothing when there are none -->
@@ -652,25 +657,22 @@
                     <TextBlock Text="{Binding ShotsCredit}" Tag="{Binding ShotsCredit}" Style="{StaticResource HiddenText}" Margin="20,0,20,0"
                                FontSize="12" Foreground="{DynamicResource TextBrushDarker}"/>
 
-                    <!-- the game's IGDB rating, its facts as tiles (three a row, two when narrow), then its summary, opened
-                         at four lines -->
+                    <!-- the game's summary, opened at four lines, then its facts as tiles (three a row, two when narrow) -->
                     <StackPanel Margin="20,12,20,0" Visibility="{Binding Description.HasAbout, Converter={StaticResource Visible}}">
-                        <ContentControl Content="{Binding Description.Rating}" ContentTemplate="{StaticResource ScoreBadge}" Tag="{Binding Description.Rating}"
-                                        Style="{StaticResource Hidden}" HorizontalAlignment="Left" Focusable="False" Margin="0,0,0,2"/>
-                        <ItemsControl ItemsSource="{Binding Description.Tiles}" ItemTemplate="{StaticResource FactTile}" Margin="0,0,-8,0" Focusable="False">
+                        <TextBlock x:Name="SummaryText" Text="{Binding Description.Summary, NotifyOnTargetUpdated=True}" Tag="{Binding Description.Summary}"
+                                   Style="{StaticResource HiddenText}" TargetUpdated="Summary_TargetUpdated" SizeChanged="Summary_SizeChanged"
+                                   TextWrapping="Wrap" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis" MaxHeight="80"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock x:Name="SummaryMore" Visibility="Collapsed" Margin="0,4,0,0">
+                            <Hyperlink Click="SummaryMore_Click" Foreground="{DynamicResource GlyphBrush}"><Run x:Name="SummaryMoreText" Text="Read more"/></Hyperlink>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Description.Tiles}" ItemTemplate="{StaticResource FactTile}" Margin="0,10,-8,0" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel ItemWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource TileWidth}, ConverterParameter='3 2 440'}"/>
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <TextBlock x:Name="SummaryText" Text="{Binding Description.Summary, NotifyOnTargetUpdated=True}" Tag="{Binding Description.Summary}"
-                                   Style="{StaticResource HiddenText}" TargetUpdated="Summary_TargetUpdated" SizeChanged="Summary_SizeChanged"
-                                   Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis" MaxHeight="80"
-                                   Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock x:Name="SummaryMore" Visibility="Collapsed" Margin="0,4,0,0">
-                            <Hyperlink Click="SummaryMore_Click" Foreground="{DynamicResource GlyphBrush}"><Run x:Name="SummaryMoreText" Text="Read more"/></Hyperlink>
-                        </TextBlock>
                     </StackPanel>
                     </StackPanel>
 
