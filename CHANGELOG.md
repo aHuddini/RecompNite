@@ -2,6 +2,22 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - Unreleased
+
+### Added
+- New games added section in the Recomps view, with a New filter, the date each game was listed and one notification for the month's new games.
+- RecompHaven's grade, stage and AI flag on ports it lists as well, linking to the game's RecompHaven page.
+- Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing (#1).
+- Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
+
+### Changed
+- Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.
+
+### Fixed
+- Attempted fix: game left in the library after an install from the Recomps view was cancelled or failed, because it was added first and never taken out (#2).
+- Attempted fix: Updates for your games listed curated games outside the library (#3).
+- Attempted fix: release notes showed raw HTML where a tag ran over several lines.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

@@ -16,18 +16,18 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
-## What's New in 0.3.0
+## What's New in 0.4.0
 
-- Games installed with RecompLauncher launch through it, so it keeps tracking their play time and achievements.
-- Sync from RecompLauncher brings a game's RecompLauncher play time into Playnite.
-- A Manage button in the Recomps view opens the game's folder or uninstalls it.
-- Remakes and source ports of PC games are listed, and ports that were missing are back.
-- Suggest a missing port from the Recomps view, or report a bug from settings.
-- Curated picks no longer join your library on their own.
+- New games added: a section and a filter for the games listed this month.
+- Community Discovered: ports suggested by players that RecompLauncher doesn't list. Nobody has scanned these, so check them yourself before installing.
+- RecompHaven's grades on the ports it lists.
+- Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
+- Fix attempt: Updates for your games should only list games in your library.
+- Fix attempt: release notes should no longer show raw HTML.
 
-### 0.2.1
+### 0.3.0
 
-- Fixed RecompNite not loading for most players.
+- Games installed with RecompLauncher launch through it, and their play time syncs into Playnite.
 
 ## Why use it
 
@@ -43,9 +43,9 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 
 ## How it works
 
-The Recomps view lists every port RecompLauncher tracks. Your installed games come first, then curated picks, updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
+The Recomps view lists every port RecompLauncher tracks. Your installed games come first, then new games, curated picks, community discoveries, updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
 
-Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. After that you play and update it like any other Playnite game, and updates keep your saves.
+Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. Community Discovered ports are marked **Unscanned** and ask you first. After that you play and update it like any other Playnite game, and updates keep your saves.
 
 Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
 
