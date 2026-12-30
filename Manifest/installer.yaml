@@ -12,6 +12,7 @@ Packages:
       - '[Fix Attempt] Cancelling an install from the Recomps view should no longer leave the game in your library.'
       - '[Fix Attempt] Updates for your games should only list games in your library.'
       - '[Fix Attempt] Release notes should no longer show raw HTML.'
+      - '[Fix Attempt] A game''s RecompLauncher link should open that game''s page, for games already in your library too.'
       - '[Improved] Game details are easier to read, with facts as tiles and the summary first.'
   - Version: 0.3.0
     RequiredApiVersion: 6.16.0

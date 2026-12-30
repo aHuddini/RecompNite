@@ -25,6 +25,7 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 - Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
 - Fix attempt: Updates for your games should only list games in your library.
 - Fix attempt: release notes should no longer show raw HTML.
+- Fix attempt: a game's RecompLauncher link should open that game's page.
 
 ### 0.3.0
 

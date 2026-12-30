@@ -13,8 +13,6 @@ namespace RecompNite.Library
 {
     public static class GameMetadataMapper
     {
-        private const string RecompLauncherSite = "https://recomplauncher.com";
-
         public static GameMetadata Map(LibraryEntry e, RlApp project, InstallRecord installed, Func<string, bool> fileExists = null)
         {
             var about = e.SubGame?.About ?? project.About;
@@ -35,7 +33,7 @@ namespace RecompNite.Library
                 CoverImage = File(CoverUrl(e, project)),
                 BackgroundImage = File(HeroUrl(e, project)),
                 CommunityScore = PlayerScore.Parse(e.Title?.Why),
-                Links = Links(project, about),
+                Links = Links(e, project, about),
                 Features = new HashSet<MetadataProperty>(),
                 Tags = new HashSet<MetadataProperty>(),
                 Description = Description(e, project, multiplayer, ai)
@@ -69,12 +67,33 @@ namespace RecompNite.Library
             return safe == null ? null : new MetadataFile(safe);
         }
 
-        private static List<Link> Links(RlApp project, RlAbout about)
+        // the game's page on RecompLauncher's site, a collection's games each having one; null for a port it does not list
+        public static string LauncherPage(LibraryEntry e, RlApp project)
+        {
+            if (project.Community) return null;
+            var game = !string.IsNullOrEmpty(e.SubGame?.Id) && project.Games?.Contains(e.SubGame) == true ? "--" + e.SubGame.Id : "";
+            return Constants.RecompLauncherSite + "/game/" + Uri.EscapeDataString(project.Id + game);
+        }
+
+        // Up to 0.4.0-beta3 the RecompLauncher link was the site's home page, and Playnite keeps a game's links once it is
+        // imported. The links with that one corrected, or null when there is nothing to correct; the player's own stay.
+        public static List<Link> CorrectedLinks(IEnumerable<Link> links, LibraryEntry e, RlApp project)
+        {
+            bool Home(Link l) => l.Name == LauncherLinkName && l.Url?.TrimEnd('/') == Constants.RecompLauncherSite;
+            if (links?.Any(Home) != true) return null;
+            var page = LauncherPage(e, project);
+            return links.Where(l => page != null || !Home(l)).Select(l => Home(l) ? new Link(l.Name, page) : l).ToList();
+        }
+
+        private const string LauncherLinkName = "RecompLauncher";
+
+        private static List<Link> Links(LibraryEntry e, RlApp project, RlAbout about)
         {
             var links = new List<Link>();
             var repo = SafeUrl.GitHubRepo(project.Repo);
             if (repo != null) links.Add(new Link("Project", repo));
-            links.Add(new Link("RecompLauncher", RecompLauncherSite));
+            var page = LauncherPage(e, project);
+            if (page != null) links.Add(new Link(LauncherLinkName, page));
             var igdb = SafeUrl.Https(about?.Url, "igdb.com");
             if (igdb != null) links.Add(new Link("IGDB", igdb));
             return links;

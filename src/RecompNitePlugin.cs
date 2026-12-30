@@ -1070,6 +1070,16 @@ namespace RecompNite
                     g.TagIds.RemoveAll(id => db.Tags.Get(id)?.Name == Common.Constants.DelistedTag);
                     db.Games.Update(g);
                 }
+
+                using (db.BufferedUpdate())
+                    foreach (var g in mine.Except(remove))
+                    {
+                        var entry = PeekEntry(g.GameId);
+                        var links = entry == null ? null : GameMetadataMapper.CorrectedLinks(g.Links, entry, ProjectFor(entry, out _));
+                        if (links == null) continue;
+                        g.Links = new System.Collections.ObjectModel.ObservableCollection<Link>(links);
+                        db.Games.Update(g);
+                    }
                 return remove.Count;
             }
             catch (Exception ex)

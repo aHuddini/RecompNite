@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Attempted fix: game left in the library after an install from the Recomps view was cancelled or failed, because it was added first and never taken out (#2).
 - Attempted fix: Updates for your games listed curated games outside the library (#3).
 - Attempted fix: release notes showed raw HTML where a tag ran over several lines.
+- Attempted fix: a game's RecompLauncher link opened the site's home page instead of the game's page; games already in the library are corrected on the next sync, and ports RecompLauncher does not list get no link (#8).
 
 ## [0.3.0] - 2026-12-11
 

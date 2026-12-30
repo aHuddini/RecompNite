@@ -43,7 +43,7 @@ namespace RecompNite.Tests.Library
             Assert.That(meta.IsInstalled, Is.False);
             Assert.That(meta.CoverImage.Path, Does.StartWith("https://"));
             Assert.That(meta.Tags.OfType<MetadataNameProperty>().Select(t => t.Name), Does.Contain("RecompNite: Great"));
-            Assert.That(meta.Links.Select(l => l.Name), Does.Contain("RecompLauncher"));
+            Assert.That(meta.Links.Single(l => l.Name == "RecompLauncher").Url, Is.EqualTo("https://recomplauncher.com/game/opentricky"));
             Assert.That(meta.Description, Does.Contain("What you need").And.Not.Contain(Common.Constants.Attribution));
         }
 
@@ -57,6 +57,33 @@ namespace RecompNite.Tests.Library
 
             Assert.That(((MetadataNameProperty)meta.Source).Name, Is.EqualTo("Community Discovered"));
             Assert.That(meta.Description, Does.Not.Contain("Catalog data from RecompLauncher"));
+            Assert.That(meta.Links.Select(l => l.Name), Does.Not.Contain("RecompLauncher"));
+        }
+
+        [Test]
+        public void LauncherPage_GameOfACollection_IsItsOwn_OnlyForThatCollection()
+        {
+            var halo = new RlSubGame { Id = "halo" };
+            var collection = new RlApp { Id = "chupathingyce", Games = new System.Collections.Generic.List<RlSubGame> { halo } };
+            var entry = new LibraryEntry { SubGame = halo };
+
+            Assert.That(GameMetadataMapper.LauncherPage(entry, collection), Is.EqualTo("https://recomplauncher.com/game/chupathingyce--halo"));
+            Assert.That(GameMetadataMapper.LauncherPage(entry, new RlApp { Id = "other-port" }), Is.EqualTo("https://recomplauncher.com/game/other-port"));
+        }
+
+        [Test]
+        public void CorrectedLinks_ReplacesOnlyTheOldHomePageLink()
+        {
+            var (entry, project) = Tricky(true);
+            var own = new Link("RecompLauncher", "https://recomplauncher.com/all");
+            var links = new[] { new Link("Project", "https://github.com/a/b"), new Link("RecompLauncher", "https://recomplauncher.com"), own };
+
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url),
+                Is.EqualTo(new[] { "https://github.com/a/b", "https://recomplauncher.com/game/opentricky", "https://recomplauncher.com/all" }));
+            Assert.That(GameMetadataMapper.CorrectedLinks(new[] { own }, entry, project), Is.Null);
+
+            project.Community = true;
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url), Does.Not.Contain("https://recomplauncher.com"));
         }
 
         [Test]
