@@ -8,6 +8,7 @@ Packages:
       - '[New] New games added: a section and a filter for the games listed this month, with a notification.'
       - '[New] Community Discovered: ports suggested by players that RecompLauncher doesn''t list, starting with NVForever (Fallout: New Vegas). Nobody has scanned these, so check them yourself before installing.'
       - '[New] RecompHaven''s grades on the ports it lists.'
+      - '[New] Open RecompLauncher from Playnite''s third-party clients or Extensions menu, in Big Picture mode from fullscreen.'
       - '[Fix Attempt] Cancelling an install from the Recomps view should no longer leave the game in your library.'
       - '[Fix Attempt] Updates for your games should only list games in your library.'
       - '[Fix Attempt] Release notes should no longer show raw HTML.'

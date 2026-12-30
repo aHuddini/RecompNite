@@ -60,6 +60,8 @@ namespace RecompNite.Common
         public const string LauncherProgram = "RecompLauncher.exe";
         // what its own desktop and Steam shortcuts pass: it plays the game and stays open until the game closes
         public const string LauncherPlayArgument = "--play";
+        // what its own Steam entry passes; a copy already open comes to the front and switches
+        public const string LauncherBigPictureArgument = "--bigpicture";
 
         #endregion
 

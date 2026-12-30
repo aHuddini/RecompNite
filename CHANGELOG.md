@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - RecompHaven's grade, stage and AI flag on ports it lists as well, linking to the game's RecompHaven page.
 - Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing, or before updating an install never asked about (#1).
 - Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
+- RecompLauncher in Playnite's third-party clients and Extensions menus when installed, opening in Big Picture mode from fullscreen; the clients entry needs a RecompLauncher library, which stays empty (#7).
 
 ### Changed
 - Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.

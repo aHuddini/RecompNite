@@ -21,6 +21,7 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 - New games added: a section and a filter for the games listed this month.
 - Community Discovered: ports suggested by players that RecompLauncher doesn't list. Nobody has scanned these, so check them yourself before installing.
 - RecompHaven's grades on the ports it lists.
+- Open RecompLauncher from Playnite's third-party clients or Extensions menu, in Big Picture mode from fullscreen.
 - Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
 - Fix attempt: Updates for your games should only list games in your library.
 - Fix attempt: release notes should no longer show raw HTML.

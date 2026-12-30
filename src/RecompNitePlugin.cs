@@ -644,6 +644,13 @@ namespace RecompNite
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
         }
 
+        // "@" is Playnite's Extensions menu, in desktop and fullscreen mode
+        public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args)
+        {
+            var launcher = new RecompLauncherClient(PlayniteApi);
+            if (launcher.IsInstalled) yield return new MainMenuItem { MenuSection = "@", Description = Common.Constants.FullListSourceName, Action = _ => launcher.Open() };
+        }
+
         // One notification for the month's new games the player has not been told about; a game is told once.
         private void AnnounceNewGames(IReadOnlyList<LibraryEntry> entries)
         {
