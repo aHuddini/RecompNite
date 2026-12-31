@@ -25,7 +25,7 @@ namespace RenderBrowse
     // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -new (the New filter), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
-    // port with neither), -port-single, -port-ownserver (a port hosted off GitHub), -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
+    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
     // -port-lower (the About and Port tabs scrolled down)
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
@@ -109,6 +109,9 @@ namespace RenderBrowse
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             PlayniteLook(app.Resources);
 
+            // a third argument, a project id, renders only that port's Port tab: seconds instead of minutes
+            var only = args.Length > 2 ? entries.First(e => e.Projects.Any(p => p.Id == args[2])) : null;
+            if (only != null) only.DefaultProjectId = args[2];
             var (window, vm) = Open(host, Width, Height);
             var view = (FrameworkElement)window.Content;
             var tiles = (ListBox)view.FindName("Tiles");
@@ -118,6 +121,16 @@ namespace RenderBrowse
                 Pump(() => false, TimeSpan.FromMilliseconds(300));
                 Pump(() => ShownTiles(view).All(t => t.Cover != null), ImageWait);
                 Pump(() => false, TimeSpan.FromMilliseconds(300));
+            }
+            if (only != null)
+            {
+                vm.Open(vm.Rows.SelectMany(r => r.Items).First(t => t.Entry == only));
+                vm.ShowTab(BrowseTab.Port);
+                Pump(() => vm.Details.Hero != null, TimeSpan.FromSeconds(10));
+                Pump(() => false, TimeSpan.FromMilliseconds(600));
+                Save(window, 1, Path.Combine(output, prefix + "-port-" + args[2] + ".png"));
+                window.Close();
+                return 0;
             }
             string Headings() => string.Join(", ", vm.Rows.Where(r => r.IsHeading).Select(r => r.Header + " " + r.Count + (r.Collapsed ? " (closed)" : r.Expanded ? " (all)" : "")));
             Settle();
@@ -302,16 +315,6 @@ namespace RenderBrowse
             Pump(() => false, TimeSpan.FromMilliseconds(600));
             Save(window, 1, Path.Combine(output, prefix + "-port-single.png"));
             Console.WriteLine("single port: " + single.Name);
-            // a port on its project's own server: the by-line names that site
-            var own = shown.FirstOrDefault(t => RepoAddress.Parse(t.Project.Repo)?.Host == RepoHost.Forgejo);
-            if (own != null)
-            {
-                vm.Open(own);
-                vm.ShowTab(BrowseTab.Port);
-                Pump(() => false, TimeSpan.FromMilliseconds(600));
-                Save(window, 1, Path.Combine(output, prefix + "-port-ownserver.png"));
-                Console.WriteLine("own server: " + own.Name + ", " + vm.Details.Project.RepoUrl);
-            }
             vm.ShowTab(BrowseTab.About);
             OpenGame("SSX Tricky", prefix + "-details.png");
             // installed: Manage opens its menu below the button
