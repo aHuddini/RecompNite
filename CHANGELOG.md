@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-31
 
 ### Added
 - New games added section in the Recomps view, with a New filter, the date each game was listed and one notification for the month's new games.

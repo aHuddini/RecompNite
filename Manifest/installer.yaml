@@ -2,9 +2,10 @@ AddonId: 'RecompNite.6fd4556b-d593-4b98-b932-c8c149fcb888'
 Packages:
   - Version: 0.4.0
     RequiredApiVersion: 6.16.0
-    ReleaseDate: 2026-12-27
+    ReleaseDate: 2026-12-31
     PackageUrl: 'https://github.com/aHuddini/RecompNite/releases/download/0.4.0/RecompNite-0_4_0.pext'
     Changelog:
+      - '[New Year''s Release] Happy New Year! Thank you to everyone using RecompNite, suggesting ports, reporting bugs and testing betas this year.'
       - '[New] New games added: a section and a filter for the games listed this month, with a notification.'
       - '[New] Community Discovered: ports suggested by players that RecompLauncher doesn''t list, starting with NVForever (Fallout: New Vegas). Nobody has scanned these, so check them yourself before installing.'
       - '[New] RecompHaven''s grades on the ports it lists.'
