@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Use RecompNite's artwork and details in the game menu and after Locate existing install, replacing a game's pictures, name and description once confirmed; scores, favorites, play time and own links and tags stay (#1).
 
 ### Changed
+- RecompLauncher sync logs what it picked up and why it skipped a game, with ids only and no folders (#9).
 - Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.
 
 ### Fixed

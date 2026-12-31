@@ -507,7 +507,9 @@ namespace RecompNite
             var path = LauncherLibraryPath;
             try
             {
-                if (_settingsViewModel.Settings.SyncRecompLauncher && File.Exists(path)) launcher = LauncherLibrary.Read(File.ReadAllText(path));
+                if (!_settingsViewModel.Settings.SyncRecompLauncher) LogLauncherSync("RecompLauncher sync is off in the settings.");
+                else if (!File.Exists(path)) LogLauncherSync("RecompLauncher has no library on this PC.");
+                else launcher = LauncherLibrary.Read(File.ReadAllText(path));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -528,6 +530,7 @@ namespace RecompNite
             {
                 var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
                     id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
+                if (launcher.Count > 0) LogLauncherSync(LauncherLibrary.Report(launcher, plan));
                 if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
@@ -551,6 +554,7 @@ namespace RecompNite
                             var game = FindGame(entry.GameId);
                             if (game == null)
                             {
+                                if (record != null && excluded.Contains(entry.GameId)) _logger.Info("RecompLauncher: " + appId + " is not added, it is on Playnite's import exclusions.");
                                 if (record == null || excluded.Contains(entry.GameId)) continue;
                                 _installs.Keep(entry.GameId);
                                 game = db.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
@@ -579,6 +583,14 @@ namespace RecompNite
                 _libraryGate.Release();
             }
         }
+
+        // a sync runs each time RecompLauncher writes its library, so the log gets a line only when it says something new
+        private void LogLauncherSync(string text)
+        {
+            if (Interlocked.Exchange(ref _launcherSyncLogged, text) != text) _logger.Info(text);
+        }
+
+        private string _launcherSyncLogged;
 
         // the project the player chose, else the installed one, else the recommended one
         private RlApp ProjectFor(LibraryEntry entry, out InstallRecord record)
