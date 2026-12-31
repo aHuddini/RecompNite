@@ -61,7 +61,8 @@ namespace RecompNite.Tests.Playnite
         public GlobalProgressResult ActivateGlobalProgress(Func<GlobalProgressActionArgs, Task> progresAction, GlobalProgressOptions progressOptions)
         {
             if (!RunsProgress) throw Unscripted();
-            progresAction(new GlobalProgressActionArgs(null, null, System.Threading.CancellationToken.None)).GetAwaiter().GetResult();
+            try { progresAction(new GlobalProgressActionArgs(null, null, System.Threading.CancellationToken.None)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { return new GlobalProgressResult(false, false, ex); }
             return new GlobalProgressResult(true, false, null);
         }
         public Window CreateWindow(WindowCreationOptions options) => throw Unscripted();

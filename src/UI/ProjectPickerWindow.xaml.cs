@@ -24,9 +24,10 @@ namespace RecompNite.UI
         public string Needs { get; }
         // only on the recommended row
         public string Reason { get; }
-        // who makes it, and its GitHub page; null when the catalog gives neither or the repo is not a plain owner/name
+        // who makes it, and its project page with that site's name; null when the catalog gives none or the repo is not plain
         public string Author { get; }
         public string RepoUrl { get; }
+        public string RepoSite { get; }
         // the Port tab's stars and release tiles, the sources' score badges, and the licence after the by-line
         public IReadOnlyList<Fact> Tiles { get; }
         public IReadOnlyList<ScoreBadge> Badges { get; }
@@ -54,7 +55,9 @@ namespace RecompNite.UI
             Needs = string.IsNullOrWhiteSpace(app.Needs) ? "Needs: not stated" : app.Needs.Trim();
             Reason = app.Id == entry.DefaultProjectId ? PillBuilder.RecommendedReason(entry) : null;
             Author = PortRelease.Author(app);
-            RepoUrl = SafeUrl.GitHubRepo(app.Repo);
+            var repo = RepoAddress.Parse(app.Repo);
+            RepoUrl = repo?.PageUrl;
+            RepoSite = repo?.HostName;
             Tiles = PortRelease.Tiles(app);
             Badges = ScoreBadges.For(entry, app);
             Warning = ScanPolicy.Unvetted(app) ? Common.Constants.UnscannedWarning : null;

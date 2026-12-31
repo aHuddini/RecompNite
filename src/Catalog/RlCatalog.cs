@@ -42,7 +42,9 @@ namespace RecompNite.Catalog
         [JsonProperty("name")] public string Name { get; set; }
         [JsonProperty("game")] public string Game { get; set; }
         [JsonProperty("origin")] public string Origin { get; set; }
+        // "owner/name" on GitHub; the parser puts the host in front of any other (see RepoAddress)
         [JsonProperty("repo")] public string Repo { get; set; }
+        [JsonProperty("host")] public string Host { get; set; }
         // who makes the port, as the catalog names them
         [JsonProperty("author")] public string Author { get; set; }
         [JsonProperty("version")] public string Version { get; set; }

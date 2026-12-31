@@ -123,7 +123,7 @@ namespace RecompNite.Tests.Playnite
             var app = new RlApp { Id = "community-port", Name = "Port", Repo = "maker/port", Community = true };
             _host.Installs.Put(new InstallRecord { AppId = app.Id, Folder = _root, Program = "port.exe", Tag = "v1" });
             var http = new FakeHandler().Reply(HttpStatusCode.OK, "[{\"tag_name\":\"v2\"}]");
-            _host.Installer = new PortInstaller(new GitHubReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
+            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
                 http, _root, "RecompNite/test");
             _dialogs.RunsProgress = true;
             _dialogs.Choices.Enqueue("Cancel");
@@ -164,6 +164,26 @@ namespace RecompNite.Tests.Playnite
 
             Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
             Assert.That(Directory.Exists(Path.Combine(_root, app.Id)), Is.False);
+        }
+
+        // some projects' own servers turn downloads down: the player gets the way to the project's page
+        [Test]
+        public void InstallProject_OwnServerRefuses_OffersTheProjectPage()
+        {
+            var app = new RlApp { Id = "vodka", Name = "VODKA", Repo = "forgejo:git.vodka.build/skuza/vodka", Tag = "v1",
+                Files = new Dictionary<string, RlFile> { { "windows", new RlFile { Name = "vodka.zip", Scan = "green", Sha256 = "00" } } } };
+            var http = new FakeHandler().Reply(HttpStatusCode.Forbidden, "");
+            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
+                http, _root, "RecompNite/test");
+            string url = null;
+            _host.OpenUrl = u => url = u;
+            _dialogs.RunsProgress = true;
+            _dialogs.Choices.Enqueue("Open project page");
+
+            Assert.That(RecompNiteInstallController.InstallProject(_host, Entry(app), app, "Game"), Is.Null);
+
+            StringAssert.Contains("git.vodka.build could not be reached", _dialogs.Shown.Single());
+            Assert.That(url, Is.EqualTo("https://git.vodka.build/skuza/vodka"));
         }
     }
 }

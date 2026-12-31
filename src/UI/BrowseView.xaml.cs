@@ -387,7 +387,7 @@ namespace RecompNite.UI
 
         private void History_Click(object sender, RoutedEventArgs e) => _vm.ShowHistory();
 
-        private void Repo_Click(object sender, RoutedEventArgs e) => _vm.Visit(_vm.Details?.Project?.RepoUrl);
+        private void Repo_Click(object sender, RoutedEventArgs e) => _vm.VisitProject();
 
         private void Badge_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkElement)?.Tag as string);
 

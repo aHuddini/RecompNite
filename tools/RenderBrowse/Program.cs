@@ -25,7 +25,7 @@ namespace RenderBrowse
     // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -new (the New filter), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
-    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
+    // port with neither), -port-single, -port-ownserver (a port hosted off GitHub), -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
     // -port-lower (the About and Port tabs scrolled down)
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
@@ -71,7 +71,7 @@ namespace RenderBrowse
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
             var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
-            var github = new GitHubReleasesClient(readmes);
+            var github = new ReleasesClient(readmes);
             // repos made up to have no releases, for -norelease
             var bare = new HashSet<string>();
             // the clock a few hours after the snapshot's newest release, so Recently updated is the same whenever it runs
@@ -302,6 +302,16 @@ namespace RenderBrowse
             Pump(() => false, TimeSpan.FromMilliseconds(600));
             Save(window, 1, Path.Combine(output, prefix + "-port-single.png"));
             Console.WriteLine("single port: " + single.Name);
+            // a port on its project's own server: the by-line names that site
+            var own = shown.FirstOrDefault(t => RepoAddress.Parse(t.Project.Repo)?.Host == RepoHost.Forgejo);
+            if (own != null)
+            {
+                vm.Open(own);
+                vm.ShowTab(BrowseTab.Port);
+                Pump(() => false, TimeSpan.FromMilliseconds(600));
+                Save(window, 1, Path.Combine(output, prefix + "-port-ownserver.png"));
+                Console.WriteLine("own server: " + own.Name + ", " + vm.Details.Project.RepoUrl);
+            }
             vm.ShowTab(BrowseTab.About);
             OpenGame("SSX Tricky", prefix + "-details.png");
             // installed: Manage opens its menu below the button

@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing, or before updating an install never asked about (#1).
 - Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
 - RecompLauncher in Playnite's third-party clients and Extensions menus when installed, opening in Big Picture mode from fullscreen; the clients entry needs a RecompLauncher library, which stays empty (#7).
+- Ports RecompLauncher keeps in its list for newer versions, nine for Windows, Longshot among them; hosted on their projects' own servers and installed only as the exact file RecompLauncher scanned, with a link to the project page on failure (#1, #6).
 
 ### Changed
 - Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.
@@ -19,6 +20,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Attempted fix: Updates for your games listed curated games outside the library (#3).
 - Attempted fix: release notes showed raw HTML where a tag ran over several lines.
 - Attempted fix: a game's RecompLauncher link opened the site's home page instead of the game's page; games already in the library are corrected on the next sync, and ports RecompLauncher does not list get no link (#8).
+- Attempted fix: 27 GitLab ports looked up on GitHub, so nearly all failed to install; downloaded from GitLab, only as the file RecompLauncher scanned, and Project links corrected on the next sync.
+
+### Security
+- GitLab ports no longer looked up under the same name on GitHub, where anyone could have registered it and offered another download.
 
 ## [0.3.0] - 2026-12-11
 

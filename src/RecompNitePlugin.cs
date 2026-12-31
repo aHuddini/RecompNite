@@ -85,7 +85,7 @@ namespace RecompNite
             _badges = new IconBadges(api.Database, dataPath, _images);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
-            var installer = new PortInstaller(new GitHubReleasesClient(fetcher),
+            var installer = new PortInstaller(new ReleasesClient(fetcher),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.None },
                 Path.Combine(Path.GetTempPath(), "RecompNite"), userAgent);
 
@@ -168,9 +168,9 @@ namespace RecompNite
                 LibraryCover = LibraryCover,
                 Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
                 Igdb = igdb.GetScreenshotsAsync,
-                Releases = (repo, ct) => installer.GitHub.GetReleasesAsync(repo, false, ct),
+                Releases = (repo, ct) => installer.Releases.GetReleasesAsync(repo, false, ct),
                 ShowHistory = (entry, app, releases) => ReleaseHistoryWindow.Show(PlayniteApi.Dialogs, entry.Name,
-                    PillBuilder.For(entry, app, _installs.Get(app.Id), GitHubReleasesClient.Latest(releases)?.TagName), ReleaseRow.Build(releases)),
+                    PillBuilder.For(entry, app, _installs.Get(app.Id), ReleasesClient.Latest(app, releases)?.TagName), ReleaseRow.Build(releases)),
                 OpenUrl = OpenInBrowser,
                 LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
                 SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
@@ -328,7 +328,7 @@ namespace RecompNite
 
                 var pending = await UpdateService.CheckAsync(
                     records.Where(r => projects.ContainsKey(r.AppId)).Select(r => (r, projects[r.AppId].App)).ToList(),
-                    async repo => GitHubReleasesClient.Latest(await _host.Installer.GitHub.GetReleasesAsync(repo, false, ct).ConfigureAwait(false)),
+                    app => _host.Installer.Releases.LatestAsync(app, ct),
                     (text, ex) => _logger.Warn(ex, text)).ConfigureAwait(false);
 
                 foreach (var update in pending)

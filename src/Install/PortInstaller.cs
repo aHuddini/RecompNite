@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using RecompNite.Catalog;
+using RecompNite.Library;
 using RecompNite.Net;
 
 namespace RecompNite.Install
@@ -17,6 +18,12 @@ namespace RecompNite.Install
     public class NoMatchingAssetException : Exception
     {
         public NoMatchingAssetException() : base("This release has no Windows download for the port.") { }
+    }
+
+    // off GitHub only the scanned file will do, and the project no longer offers it
+    public class ScannedVersionMissingException : Exception
+    {
+        public ScannedVersionMissingException() : base("The project no longer offers the version RecompLauncher scanned.") { }
     }
 
     public class InstallResult
@@ -43,11 +50,11 @@ namespace RecompNite.Install
         private readonly HttpClient _http;
         private readonly string _tempDir;
 
-        public GitHubReleasesClient GitHub { get; }
+        public ReleasesClient Releases { get; }
 
-        public PortInstaller(GitHubReleasesClient gh, HttpMessageHandler handler, string tempDir, string userAgent)
+        public PortInstaller(ReleasesClient releases, HttpMessageHandler handler, string tempDir, string userAgent)
         {
-            GitHub = gh;
+            Releases = releases;
             _tempDir = tempDir;
             _http = new HttpClient(handler, false) { Timeout = _responseStartTimeout };
             _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", userAgent);
@@ -62,6 +69,13 @@ namespace RecompNite.Install
             // the file the catalog vouches for wins over whatever else the glob would also pick in this release
             var asset = published?.Name == null ? null
                 : release?.Assets?.FirstOrDefault(a => a != null && string.Equals(a.Name, published.Name, StringComparison.Ordinal));
+            // the catalog's hash belongs to the release it lists; a later release may reuse the file name
+            var scanned = !string.IsNullOrWhiteSpace(published?.Sha256) && UpdateService.SameTag(app.Tag, release?.TagName);
+            if (ScanPolicy.OnlyScannedVersion(app))
+            {
+                asset = asset ?? WithoutEnding(published?.Name, release);
+                if (asset == null || !scanned) throw new ScannedVersionMissingException();
+            }
             asset = asset ?? AssetMatcher.Match(glob, release?.Assets);
             if (asset == null) throw new NoMatchingAssetException();
 
@@ -72,9 +86,7 @@ namespace RecompNite.Install
             {
                 await DownloadToAsync(asset.BrowserDownloadUrl, path, progress, ct).ConfigureAwait(false);
 
-                // the catalog's hash belongs to the release it lists; a later release may reuse the file name
-                var checkable = published != null && string.Equals(published.Name, asset.Name, StringComparison.Ordinal)
-                    && !string.IsNullOrWhiteSpace(published.Sha256) && UpdateService.SameTag(app.Tag, release.TagName);
+                var checkable = scanned && string.Equals(published.Name, asset.Name, StringComparison.Ordinal);
                 if (checkable && !await Task.Run(() => ChecksumVerifier.Verify(path, published.Sha256)).ConfigureAwait(false))
                     throw new ChecksumMismatchException(asset.Name);
 
@@ -94,11 +106,22 @@ namespace RecompNite.Install
         }
 
         // what the player is told when a download did not finish; a cancellation they did not ask for is a timeout
-        public static string FailureReason(Exception error) =>
-            error is FetchFailedException ? "GitHub could not be reached. Check the connection and try again."
-            : error is HttpRequestException ? "The download failed. Check the connection and try again."
-            : error is OperationCanceledException ? "GitHub did not answer in time. Check the connection and try again."
-            : error.Message;
+        public static string FailureReason(Exception error, RlApp app)
+        {
+            var host = RepoAddress.Parse(app?.Repo)?.HostName ?? "GitHub";
+            return error is FetchFailedException ? host + " could not be reached. Check the connection and try again."
+                : error is HttpRequestException ? "The download failed. Check the connection and try again."
+                : error is OperationCanceledException ? host + " did not answer in time. Check the connection and try again."
+                : error.Message;
+        }
+
+        // GitLab's link names are free text: some are the file's name without its ending
+        private static GhAsset WithoutEnding(string fileName, GhRelease release)
+        {
+            var link = fileName == null ? null
+                : release?.Assets?.FirstOrDefault(a => a?.Name != null && a.Name + Path.GetExtension(fileName) == fileName);
+            return link == null ? null : new GhAsset { Name = fileName, BrowserDownloadUrl = link.BrowserDownloadUrl };
+        }
 
         // programName comes from the catalog, so only a plain file name is accepted
         public void PlaceSingleProgram(string file, string folder, string programName)

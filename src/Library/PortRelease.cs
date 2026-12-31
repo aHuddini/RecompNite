@@ -47,12 +47,12 @@ namespace RecompNite.Library
             return tiles;
         }
 
-        // who makes the port: the catalog's author on one line, else the owner of its GitHub repo; null when neither
+        // who makes the port: the catalog's author on one line, else the owner of its repository; null when neither
         public static string Author(RlApp app)
         {
             var author = app?.Author == null ? null : string.Join(" ", app.Author.Split(new char[0], StringSplitOptions.RemoveEmptyEntries));
             if (!string.IsNullOrEmpty(author)) return author.Length <= MaxAuthor ? author : author.Substring(0, MaxAuthor - 1) + "…";
-            return SafeUrl.GitHubRepo(app?.Repo) == null ? null : app.Repo.Trim().Split('/')[0];
+            return RepoAddress.Parse(app?.Repo)?.Path.Split('/')[0];
         }
 
         private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

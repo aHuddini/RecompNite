@@ -95,5 +95,24 @@ namespace RecompNite.Tests.Catalog
         {
             Assert.Throws<CatalogFormatException>(() => CatalogParser.Parse("<html>"));
         }
+
+        // RecompLauncher puts ports only its newer versions can handle in a list of their own
+        [Test]
+        public void Parse_NewerApps_JoinTheRest_WhenRecompNiteCanInstallThem()
+        {
+            string App(string id, string extra) => "{\"id\":\"" + id + "\",\"systems\":[\"windows\"],\"assets\":{\"windows\":\"a.zip\"}," + extra + "}";
+            var catalog = CatalogParser.Parse("{\"catalogVersion\":1,\"apps\":["
+                + App("main", "\"repo\":\"o/main\"") + "," + App("lab", "\"repo\":\"g/lab\",\"host\":\"gitlab\"") + "],\"apps_min\":["
+                + "{\"min\":\"0.90.0-beta.44\",\"apps\":["
+                + App("longshot", "\"repo\":\"git.magicbean.dev/M/Longshot\",\"host\":\"forgejo\"") + ","
+                + App("main", "\"repo\":\"o/other\"") + "," + App("elsewhere", "\"repo\":\"o/x\",\"host\":\"unknown\"") + ","
+                + "{\"id\":\"linux-only\",\"repo\":\"o/l\",\"systems\":[\"linux\"]}, 7]},"
+                + "{\"min\":\"99.0.0\",\"apps\":[" + App("held-back", "\"repo\":\"o/h\"") + "]}, null]}");
+
+            Assert.That(catalog.Apps.Select(a => (a.Id, a.Repo)), Is.EqualTo(new[]
+            {
+                ("main", "o/main"), ("lab", "gitlab:g/lab"), ("longshot", "forgejo:git.magicbean.dev/M/Longshot")
+            }));
+        }
     }
 }

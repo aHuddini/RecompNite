@@ -22,10 +22,12 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 - Community Discovered: ports suggested by players that RecompLauncher doesn't list. Nobody has scanned these, so check them yourself before installing.
 - RecompHaven's grades on the ports it lists.
 - Open RecompLauncher from Playnite's third-party clients or Extensions menu, in Big Picture mode from fullscreen.
+- Nine ports that were missing, such as Longshot, Hookshot and Triforce.
 - Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
 - Fix attempt: Updates for your games should only list games in your library.
 - Fix attempt: release notes should no longer show raw HTML.
 - Fix attempt: a game's RecompLauncher link should open that game's page.
+- Fix attempt: ports hosted on GitLab should now install.
 
 ### 0.3.0
 
@@ -96,7 +98,7 @@ RecompNite is a front end. Almost everything it shows comes from somewhere else,
 | RecompNite's code | This repo | MIT, see [LICENSE](LICENSE) |
 | The catalog: games, ports, ratings, labels, platform strips | [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)), read from its site. Each release carries a copy so a first start works offline. | RecompLauncher's. Not covered by this repo's license. RecompLauncher's code is GPL-3.0. |
 | Game descriptions and screenshots | IGDB, through RecompLauncher's catalog and Playnite's metadata service | IGDB's |
-| Ports | Each port's own GitHub releases, downloaded when you install | Each port's own license |
+| Ports | Each port's own releases (GitHub, GitLab or the project's server), downloaded when you install | Each port's own license |
 | Game files | Nowhere. RecompNite never downloads, hosts or looks for them. | |
 
 Console and game names belong to their owners. RecompNite isn't affiliated with RecompLauncher, IGDB, any port, or any console maker. If you run one of these sources and want something changed, [open an issue](https://github.com/aHuddini/RecompNite/issues).

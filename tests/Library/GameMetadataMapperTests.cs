@@ -87,6 +87,17 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void CorrectedLinks_GitLabPort_ProjectLinkLeavesGitHub()
+        {
+            var (entry, project) = Tricky(true);
+            project.Repo = "gitlab:g/p";
+            var links = new[] { new Link("Project", "https://github.com/g/p"), new Link("Mine", "https://github.com/g/p") };
+
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url),
+                Is.EqualTo(new[] { "https://gitlab.com/g/p", "https://github.com/g/p" }));
+        }
+
+        [Test]
         public void Map_FullListEntry_SourceRecompLauncher_HasAttribution()
         {
             var (entry, project) = Tricky(false);

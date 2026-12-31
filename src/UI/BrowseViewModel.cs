@@ -523,6 +523,14 @@ namespace RecompNite.UI
             if (safe != null) _host.OpenUrl?.Invoke(safe);
         }
 
+        // The port's project page. Some projects run their own server, so no list of hosts can hold it; the address is
+        // built from checked parts (see RepoAddress).
+        public void VisitProject()
+        {
+            var url = _details?.Project?.RepoUrl;
+            if (url != null) _host.OpenUrl?.Invoke(url);
+        }
+
         // the platform's name from the catalog, else its short name
         private string PlatformHeading(string origin) =>
             origin != null && _platformNames != null && _platformNames.TryGetValue(origin, out var name) && !string.IsNullOrWhiteSpace(name)
@@ -618,11 +626,11 @@ namespace RecompNite.UI
         }
 
         // The Port tab's update history, fetched once that tab shows a port (never for tiles or the whole catalog);
-        // offline or rate-limited it just stays away
+        // offline or rate-limited it just stays away. A project's own server is not contacted just for looking at its port.
         private async void LoadHistory(BrowseDetails details)
         {
             var repo = details.Project.App.Repo;
-            if (!details.IsPort || _host.Releases == null || details.HistoryKey == repo) return;
+            if (!details.IsPort || _host.Releases == null || details.HistoryKey == repo || RepoAddress.Parse(repo)?.Host == RepoHost.Forgejo) return;
             details.HistoryKey = repo;
             details.History = null;
             details.Releases = null;

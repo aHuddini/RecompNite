@@ -280,7 +280,7 @@ namespace RecompNite.Tests.Install
 
             var error = Assert.CatchAsync<OperationCanceledException>(() => installer.DownloadAsync(App(), Release(), null, CancellationToken.None));
 
-            StringAssert.Contains("did not answer in time", PortInstaller.FailureReason(error));
+            StringAssert.Contains("did not answer in time", PortInstaller.FailureReason(error, null));
         }
 
         [Test]
@@ -309,6 +309,33 @@ namespace RecompNite.Tests.Install
 
             Assert.Throws<ArgumentException>(() => Installer(new FakeHandler()).PlaceSingleProgram(src, Path.Combine(_dir, "install"), name));
             Assert.That(Directory.Exists(Path.Combine(_dir, "install")), Is.False);
+        }
+
+        // GitLab's link name may lack the file's ending; the file is kept under the scanned name
+        [Test]
+        public async Task Download_OffGitHub_ScannedFile_IsChecked()
+        {
+            var app = App("Game-win64.zip", Sha(Body));
+            app.Repo = "gitlab:g/p";
+
+            var result = await Installer(new FakeHandler().Reply(HttpStatusCode.OK, Body)).DownloadAsync(app, Release("Game-win64"), null, CancellationToken.None);
+
+            Assert.That((result.Checked, Path.GetFileName(result.FilePath)), Is.EqualTo((true, "Game-win64.zip")));
+        }
+
+        // on GitHub each of these would still install, unchecked
+        [TestCase("Game-win64.zip", "v2", true)]
+        [TestCase("Game-2-win64.zip", "v1", true)]
+        [TestCase("Game-win64.zip", "v1", false)]
+        public void Download_OffGitHub_AnythingButTheScannedFile_IsRefusedBeforeDownloading(string assetName, string tag, bool hasChecksum)
+        {
+            var app = App(sha: hasChecksum ? Sha(Body) : null);
+            app.Repo = "forgejo:git.example.org/o/p";
+            var http = new FakeHandler().Reply(HttpStatusCode.OK, Body);
+
+            Assert.ThrowsAsync<ScannedVersionMissingException>(() =>
+                Installer(http).DownloadAsync(app, Release(assetName, tag), null, CancellationToken.None));
+            Assert.That(http.Requests, Is.Empty);
         }
     }
 }

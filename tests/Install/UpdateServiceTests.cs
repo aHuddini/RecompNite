@@ -243,10 +243,10 @@ namespace RecompNite.Tests.Install
         {
             var asked = new List<string>();
             var warned = 0;
-            Task<GhRelease> Latest(string repo)
+            Task<GhRelease> Latest(RlApp app)
             {
-                asked.Add(repo);
-                if (repo == "o/broken") throw new FetchFailedException("offline");
+                asked.Add(app.Repo);
+                if (app.Repo == "o/broken") throw new FetchFailedException("offline");
                 return Task.FromResult(Rel("v2"));
             }
             var installed = new[]

@@ -102,8 +102,8 @@ namespace RecompNite.Playnite
                 var result = dialogs.ActivateGlobalProgress(async a =>
                 {
                     a.Text = "Downloading " + ProjectName(app) + "…";
-                    release = GitHubReleasesClient.Latest(await host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false))
-                        ?? throw new InvalidOperationException("The project has no release to download.");
+                    release = await host.Installer.Releases.LatestAsync(app, a.CancelToken).ConfigureAwait(false)
+                        ?? throw (ScanPolicy.OnlyScannedVersion(app) ? new ScannedVersionMissingException() : (Exception)new InvalidOperationException("The project has no release to download."));
                     a.ProgressMaxValue = 100;
                     a.IsIndeterminate = false;
                     download = await host.Installer.DownloadAsync(app, release, new Reporter(f => a.CurrentProgressValue = f * 100), a.CancelToken).ConfigureAwait(false);
@@ -125,7 +125,8 @@ namespace RecompNite.Playnite
                 if (result.Canceled) return Undo();
                 if (result.Error != null)
                 {
-                    ShowFailure(dialogs, gameName, result.Error);
+                    _logger.Error(result.Error, "Install of " + gameName + " failed.");
+                    TellFailure(host, app, gameName, "Could not install " + gameName + ". ", result.Error);
                     return Undo();
                 }
 
@@ -267,7 +268,8 @@ namespace RecompNite.Playnite
 
             if (result.Error != null)
             {
-                ShowFailure(dialogs, gameName, result.Error);
+                _logger.Error(result.Error, "Installer of " + gameName + " failed.");
+                dialogs.ShowErrorMessage("Could not install " + gameName + ". " + PortInstaller.FailureReason(result.Error, app), gameName);
                 return null;
             }
             if (!InstallerRunner.Succeeded(exitCode))
@@ -304,10 +306,18 @@ namespace RecompNite.Playnite
             }
         }
 
-        private static void ShowFailure(IDialogsFactory dialogs, string gameName, Exception error)
+        // some projects' own servers refuse downloads from outside a browser, so a failure there offers the project's page
+        internal static void TellFailure(PortHost host, RlApp app, string gameName, string lead, Exception error)
         {
-            _logger.Error(error, "Install of " + gameName + " failed.");
-            dialogs.ShowErrorMessage("Could not install " + gameName + ". " + PortInstaller.FailureReason(error), gameName);
+            var text = lead + PortInstaller.FailureReason(error, app);
+            if (!ScanPolicy.OnlyScannedVersion(app))
+            {
+                host.Dialogs.ShowErrorMessage(text, gameName);
+                return;
+            }
+            var open = new MessageBoxOption("Open project page");
+            var choice = host.Dialogs.ShowMessage(text, gameName, MessageBoxImage.Error, new List<MessageBoxOption> { open, new MessageBoxOption("OK", true, true) });
+            if (choice == open) host.OpenUrl(RepoAddress.Parse(app.Repo).PageUrl);
         }
 
         internal static void TryDeleteFolder(string folder)

@@ -4,16 +4,17 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using NUnit.Framework;
+using RecompNite.Catalog;
 using RecompNite.Net;
 
 namespace RecompNite.Tests.Net
 {
     [TestFixture]
-    public class GitHubReleasesClientTests
+    public class ReleasesClientTests
     {
         private string _dir;
         private FakeHandler _handler;
-        private GitHubReleasesClient _client;
+        private ReleasesClient _client;
 
         [SetUp]
         public void SetUp()
@@ -21,7 +22,7 @@ namespace RecompNite.Tests.Net
             _dir = Path.Combine(Path.GetTempPath(), "recompnite-tests-" + Guid.NewGuid().ToString("N"));
             _handler = new FakeHandler();
             var fetcher = new CachedFetcher(_dir, _handler, () => new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc), "RecompNite/0.0.0-test");
-            _client = new GitHubReleasesClient(fetcher);
+            _client = new ReleasesClient(fetcher);
         }
 
         [TearDown]
@@ -39,7 +40,7 @@ namespace RecompNite.Tests.Net
             var stable = R("v1", "2026-01-01");
             var all = new[] { R("v3-draft", "2026-03-01", draft: true), R("v2-beta", "2026-02-01", pre: true), stable };
 
-            Assert.That(GitHubReleasesClient.Latest(all), Is.SameAs(stable));
+            Assert.That(ReleasesClient.Latest(all), Is.SameAs(stable));
         }
 
         [Test]
@@ -48,9 +49,9 @@ namespace RecompNite.Tests.Net
             var newest = R("v2-beta", "2026-02-01", pre: true);
             var all = new[] { R("v1-beta", "2026-01-01", pre: true), newest, R("v3-draft", "2026-03-01", draft: true) };
 
-            Assert.That(GitHubReleasesClient.Latest(all), Is.SameAs(newest));
-            Assert.That(GitHubReleasesClient.Latest(new GhRelease[0]), Is.Null);
-            Assert.That(GitHubReleasesClient.Latest(null), Is.Null);
+            Assert.That(ReleasesClient.Latest(all), Is.SameAs(newest));
+            Assert.That(ReleasesClient.Latest(new GhRelease[0]), Is.Null);
+            Assert.That(ReleasesClient.Latest(null), Is.Null);
         }
 
         [Test]
@@ -100,6 +101,31 @@ namespace RecompNite.Tests.Net
 
             Assert.Throws<FetchFailedException>(() =>
                 _client.GetReleasesAsync("o/r", false, CancellationToken.None).GetAwaiter().GetResult());
+        }
+
+        // a link's name is free text, so the file name in its address counts too
+        [Test]
+        public void GetReleases_GitLab_ReadsLinksUnderBothNames()
+        {
+            _handler.Reply(HttpStatusCode.OK, @"[{""tag_name"":""v1"",""description"":""notes"",""released_at"":""2026-02-01T10:00:00Z"",
+                ""assets"":{""links"":[{""name"":""Windows build"",""url"":""https://gitlab.com/files/Game%20win.zip?utm=1""},{""name"":""b"",""url"":""http://x.org/b.zip""}]}}]");
+
+            var r = _client.GetReleasesAsync("gitlab:g/p", false, CancellationToken.None).GetAwaiter().GetResult().Single();
+
+            Assert.That((r.TagName, r.Body), Is.EqualTo(("v1", "notes")));
+            Assert.That(r.Assets.Select(a => a.Name), Is.EqualTo(new[] { "Windows build", "Game win.zip" }));
+            Assert.That(_handler.Requests.Single().RequestUri.AbsoluteUri, Is.EqualTo("https://gitlab.com/api/v4/projects/g%2Fp/releases?per_page=100"));
+        }
+
+        [Test]
+        public void Latest_OffGitHub_IsTheScannedVersion_NotTheNewest()
+        {
+            var scanned = R("v1.0", "2026-01-01");
+            var all = new[] { R("v2.0", "2026-02-01"), scanned };
+
+            Assert.That(ReleasesClient.Latest(new RlApp { Repo = "gitlab:g/p", Tag = "1.0" }, all), Is.SameAs(scanned));
+            Assert.That(ReleasesClient.Latest(new RlApp { Repo = "gitlab:g/p", Tag = "v3.0" }, all), Is.Null);
+            Assert.That(ReleasesClient.Latest(new RlApp { Repo = "g/p", Tag = "v1.0" }, all), Is.SameAs(all[0]));
         }
     }
 }

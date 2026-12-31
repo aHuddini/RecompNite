@@ -75,23 +75,28 @@ namespace RecompNite.Library
             return Constants.RecompLauncherSite + "/game/" + Uri.EscapeDataString(project.Id + game);
         }
 
-        // Up to 0.4.0-beta3 the RecompLauncher link was the site's home page, and Playnite keeps a game's links once it is
-        // imported. The links with that one corrected, or null when there is nothing to correct; the player's own stay.
+        // Up to 0.4.0-beta3 the RecompLauncher link was the site's home page and a GitLab port's Project link led to that
+        // name on GitHub, and Playnite keeps a game's links once it is imported. The links with those corrected, or null
+        // when there is nothing to correct; the player's own stay.
         public static List<Link> CorrectedLinks(IEnumerable<Link> links, LibraryEntry e, RlApp project)
         {
+            var repo = RepoAddress.Parse(project.Repo);
             bool Home(Link l) => l.Name == LauncherLinkName && l.Url?.TrimEnd('/') == Constants.RecompLauncherSite;
-            if (links?.Any(Home) != true) return null;
+            bool WrongHost(Link l) => l.Name == ProjectLinkName && repo?.Host == RepoHost.GitLab && l.Url == SafeUrl.GitHubRepo(repo.Path);
+            if (links?.Any(l => Home(l) || WrongHost(l)) != true) return null;
             var page = LauncherPage(e, project);
-            return links.Where(l => page != null || !Home(l)).Select(l => Home(l) ? new Link(l.Name, page) : l).ToList();
+            return links.Where(l => page != null || !Home(l))
+                .Select(l => Home(l) ? new Link(l.Name, page) : WrongHost(l) ? new Link(l.Name, repo.PageUrl) : l).ToList();
         }
 
         private const string LauncherLinkName = "RecompLauncher";
+        private const string ProjectLinkName = "Project";
 
         private static List<Link> Links(LibraryEntry e, RlApp project, RlAbout about)
         {
             var links = new List<Link>();
-            var repo = SafeUrl.GitHubRepo(project.Repo);
-            if (repo != null) links.Add(new Link("Project", repo));
+            var repo = RepoAddress.Parse(project.Repo)?.PageUrl;
+            if (repo != null) links.Add(new Link(ProjectLinkName, repo));
             var page = LauncherPage(e, project);
             if (page != null) links.Add(new Link(LauncherLinkName, page));
             var igdb = SafeUrl.Https(about?.Url, "igdb.com");

@@ -9,10 +9,12 @@ Packages:
       - '[New] Community Discovered: ports suggested by players that RecompLauncher doesn''t list, starting with NVForever (Fallout: New Vegas). Nobody has scanned these, so check them yourself before installing.'
       - '[New] RecompHaven''s grades on the ports it lists.'
       - '[New] Open RecompLauncher from Playnite''s third-party clients or Extensions menu, in Big Picture mode from fullscreen.'
+      - '[New] Nine ports that were missing, such as Longshot, Hookshot and Triforce, installed only as RecompLauncher scanned them.'
       - '[Fix Attempt] Cancelling an install from the Recomps view should no longer leave the game in your library.'
       - '[Fix Attempt] Updates for your games should only list games in your library.'
       - '[Fix Attempt] Release notes should no longer show raw HTML.'
       - '[Fix Attempt] A game''s RecompLauncher link should open that game''s page, for games already in your library too.'
+      - '[Fix Attempt] Ports hosted on GitLab should now install.'
       - '[Improved] Game details are easier to read, with facts as tiles and the summary first.'
   - Version: 0.3.0
     RequiredApiVersion: 6.16.0
