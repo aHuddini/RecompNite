@@ -78,6 +78,8 @@ namespace RecompNite
             var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
             // Playnite's own IGDB backend, from its IGDB add-on's settings
+            var direct = new CachedFetcher(Path.Combine(dataPath, "cache"),
+                new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
             var igdb = new IgdbClient(fetcher, Igdb.ReadEndpoint(api.Paths.ConfigurationPath));
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
             _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
@@ -85,7 +87,7 @@ namespace RecompNite
             _badges = new IconBadges(api.Database, dataPath, _images);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
-            var installer = new PortInstaller(new ReleasesClient(fetcher),
+            var installer = new PortInstaller(new ReleasesClient(fetcher, direct),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.None },
                 Path.Combine(Path.GetTempPath(), "RecompNite"), userAgent);
 

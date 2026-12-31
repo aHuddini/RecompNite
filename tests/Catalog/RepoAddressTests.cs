@@ -24,6 +24,8 @@ namespace RecompNite.Tests.Catalog
         [TestCase("gitlab", "group/name?x=y")]
         [TestCase("forgejo", "owner/name")]
         [TestCase("forgejo", "localhost/owner/name")]
+        [TestCase("forgejo", "nas.local/owner/name")]
+        [TestCase("forgejo", "git.home.arpa/owner/name")]
         [TestCase("forgejo", "192.168.1.1/owner/name")]
         [TestCase("forgejo", "127.1/owner/name")]
         [TestCase("forgejo", "git.example.org:8080/owner/name")]

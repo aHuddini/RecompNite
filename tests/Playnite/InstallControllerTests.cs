@@ -123,7 +123,7 @@ namespace RecompNite.Tests.Playnite
             var app = new RlApp { Id = "community-port", Name = "Port", Repo = "maker/port", Community = true };
             _host.Installs.Put(new InstallRecord { AppId = app.Id, Folder = _root, Program = "port.exe", Tag = "v1" });
             var http = new FakeHandler().Reply(HttpStatusCode.OK, "[{\"tag_name\":\"v2\"}]");
-            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
+            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test"), new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
                 http, _root, "RecompNite/test");
             _dialogs.RunsProgress = true;
             _dialogs.Choices.Enqueue("Cancel");
@@ -173,7 +173,7 @@ namespace RecompNite.Tests.Playnite
             var app = new RlApp { Id = "vodka", Name = "VODKA", Repo = "forgejo:git.vodka.build/skuza/vodka", Tag = "v1",
                 Files = new Dictionary<string, RlFile> { { "windows", new RlFile { Name = "vodka.zip", Scan = "green", Sha256 = "00" } } } };
             var http = new FakeHandler().Reply(HttpStatusCode.Forbidden, "");
-            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
+            _host.Installer = new PortInstaller(new ReleasesClient(new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test"), new CachedFetcher(Path.Combine(_root, "cache"), http, () => DateTime.UtcNow, "RecompNite/test")),
                 http, _root, "RecompNite/test");
             string url = null;
             _host.OpenUrl = u => url = u;

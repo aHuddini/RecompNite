@@ -14,6 +14,8 @@ namespace RecompNite.Tests.Net
     {
         private string _dir;
         private FakeHandler _handler;
+        // answers for projects' own servers
+        private FakeHandler _direct;
         private ReleasesClient _client;
 
         [SetUp]
@@ -22,7 +24,8 @@ namespace RecompNite.Tests.Net
             _dir = Path.Combine(Path.GetTempPath(), "recompnite-tests-" + Guid.NewGuid().ToString("N"));
             _handler = new FakeHandler();
             var fetcher = new CachedFetcher(_dir, _handler, () => new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc), "RecompNite/0.0.0-test");
-            _client = new ReleasesClient(fetcher);
+            _direct = new FakeHandler();
+            _client = new ReleasesClient(fetcher, new CachedFetcher(_dir, _direct, () => new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc), "RecompNite/0.0.0-test"));
         }
 
         [TearDown]
@@ -115,6 +118,16 @@ namespace RecompNite.Tests.Net
             Assert.That((r.TagName, r.Body), Is.EqualTo(("v1", "notes")));
             Assert.That(r.Assets.Select(a => a.Name), Is.EqualTo(new[] { "Windows build", "Game win.zip" }));
             Assert.That(_handler.Requests.Single().RequestUri.AbsoluteUri, Is.EqualTo("https://gitlab.com/api/v4/projects/g%2Fp/releases?per_page=100"));
+        }
+
+        // the fetcher that follows no redirects
+        [Test]
+        public void GetReleases_OwnServer_AskedDirectly()
+        {
+            _direct.Reply(HttpStatusCode.OK, @"[{""tag_name"":""v1""}]");
+
+            Assert.That(_client.GetReleasesAsync("forgejo:git.example.org/o/p", false, CancellationToken.None).GetAwaiter().GetResult().Single().TagName, Is.EqualTo("v1"));
+            Assert.That(_handler.Requests, Is.Empty);
         }
 
         [Test]

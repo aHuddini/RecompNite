@@ -20,10 +20,14 @@ namespace RecompNite.Net
         };
 
         private readonly CachedFetcher _fetcher;
+        private readonly CachedFetcher _direct;
 
-        public ReleasesClient(CachedFetcher fetcher)
+        // direct: a fetcher that follows no redirects. A project's own server must not be able to send the request on to an
+        // address RepoAddress would have refused.
+        public ReleasesClient(CachedFetcher fetcher, CachedFetcher direct)
         {
             _fetcher = fetcher;
+            _direct = direct;
         }
 
         // repo comes from the remote catalog, so it is checked before it goes into a URL; a bad one yields no releases.
@@ -34,7 +38,8 @@ namespace RecompNite.Net
             if (address == null) return new List<GhRelease>();
 
             var gitLab = address.Host == RepoHost.GitLab;
-            var result = await _fetcher.GetAsync(address.ReleasesUrl, Constants.CacheMaxAge, force, ct, b => TryParse(b, gitLab) != null)
+            var fetcher = address.Host == RepoHost.Forgejo ? _direct : _fetcher;
+            var result = await fetcher.GetAsync(address.ReleasesUrl, Constants.CacheMaxAge, force, ct, b => TryParse(b, gitLab) != null)
                 .ConfigureAwait(false);
             return TryParse(result.Body, gitLab) ?? new List<GhRelease>();
         }

@@ -14,8 +14,10 @@ namespace RecompNite.Catalog
     {
         private const string GitLabServer = "gitlab.com";
 
-        // a DNS name with a dot; an IP address, a port or a name on the player's own network does not fit
+        // a DNS name with a dot; an IP address or a port does not fit
         private static readonly Regex Server = new Regex(@"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // endings that name machines on the player's own network
+        private static readonly string[] LocalEndings = { ".local", ".localhost", ".localdomain", ".lan", ".internal", ".intranet", ".home", ".corp", ".home.arpa" };
         private static readonly Regex Segment = new Regex(@"^[A-Za-z0-9_.-]+\z", RegexOptions.CultureInvariant);
 
         public RepoHost Host { get; private set; }
@@ -56,7 +58,8 @@ namespace RecompNite.Catalog
                     ReleasesUrl = "https://" + GitLabServer + "/api/v4/projects/" + Uri.EscapeDataString(path) + "/releases?per_page=100"
                 };
             }
-            if (Is(host, "forgejo") && parts.Length == 3 && Server.IsMatch(parts[0]))
+            if (Is(host, "forgejo") && parts.Length == 3 && Server.IsMatch(parts[0])
+                && !LocalEndings.Any(e => parts[0].EndsWith(e, StringComparison.OrdinalIgnoreCase)))
             {
                 var path = parts[1] + "/" + parts[2];
                 return new RepoAddress

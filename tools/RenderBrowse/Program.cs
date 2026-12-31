@@ -71,7 +71,7 @@ namespace RenderBrowse
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
             var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
-            var github = new ReleasesClient(readmes);
+            var github = new ReleasesClient(readmes, readmes);
             // repos made up to have no releases, for -norelease
             var bare = new HashSet<string>();
             // the clock a few hours after the snapshot's newest release, so Recently updated is the same whenever it runs
