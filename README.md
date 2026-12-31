@@ -23,6 +23,7 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 - RecompHaven's grades on the ports it lists.
 - Open RecompLauncher from Playnite's third-party clients or Extensions menu, in Big Picture mode from fullscreen.
 - Nine ports that were missing, such as Longshot, Hookshot and Triforce.
+- Use RecompNite's artwork and details on a game you already had.
 - Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
 - Fix attempt: Updates for your games should only list games in your library.
 - Fix attempt: release notes should no longer show raw HTML.

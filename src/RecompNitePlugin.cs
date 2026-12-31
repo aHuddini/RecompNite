@@ -44,6 +44,7 @@ namespace RecompNite
         private readonly UpdateActions _updates;
         private readonly LibraryMembership _membership;
         private readonly IconBadges _badges;
+        private readonly GameDetails _details;
         // the image download cache the icon badges and the Recomps view share
         private readonly ImageFetcher _images;
         private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
@@ -77,14 +78,15 @@ namespace RecompNite
             // compressed replies: the catalog is about 3 MB gzipped against 11 MB plain
             var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
-            // Playnite's own IGDB backend, from its IGDB add-on's settings
             var direct = new CachedFetcher(Path.Combine(dataPath, "cache"),
                 new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
+            // Playnite's own IGDB backend, from its IGDB add-on's settings
             var igdb = new IgdbClient(fetcher, Igdb.ReadEndpoint(api.Paths.ConfigurationPath));
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
             _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
             _images = new ImageFetcher(Path.Combine(dataPath, "images"), new HttpClientHandler(), userAgent);
             _badges = new IconBadges(api.Database, dataPath, _images);
+            _details = new GameDetails(api.Database, api.Dialogs, _images, dataPath);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
             var installer = new PortInstaller(new ReleasesClient(fetcher, direct),
@@ -257,7 +259,7 @@ namespace RecompNite
         }
 
         // every RecompNite game the catalog lists gets the R block on its icon once
-        private async Task RunBadgesAsync()
+        private async Task RunBadgesAsync(Guid? renew = null)
         {
             var entries = _entries;
             if (entries == null) return;
@@ -276,7 +278,7 @@ namespace RecompNite
                 _logger.Error(ex, "Could not list the games whose icons need the RecompNite badge.");
                 return;
             }
-            await _badges.RunAsync(games, _stopping.Token).ConfigureAwait(false);
+            await _badges.RunAsync(games, _stopping.Token, renew).ConfigureAwait(false);
         }
 
         // the player's refresh choice; on the UI thread, at start and after every settings save
@@ -438,7 +440,7 @@ namespace RecompNite
             var result = await SyncGatedAsync(force).ConfigureAwait(false);
             if (result?.Loaded == true) SyncLauncher();
             // in the background: a first pass over a full list takes a while, and the settings page waits for this result
-            if (result?.Loaded == true) _ = Task.Run(RunBadgesAsync);
+            if (result?.Loaded == true) _ = Task.Run(() => RunBadgesAsync());
             return result;
         }
 
@@ -614,6 +616,7 @@ namespace RecompNite
             yield return new GameMenuItem { MenuSection = Name, Description = "Release history", Action = menu => Guarded(game, (g, e) => _updates.ShowHistory(g, e, ProjectFor(e, out _), HasDelistedTag(g))) };
             if (!game.IsInstalled)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Locate existing install…", Action = _ => Guarded(game, LocateInstall) };
+            yield return new GameMenuItem { MenuSection = Name, Description = "Use RecompNite's artwork and details…", Action = _ => Guarded(game, UseDetails) };
             // only once there is a game file to change; the first Play asks for it
             var selected = _installs.SelectedProject(game.GameId);
             if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
@@ -865,7 +868,7 @@ namespace RecompNite
         private async Task<Guid> AddFromViewAsync(LibraryEntry entry)
         {
             var id = await Gated(() => _membership.Add(entry));
-            _ = Task.Run(RunBadgesAsync);
+            _ = Task.Run(() => RunBadgesAsync());
             return id;
         }
 
@@ -879,7 +882,7 @@ namespace RecompNite
             var game = PlayniteApi.Database.Games.Get(id);
             if (game == null) return;
             // still installing: another add-on's install action, which runs on after this
-            if (game.IsInstalled || game.IsInstalling) _ = Task.Run(RunBadgesAsync);
+            if (game.IsInstalled || game.IsInstalling) _ = Task.Run(() => RunBadgesAsync());
             else await Gated(() =>
             {
                 undo();
@@ -906,7 +909,7 @@ namespace RecompNite
         {
             try
             {
-                if (await Gated(set)) _ = Task.Run(RunBadgesAsync);
+                if (await Gated(set)) _ = Task.Run(() => RunBadgesAsync());
             }
             catch (Exception ex)
             {
@@ -942,6 +945,12 @@ namespace RecompNite
             if (record == null) return;
             _installs.SelectProject(game.GameId, app.Id);
             SetInstalled(game, record);
+            UseDetails(game, entry);
+        }
+
+        private void UseDetails(Game game, LibraryEntry entry)
+        {
+            if (_details.Replace(game, entry, ProjectFor(entry, out _))) _ = Task.Run(() => RunBadgesAsync(game.Id));
         }
 
         private void SetInstalled(Game game, InstallRecord record)

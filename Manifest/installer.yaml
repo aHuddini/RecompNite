@@ -10,6 +10,7 @@ Packages:
       - '[New] RecompHaven''s grades on the ports it lists.'
       - '[New] Open RecompLauncher from Playnite''s third-party clients or Extensions menu, in Big Picture mode from fullscreen.'
       - '[New] Nine ports that were missing, such as Longshot, Hookshot and Triforce, installed only as RecompLauncher scanned them.'
+      - '[New] Use RecompNite''s artwork and details on a game you already had, from its menu or after Locate existing install.'
       - '[Fix Attempt] Cancelling an install from the Recomps view should no longer leave the game in your library.'
       - '[Fix Attempt] Updates for your games should only list games in your library.'
       - '[Fix Attempt] Release notes should no longer show raw HTML.'

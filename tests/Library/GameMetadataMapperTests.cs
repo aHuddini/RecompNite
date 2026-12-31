@@ -98,6 +98,27 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void CopyText_ReplacesOnlyWhatTheCatalogStates()
+        {
+            var (entry, project) = Tricky(true);
+            entry.Title = null;
+            var details = GameMetadataMapper.Map(entry, project, null);
+            details.ReleaseDate = null;
+            var game = new Game("ssx tricky (old)")
+            {
+                Description = "mine", ReleaseDate = new ReleaseDate(2001), CommunityScore = 40, UserScore = 90, Favorite = true, Playtime = 60,
+                Links = new System.Collections.ObjectModel.ObservableCollection<Link> { new Link("Guide", "https://example.org/guide"), new Link("Project", "https://example.org/old") }
+            };
+
+            GameMetadataMapper.CopyText(details, game);
+
+            Assert.That((game.Name, game.Description), Is.EqualTo((details.Name, details.Description)));
+            Assert.That((game.ReleaseDate, game.CommunityScore), Is.EqualTo(((ReleaseDate?)new ReleaseDate(2001), (int?)40)));
+            Assert.That((game.UserScore, game.Favorite, game.Playtime), Is.EqualTo(((int?)90, true, 60ul)));
+            Assert.That(game.Links.Select(l => l.Name), Is.EquivalentTo(details.Links.Select(l => l.Name).Concat(new[] { "Guide" })));
+        }
+
+        [Test]
         public void Map_FullListEntry_SourceRecompLauncher_HasAttribution()
         {
             var (entry, project) = Tricky(false);

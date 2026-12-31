@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -87,6 +88,18 @@ namespace RecompNite.Library
             var page = LauncherPage(e, project);
             return links.Where(l => page != null || !Home(l))
                 .Select(l => Home(l) ? new Link(l.Name, page) : WrongHost(l) ? new Link(l.Name, repo.PageUrl) : l).ToList();
+        }
+
+        // The details that need no Playnite database, over a library game's own. What the catalog does not state stays, as
+        // do links of other names; score, favorite, notes and play time are the player's and are never touched.
+        public static void CopyText(GameMetadata details, Game game)
+        {
+            game.Name = details.Name;
+            game.Description = details.Description;
+            game.ReleaseDate = details.ReleaseDate ?? game.ReleaseDate;
+            game.CommunityScore = details.CommunityScore ?? game.CommunityScore;
+            var own = (game.Links ?? new ObservableCollection<Link>()).Where(l => !details.Links.Any(d => d.Name == l.Name));
+            game.Links = new ObservableCollection<Link>(details.Links.Concat(own));
         }
 
         private const string LauncherLinkName = "RecompLauncher";

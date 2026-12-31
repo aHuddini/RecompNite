@@ -10,7 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing, or before updating an install never asked about (#1).
 - Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
 - RecompLauncher in Playnite's third-party clients and Extensions menus when installed, opening in Big Picture mode from fullscreen; the clients entry needs a RecompLauncher library, which stays empty (#7).
-- Ports RecompLauncher keeps in its list for newer versions, nine for Windows, Longshot among them; hosted on their projects' own servers and installed only as the exact file RecompLauncher scanned, with a link to the project page on failure (#1, #6).
+- Ports RecompLauncher keeps in its list for newer versions, nine for Windows, Longshot among them; hosted on their projects' own servers and installed only as the file RecompLauncher scanned, the project page offered on failure (#1, #6).
+- Use RecompNite's artwork and details in the game menu and after Locate existing install, replacing a game's pictures, name and description once confirmed; scores, favorites, play time and own links and tags stay (#1).
 
 ### Changed
 - Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.
