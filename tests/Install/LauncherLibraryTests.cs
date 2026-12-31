@@ -143,6 +143,21 @@ namespace RecompNite.Tests.Install
             Assert.That((reset.Played.Count, reset.Counted[Zelda.Id]), Is.EqualTo((0, 10L)));
         }
 
+        // a player's log has to say why a game is not picked up (#9), without the folders it is in
+        [Test]
+        public void Report_SaysWhyEachInstallWasSkipped()
+        {
+            LauncherInstall Zelda2(string folder, string program) => new LauncherInstall { Id = Zelda.Id, Folder = folder, Program = program };
+            string Report(LauncherInstall install, params InstallRecord[] records) => LauncherLibrary.Report(new[] { install }, Plan(new[] { install }, records));
+
+            Assert.AreEqual("RecompLauncher lists 1 installed. Picked up: zelda64recomp. Skipped: none.", Report(Installed));
+            StringAssert.EndsWith("Picked up: none. Skipped: own-x (RecompNite does not list it).", Report(new LauncherInstall { Id = "own-x", Folder = @"C:\RL\own" }));
+            StringAssert.EndsWith("Skipped: zelda64recomp (its folder is missing).", Report(Zelda2(@"D:\gone", "z.exe")));
+            StringAssert.EndsWith("Skipped: zelda64recomp (its folder is missing).", Report(Zelda2(null, "z.exe")));
+            StringAssert.EndsWith("Skipped: zelda64recomp (its program was not found).", Report(Zelda2(@"C:\RL\z", null)));
+            StringAssert.EndsWith("Skipped: zelda64recomp (installed with RecompNite).", Report(Installed, new InstallRecord { AppId = Zelda.Id, Folder = @"C:\mine", Program = "z.exe" }));
+        }
+
         [Test]
         public void Plan_RecompNitesOwnInstall_Wins()
         {

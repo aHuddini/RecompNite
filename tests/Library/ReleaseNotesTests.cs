@@ -28,6 +28,25 @@ namespace RecompNite.Tests.Library
             Assert.That(ReleaseNotes.Excerpt(body), Is.EqualTo("Faster loading\nQuoted fix\nThird"));
         }
 
+        // 2 Ship 2 Harkinian's download buttons: tags spanning lines, their addresses inside the quotes
+        [Test]
+        public void Excerpt_HtmlBlocksAcrossLines_LeaveNothingBehind()
+        {
+            var body = "# Download\n<a href=\"https://github.com/o/r/releases/download/5.0.1/Win64.zip\">\n  <picture>\n" +
+                       "    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://github.com/o/r/assets/1/a\">\n" +
+                       "    <img alt=\"Windows\"\n      src=\"https://github.com/o/r/assets/1/b\">\n  </picture>\n</a>\n\n" +
+                       "## Tweaks\n- Don't skip moon crash cutscene\n- 3 < 4 and <3 stay\n- See <https://example.com/notes>";
+
+            Assert.That(ReleaseNotes.Excerpt(body), Is.EqualTo("• Don't skip moon crash cutscene\n• 3 < 4 and <3 stay\n• See"));
+        }
+
+        [Test]
+        public void Excerpt_UnclosedTags_StayText_InOneScan()
+        {
+            Assert.That(ReleaseNotes.Excerpt("Fixed <b crash"), Is.EqualTo("Fixed <b crash"));
+            Assert.That(ReleaseNotes.Excerpt(string.Concat(Enumerable.Repeat("<a", 8000))), Is.EqualTo(string.Concat(Enumerable.Repeat("<a", 8000)).Substring(0, ReleaseNotes.MaxChars - 1) + "…"));
+        }
+
         [Test]
         public void Excerpt_ALongBody_FirstThreeLines_Capped()
         {

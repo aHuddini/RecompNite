@@ -16,18 +16,23 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
   <img src="docs/screenshots/browse.jpg" alt="The Recomps view in Playnite's sidebar">
 </p>
 
-## What's New in 0.3.0
+## What's New in 0.4.0
 
-- Games installed with RecompLauncher launch through it, so it keeps tracking their play time and achievements.
-- Sync from RecompLauncher brings a game's RecompLauncher play time into Playnite.
-- A Manage button in the Recomps view opens the game's folder or uninstalls it.
-- Remakes and source ports of PC games are listed, and ports that were missing are back.
-- Suggest a missing port from the Recomps view, or report a bug from settings.
-- Curated picks no longer join your library on their own.
+- New games added: a section and a filter for the games listed this month.
+- Community Discovered: ports suggested by players that RecompLauncher doesn't list. Nobody has scanned these, so check them yourself before installing.
+- RecompHaven's grades on the ports it lists.
+- Open RecompLauncher from Playnite's third-party clients or Extensions menu, in Big Picture mode from fullscreen.
+- Nine ports that were missing, such as Longshot, Hookshot and Triforce.
+- Use RecompNite's artwork and details on a game you already had.
+- Fix attempt: cancelling an install from the Recomps view should no longer leave the game in your library.
+- Fix attempt: Updates for your games should only list games in your library.
+- Fix attempt: release notes should no longer show raw HTML.
+- Fix attempt: a game's RecompLauncher link should open that game's page.
+- Fix attempt: ports hosted on GitLab should now install.
 
-### 0.2.1
+### 0.3.0
 
-- Fixed RecompNite not loading for most players.
+- Games installed with RecompLauncher launch through it, and their play time syncs into Playnite.
 
 ## Why use it
 
@@ -43,9 +48,9 @@ RecompNite was built with [Cursor](https://cursor.com) and [Claude](https://clau
 
 ## How it works
 
-The Recomps view lists every port RecompLauncher tracks. Your installed games come first, then curated picks, updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
+The Recomps view lists every port RecompLauncher tracks. Your installed games come first, then new games, curated picks, community discoveries, updates for games you own, recent releases, everything, and a shelf per platform. Search and the filters narrow all of it.
 
-Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. After that you play and update it like any other Playnite game, and updates keep your saves.
+Pick a game to see screenshots, what it needs, and each port's releases. **Add to library** puts it in Playnite with its cover and description. **Install** downloads the recommended port, checks it and unpacks it. Community Discovered ports are marked **Unscanned** and ask you first. After that you play and update it like any other Playnite game, and updates keep your saves.
 
 Saves are backed up after every session and before updates or uninstalls. Restore them from the game's menu. If a game has more than one port, **Choose project…** in the same menu switches between them.
 
@@ -53,7 +58,7 @@ A game joins your Playnite library only when you add or install it. To add every
 
 ## Screenshots
 
-New releases for the games you own and the curated picks:
+New releases for the games in your library:
 
 ![Updates for your games](docs/screenshots/updates.jpg)
 
@@ -94,7 +99,7 @@ RecompNite is a front end. Almost everything it shows comes from somewhere else,
 | RecompNite's code | This repo | MIT, see [LICENSE](LICENSE) |
 | The catalog: games, ports, ratings, labels, platform strips | [RecompLauncher](https://recomplauncher.com) ([GitHub](https://github.com/elripalda/RecompLauncher)), read from its site. Each release carries a copy so a first start works offline. | RecompLauncher's. Not covered by this repo's license. RecompLauncher's code is GPL-3.0. |
 | Game descriptions and screenshots | IGDB, through RecompLauncher's catalog and Playnite's metadata service | IGDB's |
-| Ports | Each port's own GitHub releases, downloaded when you install | Each port's own license |
+| Ports | Each port's own releases (GitHub, GitLab or the project's server), downloaded when you install | Each port's own license |
 | Game files | Nowhere. RecompNite never downloads, hosts or looks for them. | |
 
 Console and game names belong to their owners. RecompNite isn't affiliated with RecompLauncher, IGDB, any port, or any console maker. If you run one of these sources and want something changed, [open an issue](https://github.com/aHuddini/RecompNite/issues).

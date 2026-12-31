@@ -20,5 +20,7 @@ namespace RecompNite.Net
         [JsonProperty("name")] public string Name { get; set; }
         [JsonProperty("browser_download_url")] public string BrowserDownloadUrl { get; set; }
         [JsonProperty("size")] public long Size { get; set; }
+        // GitHub's own checksum of the file, "sha256:<hex>"; null on files uploaded before it kept one
+        [JsonProperty("digest")] public string Digest { get; set; }
     }
 }

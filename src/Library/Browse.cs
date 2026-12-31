@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using RecompNite.Common;
 
 namespace RecompNite.Library
 {
-    public enum BrowseShow { All, Curated, InLibrary, Installed, Favorites }
+    public enum BrowseShow { All, Curated, InLibrary, Installed, Favorites, New }
 
     // Manage opens a menu of OpenFolder, SyncLauncher and Uninstall
     public enum BrowseAction { Install, AddToLibrary, RemoveFromLibrary, Play, Update, Manage, ShowInLibrary, OpenFolder, SyncLauncher, Uninstall }
@@ -61,24 +62,54 @@ namespace RecompNite.Library
     public static class Browse
     {
         public const string InstalledKey = "installed";
+        public const string NewKey = "new";
         public const string CuratedKey = "curated";
+        public const string CommunityKey = "community";
         public const string YoursKey = "yours";
         public const string RecentKey = "recent";
         public const string AllGamesKey = "all";
 
         // Tuning: "Updates for your games" holds a fortnight, so a port that releases every week or two stays on it
-        // between releases; only the player's games and the curated ones, so it stays short
+        // between releases; only the player's games, so it stays short
         public const int RecentDays = 14;
 
-        // the games in the library or curated with a port released in the last RecentDays before now, newest first (ties
-        // by name), all of them
+        // the games in the library with a port released in the last RecentDays before now, newest first (ties by name),
+        // all of them
         public static IReadOnlyList<T> Yours<T>(IEnumerable<T> items, Func<T, DateTime?> updated, Func<T, string> name,
-            Func<T, bool> inLibrary, Func<T, bool> curated, DateTime now) =>
-            Newest(items.Where(i => inLibrary(i) || curated(i)), updated, name)
+            Func<T, bool> inLibrary, DateTime now) =>
+            Newest(items.Where(inLibrary), updated, name)
                 .Where(p => now - p.At <= TimeSpan.FromDays(RecentDays)).Select(p => p.Item).ToList();
 
         // a game's newest port release, UTC; null when the catalog dates none of its ports
         public static DateTime? Updated(LibraryEntry e) => e.Projects.Select(PortRelease.Latest).Max();
+
+        // when the game was first listed, UTC: the earliest day any source listed one of its ports; null when none is dated.
+        // ponytail: only RecompLauncher dates its listings (its catalog's "added"); a source without dates needs RecompNite to
+        // keep the day it first saw each port, fed in here the same way
+        public static DateTime? Added(LibraryEntry e) => e.Projects.Select(PortRelease.Added).Min();
+
+        // The month whose new games are shown: this one, or last month while this one has none yet (on the 1st).
+        // A game is new in the month it was first listed, so a new port of a game listed before is not.
+        public static DateTime NewMonth(IEnumerable<DateTime?> added, DateTime now)
+        {
+            var month = new DateTime(now.Year, now.Month, 1);
+            return added.Any(a => InMonth(a, month)) ? month : month.AddMonths(-1);
+        }
+
+        public static bool InMonth(DateTime? at, DateTime month) => at != null && at.Value.Year == month.Year && at.Value.Month == month.Month;
+
+        // the games new in the month, newest first (ties by name)
+        public static IReadOnlyList<T> New<T>(IEnumerable<T> items, Func<T, DateTime?> added, Func<T, string> name, DateTime month) =>
+            Newest(items.Where(i => InMonth(added(i), month)), added, name).Select(p => p.Item).ToList();
+
+        // "New games added (December 2026)"
+        public static string NewHeader(DateTime month) => Constants.NewSection + " (" + month.ToString("MMMM yyyy", CultureInfo.InvariantCulture) + ")";
+
+        // the New section's tile pill: "Added Dec 8"
+        public static string AddedOn(DateTime added) => "Added " + added.ToString("MMM d", CultureInfo.InvariantCulture);
+
+        // the new games the player has not been told about yet; told: the ones a notification already named
+        public static IReadOnlyList<string> Untold(IEnumerable<string> fresh, ICollection<string> told) => fresh.Where(id => !told.Contains(id)).ToList();
 
         // Tuning: "Recently updated" is the newest few, not a window: ports release constantly, and 14 days held 784 of
         // 1,548 games
@@ -127,7 +158,7 @@ namespace RecompNite.Library
         // the key. The sections above the platforms start open; the platforms start closed, a list of headings to open from.
         public static bool IsCollapsed(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(key, out var collapsed) ? collapsed
-                : key != InstalledKey && key != CuratedKey && key != YoursKey && key != RecentKey && key != AllGamesKey;
+                : key != InstalledKey && key != NewKey && key != CuratedKey && key != CommunityKey && key != YoursKey && key != RecentKey && key != AllGamesKey;
 
         public static bool IsExpanded(string key, IReadOnlyDictionary<string, bool> choices) =>
             choices != null && choices.TryGetValue(FullKey(key), out var full) && full;
@@ -138,12 +169,13 @@ namespace RecompNite.Library
 
         private static string FullKey(string key) => "full:" + key;
 
-        // The page's sections: Installed first, what can be played now, then Curated in the curated order, Updates for your
-        // games and Recently updated newest first, All games, then one per platform, the most games first (ties by heading).
+        // The page's sections: Installed first, what can be played now, then the month's new games newest first, Curated in the curated order, Community
+        // Discovered by name, Updates for your games and Recently updated newest first, All games, then one per platform, the most games first (ties by heading).
         // Installed and the rest are alphabetical (byName is already). platformOnly: one platform was chosen, and the
         // platform's own section is all there is.
-        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> installed, IReadOnlyList<T> curated, IReadOnlyList<T> yours,
-            IReadOnlyList<T> recent, IReadOnlyList<T> byName, Func<T, string> origin, Func<string, string> heading, bool platformOnly)
+        public static IReadOnlyList<BrowseSection<T>> Group<T>(IReadOnlyList<T> installed, IReadOnlyList<T> fresh, string freshHeader,
+            IReadOnlyList<T> curated, IReadOnlyList<T> community, IReadOnlyList<T> yours, IReadOnlyList<T> recent, IReadOnlyList<T> byName, Func<T, string> origin,
+            Func<string, string> heading, bool platformOnly)
         {
             var platforms = byName.GroupBy(i => PlatformKey(origin(i)))
                 .Select(g => new BrowseSection<T> { Key = g.Key, Header = heading(origin(g.First())), Items = g.ToList() })
@@ -152,7 +184,9 @@ namespace RecompNite.Library
             return new[]
             {
                 new BrowseSection<T> { Key = InstalledKey, Header = Constants.InstalledSection, Items = installed },
+                new BrowseSection<T> { Key = NewKey, Header = freshHeader, Items = fresh },
                 new BrowseSection<T> { Key = CuratedKey, Header = Constants.CuratedSection, Items = curated },
+                new BrowseSection<T> { Key = CommunityKey, Header = Constants.CommunitySection, Items = community },
                 new BrowseSection<T> { Key = YoursKey, Header = Constants.YoursSection, Items = yours },
                 new BrowseSection<T> { Key = RecentKey, Header = Constants.RecentSection, Items = recent },
                 new BrowseSection<T> { Key = AllGamesKey, Header = Constants.AllGamesSection, Items = byName }
@@ -160,8 +194,10 @@ namespace RecompNite.Library
         }
 
         // search matches the game's name or any of its projects', ignoring case, spaces and punctuation; origin null: any
-        public static bool Matches(LibraryEntry e, bool inLibrary, bool installed, string search, BrowseShow show, string origin, bool favorite = false)
+        public static bool Matches(LibraryEntry e, bool inLibrary, bool installed, string search, BrowseShow show, string origin, bool favorite = false,
+            bool isNew = false)
         {
+            if (show == BrowseShow.New && !isNew) return false;
             if (show == BrowseShow.Curated && !e.IsCurated) return false;
             if (show == BrowseShow.InLibrary && !inLibrary) return false;
             if (show == BrowseShow.Installed && !installed) return false;

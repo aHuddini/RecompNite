@@ -33,7 +33,8 @@ namespace RecompNite.Tests.Playnite
                 Import = e => _library[e.GameId] = Guid.NewGuid(),
                 Delete = g => _library.Remove(_library.Single(p => p.Value == g).Key),
                 Exclude = e => _excluded.Add(e.GameId),
-                Include = id => _excluded.Remove(id)
+                Include = id => _excluded.Remove(id),
+                IsExcluded = id => _excluded.Contains(id)
             };
         }
 
@@ -86,6 +87,37 @@ namespace RecompNite.Tests.Playnite
             Assert.That(_membership.Score(game, 80), Is.False, "already in the library");
             Assert.That(scores[id], Is.EqualTo(80));
             Assert.That(_library, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void AddForInstall_Undone_LeavesTheLibraryAsItWas(bool excluded, bool kept)
+        {
+            if (excluded) _excluded.Add("sm64");
+            if (kept) _installs.Keep("sm64");
+
+            var (id, undo) = _membership.AddForInstall(new LibraryEntry { GameId = "sm64" });
+            Assert.That(_library["sm64"], Is.EqualTo(id));
+
+            undo();
+
+            Assert.That(_library, Is.Empty);
+            Assert.That(_excluded.Contains("sm64"), Is.EqualTo(excluded));
+            Assert.That(_installs.Kept().Contains("sm64"), Is.EqualTo(kept));
+        }
+
+        [Test]
+        public void AddForInstall_AGameASyncJustAdded_IsNotTakenOut()
+        {
+            var existing = Guid.NewGuid();
+            _library["sm64"] = existing;
+
+            var (id, undo) = _membership.AddForInstall(new LibraryEntry { GameId = "sm64" });
+            undo();
+
+            Assert.That(id, Is.EqualTo(existing));
+            Assert.That(_library["sm64"], Is.EqualTo(existing));
         }
 
         [Test]

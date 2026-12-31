@@ -13,6 +13,8 @@ namespace RecompNite.Install
         public DownloadKind Kind { get; set; }
         // the installed download matched the catalog's checksum; false for older records, located installs and unchecked releases
         public bool Checked { get; set; }
+        // the player agreed to a port nobody has scanned; its updates do not ask again
+        public bool UnscannedAccepted { get; set; }
         public string GameFilePath { get; set; }
         public string PrepareDoneForTag { get; set; }
         public bool FirstRunNoteShown { get; set; }

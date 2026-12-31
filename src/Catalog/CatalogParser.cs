@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using RecompNite.Library;
 
 namespace RecompNite.Catalog
 {
@@ -13,6 +15,8 @@ namespace RecompNite.Catalog
     public static class CatalogParser
     {
         private const int SupportedVersion = 1;
+        // a group for this launcher version or later is held back from every launcher there is
+        private const int NeverReleasedMajor = 99;
 
         public static RlCatalog Parse(string json)
         {
@@ -35,6 +39,8 @@ namespace RecompNite.Catalog
             var serializer = JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
             var catalog = new RlCatalog { CatalogVersion = SupportedVersion };
             catalog.Apps = ReadEntries<RlApp>(root["apps"], serializer, catalog);
+            AddNewerApps(root["apps_min"] as JArray, serializer, catalog);
+            foreach (var app in catalog.Apps) app.Repo = RepoAddress.Qualify(app.Host, app.Repo);
             catalog.Titles = ReadEntries<RlTitle>(root["titles"], serializer, catalog);
             catalog.Origins = ReadEntries<RlOrigin>(root["origins"], serializer, catalog);
             catalog.Labels = PlatformLabel.Read(root["labels"]);
@@ -42,6 +48,21 @@ namespace RecompNite.Catalog
                 foreach (var p in replaced.Properties())
                     if (p.Value is JValue v && v.Value != null) catalog.Replaced[p.Name] = v.ToString();
             return catalog;
+        }
+
+        // Ports only newer RecompLauncher versions can handle sit in a list of their own: [{"min": version, "apps": [...]}].
+        // Those RecompNite can install join the rest; an id the main list has keeps the main list's entry.
+        private static void AddNewerApps(JArray groups, JsonSerializer serializer, RlCatalog catalog)
+        {
+            if (groups == null) return;
+            var known = new HashSet<string>(catalog.Apps.Select(a => a.Id ?? ""), StringComparer.Ordinal);
+            foreach (var group in groups.OfType<JObject>())
+            {
+                if (int.TryParse(group["min"]?.ToString().Split('.')[0], out var major) && major >= NeverReleasedMajor) continue;
+                foreach (var app in ReadEntries<RlApp>(group["apps"], serializer, catalog))
+                    if (!string.IsNullOrEmpty(app.Id) && Installability.IsInstallable(app)
+                        && RepoAddress.Parse(RepoAddress.Qualify(app.Host, app.Repo)) != null && known.Add(app.Id)) catalog.Apps.Add(app);
+            }
         }
 
         private static List<T> ReadEntries<T>(JToken array, JsonSerializer serializer, RlCatalog catalog)

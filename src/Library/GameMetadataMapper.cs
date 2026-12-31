@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -13,8 +14,6 @@ namespace RecompNite.Library
 {
     public static class GameMetadataMapper
     {
-        private const string RecompLauncherSite = "https://recomplauncher.com";
-
         public static GameMetadata Map(LibraryEntry e, RlApp project, InstallRecord installed, Func<string, bool> fileExists = null)
         {
             var about = e.SubGame?.About ?? project.About;
@@ -28,14 +27,14 @@ namespace RecompNite.Library
             {
                 GameId = e.GameId,
                 Name = e.Name,
-                Source = new MetadataNameProperty(e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
+                Source = new MetadataNameProperty(e.CommunityOnly ? Constants.CommunitySourceName : e.IsCurated ? Constants.CuratedSourceName : Constants.FullListSourceName),
                 IsInstalled = isInstalled,
                 InstallDirectory = isInstalled ? installed.Folder : null,
                 Icon = File(IconUrl(e, project)),
                 CoverImage = File(CoverUrl(e, project)),
                 BackgroundImage = File(HeroUrl(e, project)),
                 CommunityScore = PlayerScore.Parse(e.Title?.Why),
-                Links = Links(project, about),
+                Links = Links(e, project, about),
                 Features = new HashSet<MetadataProperty>(),
                 Tags = new HashSet<MetadataProperty>(),
                 Description = Description(e, project, multiplayer, ai)
@@ -69,12 +68,50 @@ namespace RecompNite.Library
             return safe == null ? null : new MetadataFile(safe);
         }
 
-        private static List<Link> Links(RlApp project, RlAbout about)
+        // the game's page on RecompLauncher's site, a collection's games each having one; null for a port it does not list
+        public static string LauncherPage(LibraryEntry e, RlApp project)
+        {
+            if (project.Community) return null;
+            var game = !string.IsNullOrEmpty(e.SubGame?.Id) && project.Games?.Contains(e.SubGame) == true ? "--" + e.SubGame.Id : "";
+            return Constants.RecompLauncherSite + "/game/" + Uri.EscapeDataString(project.Id + game);
+        }
+
+        // Up to 0.4.0-beta3 the RecompLauncher link was the site's home page and a GitLab port's Project link led to that
+        // name on GitHub, and Playnite keeps a game's links once it is imported. The links with those corrected, or null
+        // when there is nothing to correct; the player's own stay.
+        public static List<Link> CorrectedLinks(IEnumerable<Link> links, LibraryEntry e, RlApp project)
+        {
+            var repo = RepoAddress.Parse(project.Repo);
+            bool Home(Link l) => l.Name == LauncherLinkName && l.Url?.TrimEnd('/') == Constants.RecompLauncherSite;
+            bool WrongHost(Link l) => l.Name == ProjectLinkName && repo?.Host == RepoHost.GitLab && l.Url == SafeUrl.GitHubRepo(repo.Path);
+            if (links?.Any(l => Home(l) || WrongHost(l)) != true) return null;
+            var page = LauncherPage(e, project);
+            return links.Where(l => page != null || !Home(l))
+                .Select(l => Home(l) ? new Link(l.Name, page) : WrongHost(l) ? new Link(l.Name, repo.PageUrl) : l).ToList();
+        }
+
+        // The details that need no Playnite database, over a library game's own. What the catalog does not state stays, as
+        // do links of other names; score, favorite, notes and play time are the player's and are never touched.
+        public static void CopyText(GameMetadata details, Game game)
+        {
+            game.Name = details.Name;
+            game.Description = details.Description;
+            game.ReleaseDate = details.ReleaseDate ?? game.ReleaseDate;
+            game.CommunityScore = details.CommunityScore ?? game.CommunityScore;
+            var own = (game.Links ?? new ObservableCollection<Link>()).Where(l => !details.Links.Any(d => d.Name == l.Name));
+            game.Links = new ObservableCollection<Link>(details.Links.Concat(own));
+        }
+
+        private const string LauncherLinkName = "RecompLauncher";
+        private const string ProjectLinkName = "Project";
+
+        private static List<Link> Links(LibraryEntry e, RlApp project, RlAbout about)
         {
             var links = new List<Link>();
-            var repo = SafeUrl.GitHubRepo(project.Repo);
-            if (repo != null) links.Add(new Link("Project", repo));
-            links.Add(new Link("RecompLauncher", RecompLauncherSite));
+            var repo = RepoAddress.Parse(project.Repo)?.PageUrl;
+            if (repo != null) links.Add(new Link(ProjectLinkName, repo));
+            var page = LauncherPage(e, project);
+            if (page != null) links.Add(new Link(LauncherLinkName, page));
             var igdb = SafeUrl.Https(about?.Url, "igdb.com");
             if (igdb != null) links.Add(new Link("IGDB", igdb));
             return links;
@@ -124,7 +161,7 @@ namespace RecompNite.Library
             if (rating == null) Section("Rating", evidence);
             else Paragraph(evidence);
             if (!string.IsNullOrWhiteSpace(e.Curated?.Note)) Paragraph("RecompNite's note: " + e.Curated.Note);
-            if (!e.IsCurated) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
+            if (!e.IsCurated && !e.CommunityOnly) html.Append("<p><i>").Append(Enc(Constants.Attribution)).Append("</i></p>");
             return html.ToString();
         }
 

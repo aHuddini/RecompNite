@@ -29,7 +29,6 @@ namespace RecompNite.Library
         private static readonly Regex ReferenceLink = Pattern(@"\[([^\]]+)\]\[[^\]]*\]");
         // an address, and GitHub's " in <pull request>" before it
         private static readonly Regex Url = Pattern(@"(\s+in)?\s*<?https?://\S+", RegexOptions.IgnoreCase);
-        private static readonly Regex Tag = Pattern(@"<[^>]*>");
         private static readonly Regex Quote = Pattern(@"^\s*(>\s?)+");
         private static readonly Regex Bullet = Pattern(@"^\s*[-*+]\s+");
         private static readonly Regex Marks = Pattern(@"\*\*|__|~~|`");
@@ -46,7 +45,7 @@ namespace RecompNite.Library
         {
             if (string.IsNullOrWhiteSpace(body)) return null;
             if (body.Length > MaxBodyChars) body = body.Substring(0, MaxBodyChars);
-            try { return Lines(WithoutComments(body)); }
+            try { return Lines(WithoutTags(WithoutComments(body))); }
             catch (RegexMatchTimeoutException) { return null; }
         }
 
@@ -60,7 +59,7 @@ namespace RecompNite.Library
                 if (inCode || Heading.IsMatch(raw) || Rule.IsMatch(raw) || LinkDefinition.IsMatch(raw)) continue;
                 var line = ReferenceLink.Replace(Link.Replace(Image.Replace(raw, ""), "$1"), "$1");
                 var hadUrl = Url.IsMatch(line);
-                line = Tag.Replace(Url.Replace(line, ""), "");
+                line = Url.Replace(line, "");
                 line = Bullet.Replace(Quote.Replace(line, ""), "• ");
                 line = Emphasis.Replace(Marks.Replace(line, ""), m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
                 line = Spaces.Replace(WebUtility.HtmlDecode(line), " ").Trim();
@@ -72,6 +71,33 @@ namespace RecompNite.Library
             if (lines.Count == 0) return null;
             var text = string.Join("\n", lines);
             return text.Length <= MaxChars ? text : text.Substring(0, MaxChars - 1).TrimEnd() + "…";
+        }
+
+        // <tag ...> taken out by scanning, before the text is cut into lines: a tag may span lines, and its address
+        // must not be cut out first, taking the closing > with it. Only "<" before a letter or "/" opens one, so
+        // "a < b" stays; "<https://..>" is an address, left for the line's own handling. An unclosed one is left as text.
+        private static string WithoutTags(string text)
+        {
+            var kept = new StringBuilder(text.Length);
+            var at = 0;
+            while (true)
+            {
+                var open = text.IndexOf('<', at);
+                if (open < 0 || open + 1 >= text.Length) return kept.Append(text, at, text.Length - at).ToString();
+                var next = text[open + 1];
+                var opens = (char.IsLetter(next) || next == '/') && string.Compare(text, open + 1, "http", 0, 4, StringComparison.OrdinalIgnoreCase) != 0;
+                var close = opens ? text.IndexOf('>', open + 1) : -1;
+                // no > left at all: nothing after this can close either, so one scan, never one per "<"
+                if (opens && close < 0) return kept.Append(text, at, text.Length - at).ToString();
+                if (!opens)
+                {
+                    kept.Append(text, at, open + 1 - at);
+                    at = open + 1;
+                    continue;
+                }
+                kept.Append(text, at, open - at);
+                at = close + 1;
+            }
         }
 
         // <!-- ... --> taken out by scanning, one pass; an unclosed one takes the rest of the text with it

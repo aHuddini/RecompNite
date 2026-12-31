@@ -44,6 +44,7 @@ namespace RecompNite
         private readonly UpdateActions _updates;
         private readonly LibraryMembership _membership;
         private readonly IconBadges _badges;
+        private readonly GameDetails _details;
         // the image download cache the icon badges and the Recomps view share
         private readonly ImageFetcher _images;
         private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
@@ -77,15 +78,18 @@ namespace RecompNite
             // compressed replies: the catalog is about 3 MB gzipped against 11 MB plain
             var fetcher = new CachedFetcher(Path.Combine(dataPath, "cache"),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
+            var direct = new CachedFetcher(Path.Combine(dataPath, "cache"),
+                new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }, () => DateTime.UtcNow, userAgent);
             // Playnite's own IGDB backend, from its IGDB add-on's settings
             var igdb = new IgdbClient(fetcher, Igdb.ReadEndpoint(api.Paths.ConfigurationPath));
             var bundled = Path.Combine(Path.GetDirectoryName(typeof(RecompNitePlugin).Assembly.Location), Common.Constants.BundledFolder);
             _catalog = new CatalogService(fetcher, bundled, text => _logger.Info(text));
             _images = new ImageFetcher(Path.Combine(dataPath, "images"), new HttpClientHandler(), userAgent);
             _badges = new IconBadges(api.Database, dataPath, _images);
+            _details = new GameDetails(api.Database, api.Dialogs, _images, dataPath);
             _installs = OpenInstallStore(dataPath);
             // no automatic decompression: the download's length check compares the bytes received with Content-Length
-            var installer = new PortInstaller(new GitHubReleasesClient(fetcher),
+            var installer = new PortInstaller(new ReleasesClient(fetcher, direct),
                 new HttpClientHandler { AutomaticDecompression = DecompressionMethods.None },
                 Path.Combine(Path.GetTempPath(), "RecompNite"), userAgent);
 
@@ -106,6 +110,7 @@ namespace RecompNite
                 FindEntry = FindEntry,
                 CurrentProject = e => ProjectFor(e, out _),
                 PeekEntry = PeekEntry,
+                OpenUrl = OpenInBrowser,
                 Notify = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Info)),
                 NotifyError = text => PlayniteApi.Notifications.Add(new NotificationMessage("RecompNite-" + Guid.NewGuid(), text, NotificationType.Error)),
                 ClearUpdateNotice = appId => SaveActions.OnUi(() =>
@@ -143,6 +148,7 @@ namespace RecompNite
                     var id = global::Playnite.ImportExclusionItem.GetId(gameId, Id);
                     if (exclusions.Get(id) != null) exclusions.Remove(id);
                 },
+                IsExcluded = gameId => exclusions.Get(global::Playnite.ImportExclusionItem.GetId(gameId, Id)) != null,
                 SetFavorite = (id, on) => EditGame(id, g => g.Favorite = on),
                 SetScore = (id, score) => EditGame(id, g => g.UserScore = score)
             };
@@ -166,9 +172,9 @@ namespace RecompNite
                 LibraryCover = LibraryCover,
                 Readme = async (urls, ct) => (await fetcher.GetAsync(urls, Common.Constants.CacheMaxAge, false, ct).ConfigureAwait(false)).Body,
                 Igdb = igdb.GetScreenshotsAsync,
-                Releases = (repo, ct) => installer.GitHub.GetReleasesAsync(repo, false, ct),
+                Releases = (repo, ct) => installer.Releases.GetReleasesAsync(repo, false, ct),
                 ShowHistory = (entry, app, releases) => ReleaseHistoryWindow.Show(PlayniteApi.Dialogs, entry.Name,
-                    PillBuilder.For(entry, app, _installs.Get(app.Id), GitHubReleasesClient.Latest(releases)?.TagName), ReleaseRow.Build(releases)),
+                    PillBuilder.For(entry, app, _installs.Get(app.Id), ReleasesClient.Latest(app, releases)?.TagName), ReleaseRow.Build(releases)),
                 OpenUrl = OpenInBrowser,
                 LoadCollapsed = () => LoadSections(Path.Combine(dataPath, Common.Constants.SectionsFile)),
                 SaveCollapsed = s => SaveSections(Path.Combine(dataPath, Common.Constants.SectionsFile), s),
@@ -253,7 +259,7 @@ namespace RecompNite
         }
 
         // every RecompNite game the catalog lists gets the R block on its icon once
-        private async Task RunBadgesAsync()
+        private async Task RunBadgesAsync(Guid? renew = null)
         {
             var entries = _entries;
             if (entries == null) return;
@@ -272,7 +278,7 @@ namespace RecompNite
                 _logger.Error(ex, "Could not list the games whose icons need the RecompNite badge.");
                 return;
             }
-            await _badges.RunAsync(games, _stopping.Token).ConfigureAwait(false);
+            await _badges.RunAsync(games, _stopping.Token, renew).ConfigureAwait(false);
         }
 
         // the player's refresh choice; on the UI thread, at start and after every settings save
@@ -326,7 +332,7 @@ namespace RecompNite
 
                 var pending = await UpdateService.CheckAsync(
                     records.Where(r => projects.ContainsKey(r.AppId)).Select(r => (r, projects[r.AppId].App)).ToList(),
-                    async repo => GitHubReleasesClient.Latest(await _host.Installer.GitHub.GetReleasesAsync(repo, false, ct).ConfigureAwait(false)),
+                    app => _host.Installer.Releases.LatestAsync(app, ct),
                     (text, ex) => _logger.Warn(ex, text)).ConfigureAwait(false);
 
                 foreach (var update in pending)
@@ -403,8 +409,9 @@ namespace RecompNite
             FollowRenames(catalog);
             // curated picks are recommendations for the Recomps view: with the full list off, only the player's own games are added
             var full = LibraryBuilder.Build(catalog, curated, true);
-            var entries = _settingsViewModel.Settings.IncludeFullList ? full : new List<LibraryEntry>();
+            var entries = LibraryBuilder.ForLibrary(full, _settingsViewModel.Settings.IncludeFullList);
             SetEntries(full, catalog);
+            AnnounceNewGames(full);
             var games = new List<GameMetadata>();
             var unmapped = new SortedSet<string>();
             foreach (var entry in entries)
@@ -433,7 +440,7 @@ namespace RecompNite
             var result = await SyncGatedAsync(force).ConfigureAwait(false);
             if (result?.Loaded == true) SyncLauncher();
             // in the background: a first pass over a full list takes a while, and the settings page waits for this result
-            if (result?.Loaded == true) _ = Task.Run(RunBadgesAsync);
+            if (result?.Loaded == true) _ = Task.Run(() => RunBadgesAsync());
             return result;
         }
 
@@ -498,9 +505,12 @@ namespace RecompNite
             if (entries == null) return;
             IReadOnlyList<LauncherInstall> launcher = new LauncherInstall[0];
             var path = LauncherLibraryPath;
+            string notRead = null;
             try
             {
-                if (_settingsViewModel.Settings.SyncRecompLauncher && File.Exists(path)) launcher = LauncherLibrary.Read(File.ReadAllText(path));
+                if (!_settingsViewModel.Settings.SyncRecompLauncher) notRead = "RecompLauncher sync is off in the settings.";
+                else if (!File.Exists(path)) notRead = "RecompLauncher has no library on this PC.";
+                else launcher = LauncherLibrary.Read(File.ReadAllText(path));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -521,6 +531,7 @@ namespace RecompNite
             {
                 var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
                     id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
+                LogLauncherSync(notRead ?? LauncherLibrary.Report(launcher, plan));
                 if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
@@ -544,6 +555,7 @@ namespace RecompNite
                             var game = FindGame(entry.GameId);
                             if (game == null)
                             {
+                                if (record != null && excluded.Contains(entry.GameId)) _logger.Info("RecompLauncher: " + appId + " is not added, it is on Playnite's import exclusions.");
                                 if (record == null || excluded.Contains(entry.GameId)) continue;
                                 _installs.Keep(entry.GameId);
                                 game = db.ImportGame(GameMetadataMapper.Map(entry, project, record), this);
@@ -572,6 +584,14 @@ namespace RecompNite
                 _libraryGate.Release();
             }
         }
+
+        // a sync runs each time RecompLauncher writes its library, so the log gets a line only when it says something new
+        private void LogLauncherSync(string text)
+        {
+            if (Interlocked.Exchange(ref _launcherSyncLogged, text) != text) _logger.Info(text);
+        }
+
+        private string _launcherSyncLogged;
 
         // the project the player chose, else the installed one, else the recommended one
         private RlApp ProjectFor(LibraryEntry entry, out InstallRecord record)
@@ -609,6 +629,7 @@ namespace RecompNite
             yield return new GameMenuItem { MenuSection = Name, Description = "Release history", Action = menu => Guarded(game, (g, e) => _updates.ShowHistory(g, e, ProjectFor(e, out _), HasDelistedTag(g))) };
             if (!game.IsInstalled)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Locate existing install…", Action = _ => Guarded(game, LocateInstall) };
+            yield return new GameMenuItem { MenuSection = Name, Description = "Use RecompNite's artwork and details…", Action = _ => Guarded(game, UseDetails) };
             // only once there is a game file to change; the first Play asks for it
             var selected = _installs.SelectedProject(game.GameId);
             if (game.IsInstalled && selected != null && !string.IsNullOrEmpty(_installs.Get(selected)?.GameFilePath))
@@ -640,6 +661,28 @@ namespace RecompNite
             if (!known || record.SaveFolder != null)
                 yield return new GameMenuItem { MenuSection = Name, Description = "Set save folder…", Action = _ => _host.Saves.ChooseFolder(game) };
         }
+
+        // "@" is Playnite's Extensions menu, in desktop and fullscreen mode
+        public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args)
+        {
+            var launcher = new RecompLauncherClient(PlayniteApi);
+            if (launcher.IsInstalled) yield return new MainMenuItem { MenuSection = "@", Description = Common.Constants.FullListSourceName, Action = _ => launcher.Open() };
+        }
+
+        // One notification for the month's new games the player has not been told about; a game is told once.
+        private void AnnounceNewGames(IReadOnlyList<LibraryEntry> entries)
+        {
+            var month = Browse.NewMonth(entries.Select(Browse.Added), DateTime.UtcNow);
+            var fresh = Browse.New(entries, Browse.Added, e => e.Name, month).Select(e => e.GameId).ToList();
+            var untold = Browse.Untold(fresh, _installs.ToldNew());
+            if (untold.Count > 0)
+                PlayniteApi.Notifications.Add(new NotificationMessage(NewGamesNoticeId, "RecompNite: " + untold.Count + " new game" + (untold.Count == 1 ? "" : "s")
+                    + " added in " + month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + ". See them under New in the Recomps view.",
+                    NotificationType.Info));
+            if (untold.Count > 0 || fresh.Count != _installs.ToldNew().Count) _installs.NoteToldNew(fresh);
+        }
+
+        private const string NewGamesNoticeId = "recompnite-new-games";
 
         // RecompLauncher's play time per app id; null when it has no library or it cannot be read now
         private static IReadOnlyDictionary<string, LauncherPlay> ReadLauncherPlayed()
@@ -800,7 +843,8 @@ namespace RecompNite
                         await RemoveFromViewAsync(game, entry);
                         break;
                     case BrowseAction.Install:
-                        PlayniteApi.InstallGame(game?.Id ?? await AddFromViewAsync(entry));
+                        if (game != null) PlayniteApi.InstallGame(game.Id);
+                        else await AddAndInstallAsync(entry);
                         break;
                     case BrowseAction.Play:
                         if (game != null) PlayniteApi.StartGame(game.Id);
@@ -837,8 +881,26 @@ namespace RecompNite
         private async Task<Guid> AddFromViewAsync(LibraryEntry entry)
         {
             var id = await Gated(() => _membership.Add(entry));
-            _ = Task.Run(RunBadgesAsync);
+            _ = Task.Run(() => RunBadgesAsync());
             return id;
+        }
+
+        // Playnite installs only library games, so the game is added first, and taken out again when the player cancels or
+        // the install fails. InstallGame returns once Playnite has handled the outcome; its own cancel handler needs the
+        // game to still be there, so it is not removed from the cancel event. The badge waits for the outcome too.
+        private async Task AddAndInstallAsync(LibraryEntry entry)
+        {
+            var (id, undo) = await Gated(() => _membership.AddForInstall(entry));
+            PlayniteApi.InstallGame(id);
+            var game = PlayniteApi.Database.Games.Get(id);
+            if (game == null) return;
+            // still installing: another add-on's install action, which runs on after this
+            if (game.IsInstalled || game.IsInstalling) _ = Task.Run(() => RunBadgesAsync());
+            else await Gated(() =>
+            {
+                undo();
+                return true;
+            });
         }
 
         // never for an installed game (the view offers no Remove then); asks first
@@ -860,7 +922,7 @@ namespace RecompNite
         {
             try
             {
-                if (await Gated(set)) _ = Task.Run(RunBadgesAsync);
+                if (await Gated(set)) _ = Task.Run(() => RunBadgesAsync());
             }
             catch (Exception ex)
             {
@@ -896,6 +958,12 @@ namespace RecompNite
             if (record == null) return;
             _installs.SelectProject(game.GameId, app.Id);
             SetInstalled(game, record);
+            UseDetails(game, entry);
+        }
+
+        private void UseDetails(Game game, LibraryEntry entry)
+        {
+            if (_details.Replace(game, entry, ProjectFor(entry, out _))) _ = Task.Run(() => RunBadgesAsync(game.Id));
         }
 
         private void SetInstalled(Game game, InstallRecord record)
@@ -1026,6 +1094,16 @@ namespace RecompNite
                     g.TagIds.RemoveAll(id => db.Tags.Get(id)?.Name == Common.Constants.DelistedTag);
                     db.Games.Update(g);
                 }
+
+                using (db.BufferedUpdate())
+                    foreach (var g in mine.Except(remove))
+                    {
+                        var entry = PeekEntry(g.GameId);
+                        var links = entry == null ? null : GameMetadataMapper.CorrectedLinks(g.Links, entry, ProjectFor(entry, out _));
+                        if (links == null) continue;
+                        g.Links = new System.Collections.ObjectModel.ObservableCollection<Link>(links);
+                        db.Games.Update(g);
+                    }
                 return remove.Count;
             }
             catch (Exception ex)

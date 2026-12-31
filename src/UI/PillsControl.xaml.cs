@@ -34,10 +34,10 @@ namespace RecompNite.UI
         private static readonly Brush Info = Frozen(0x15, 0x65, 0xC0);
         private static readonly Brush Warn = Frozen(0x9A, 0x5B, 0x00);
         private static readonly Brush Bad = Frozen(0xC6, 0x28, 0x28);
-
+        // takes the pill or its kind
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            switch (value as PillKind?)
+            switch ((value as Pill)?.Kind ?? value as PillKind?)
             {
                 case PillKind.Good: return Good;
                 case PillKind.Info: return Info;

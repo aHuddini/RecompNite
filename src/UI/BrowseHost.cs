@@ -56,7 +56,7 @@ namespace RecompNite.UI
         public Func<IReadOnlyList<string>, CancellationToken, Task<string>> Readme { get; set; }
         // a game's screenshots on IGDB, by its IGDB id; throws when IGDB can't be reached and nothing is cached
         public Func<long, CancellationToken, Task<IReadOnlyList<RecompNite.Net.IgdbImage>>> Igdb { get; set; }
-        // a port's GitHub releases, cached, by its repo; throws when GitHub can't be reached and nothing is cached
+        // a port's releases, cached, by its repo; throws when its host can't be reached and nothing is cached
         public Func<string, CancellationToken, Task<IReadOnlyList<RecompNite.Net.GhRelease>>> Releases { get; set; }
         // the release history window of a port, from the releases already fetched
         public Action<LibraryEntry, RlApp, IReadOnlyList<RecompNite.Net.GhRelease>> ShowHistory { get; set; }

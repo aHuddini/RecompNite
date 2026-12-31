@@ -43,8 +43,79 @@ namespace RecompNite.Tests.Library
             Assert.That(meta.IsInstalled, Is.False);
             Assert.That(meta.CoverImage.Path, Does.StartWith("https://"));
             Assert.That(meta.Tags.OfType<MetadataNameProperty>().Select(t => t.Name), Does.Contain("RecompNite: Great"));
-            Assert.That(meta.Links.Select(l => l.Name), Does.Contain("RecompLauncher"));
+            Assert.That(meta.Links.Single(l => l.Name == "RecompLauncher").Url, Is.EqualTo("https://recomplauncher.com/game/opentricky"));
             Assert.That(meta.Description, Does.Contain("What you need").And.Not.Contain(Common.Constants.Attribution));
+        }
+
+        [Test]
+        public void Map_CommunityOnly_IsNotCreditedToRecompLauncher()
+        {
+            var (entry, project) = Tricky(false);
+            foreach (var p in entry.Projects) p.Community = true;
+
+            var meta = GameMetadataMapper.Map(entry, project, null);
+
+            Assert.That(((MetadataNameProperty)meta.Source).Name, Is.EqualTo("Community Discovered"));
+            Assert.That(meta.Description, Does.Not.Contain("Catalog data from RecompLauncher"));
+            Assert.That(meta.Links.Select(l => l.Name), Does.Not.Contain("RecompLauncher"));
+        }
+
+        [Test]
+        public void LauncherPage_GameOfACollection_IsItsOwn_OnlyForThatCollection()
+        {
+            var halo = new RlSubGame { Id = "halo" };
+            var collection = new RlApp { Id = "chupathingyce", Games = new System.Collections.Generic.List<RlSubGame> { halo } };
+            var entry = new LibraryEntry { SubGame = halo };
+
+            Assert.That(GameMetadataMapper.LauncherPage(entry, collection), Is.EqualTo("https://recomplauncher.com/game/chupathingyce--halo"));
+            Assert.That(GameMetadataMapper.LauncherPage(entry, new RlApp { Id = "other-port" }), Is.EqualTo("https://recomplauncher.com/game/other-port"));
+        }
+
+        [Test]
+        public void CorrectedLinks_ReplacesOnlyTheOldHomePageLink()
+        {
+            var (entry, project) = Tricky(true);
+            var own = new Link("RecompLauncher", "https://recomplauncher.com/all");
+            var links = new[] { new Link("Project", "https://github.com/a/b"), new Link("RecompLauncher", "https://recomplauncher.com"), own };
+
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url),
+                Is.EqualTo(new[] { "https://github.com/a/b", "https://recomplauncher.com/game/opentricky", "https://recomplauncher.com/all" }));
+            Assert.That(GameMetadataMapper.CorrectedLinks(new[] { own }, entry, project), Is.Null);
+
+            project.Community = true;
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url), Does.Not.Contain("https://recomplauncher.com"));
+        }
+
+        [Test]
+        public void CorrectedLinks_GitLabPort_ProjectLinkLeavesGitHub()
+        {
+            var (entry, project) = Tricky(true);
+            project.Repo = "gitlab:g/p";
+            var links = new[] { new Link("Project", "https://github.com/g/p"), new Link("Mine", "https://github.com/g/p") };
+
+            Assert.That(GameMetadataMapper.CorrectedLinks(links, entry, project).Select(l => l.Url),
+                Is.EqualTo(new[] { "https://gitlab.com/g/p", "https://github.com/g/p" }));
+        }
+
+        [Test]
+        public void CopyText_ReplacesOnlyWhatTheCatalogStates()
+        {
+            var (entry, project) = Tricky(true);
+            entry.Title = null;
+            var details = GameMetadataMapper.Map(entry, project, null);
+            details.ReleaseDate = null;
+            var game = new Game("ssx tricky (old)")
+            {
+                Description = "mine", ReleaseDate = new ReleaseDate(2001), CommunityScore = 40, UserScore = 90, Favorite = true, Playtime = 60,
+                Links = new System.Collections.ObjectModel.ObservableCollection<Link> { new Link("Guide", "https://example.org/guide"), new Link("Project", "https://example.org/old") }
+            };
+
+            GameMetadataMapper.CopyText(details, game);
+
+            Assert.That((game.Name, game.Description), Is.EqualTo((details.Name, details.Description)));
+            Assert.That((game.ReleaseDate, game.CommunityScore), Is.EqualTo(((ReleaseDate?)new ReleaseDate(2001), (int?)40)));
+            Assert.That((game.UserScore, game.Favorite, game.Playtime), Is.EqualTo(((int?)90, true, 60ul)));
+            Assert.That(game.Links.Select(l => l.Name), Is.EquivalentTo(details.Links.Select(l => l.Name).Concat(new[] { "Guide" })));
         }
 
         [Test]
@@ -119,6 +190,28 @@ namespace RecompNite.Tests.Library
         }
 
         [Test]
+        public void Description_Tiles_LabelEveryFact_AndIgdbRatesTheGame()
+        {
+            var (entry, project) = Tricky(true);
+            project.About = new RlAbout
+            {
+                Released = "2000-04-27", Developer = "Nintendo EAD", Publisher = "Nintendo", Genres = new System.Collections.Generic.List<string> { "Puzzle", "Adventure" },
+                Series = "The Legend of Zelda", Modes = new System.Collections.Generic.List<string> { "Single player" }, Rating = 87.6,
+                Url = "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask"
+            };
+
+            var d = GameDescription.For(entry, project);
+
+            Assert.That(d.Tiles.Select(t => t.Label + ": " + t.Value), Is.EqualTo(new[]
+            {
+                "Released: 2000", "Developer: Nintendo EAD", "Publisher: Nintendo", "Genres: Puzzle, Adventure", "Series: The Legend of Zelda", "Modes: Single player"
+            }));
+            Assert.That((d.Rating.Score, d.Rating.Source, d.Rating.Url), Is.EqualTo(("88", "IGDB", "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask")));
+            project.About.Url = "http://elsewhere.example/x";
+            Assert.That(GameDescription.For(entry, project).Rating.Url, Is.Null);
+        }
+
+        [Test]
         public void Description_MissingFieldsAreNull_FactsSkipWhatIsMissing()
         {
             var (entry, project) = Tricky(true);
@@ -130,6 +223,8 @@ namespace RecompNite.Tests.Library
 
             Assert.That(d.Summary, Is.Null);
             Assert.That(d.Facts, Is.EqualTo("SSX"));
+            Assert.That(d.Tiles.Select(t => t.Label), Is.EqualTo(new[] { "Series" }));
+            Assert.That(d.Rating, Is.Null);
             Assert.That(d.HasAbout, Is.True);
             Assert.That(d.Blurb, Is.Null);
             Assert.That(d.Features, Is.EqualTo(new[] { "a", "b" }));

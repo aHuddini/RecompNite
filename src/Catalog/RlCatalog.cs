@@ -42,7 +42,9 @@ namespace RecompNite.Catalog
         [JsonProperty("name")] public string Name { get; set; }
         [JsonProperty("game")] public string Game { get; set; }
         [JsonProperty("origin")] public string Origin { get; set; }
+        // "owner/name" on GitHub; the parser puts the host in front of any other (see RepoAddress)
         [JsonProperty("repo")] public string Repo { get; set; }
+        [JsonProperty("host")] public string Host { get; set; }
         // who makes the port, as the catalog names them
         [JsonProperty("author")] public string Author { get; set; }
         [JsonProperty("version")] public string Version { get; set; }
@@ -51,6 +53,8 @@ namespace RecompNite.Catalog
         // the port's latest release, to the second (UTC), and its first; the port's dates, never the game's
         [JsonProperty("released_at")] public string ReleasedAt { get; set; }
         [JsonProperty("first")] public string First { get; set; }
+        // the day RecompLauncher added the port to its catalog
+        [JsonProperty("added")] public string Added { get; set; }
         // the title this app belongs to, null when it has none
         [JsonProperty("title")] public string Title { get; set; }
         [JsonProperty("stars")] public int Stars { get; set; }
@@ -80,6 +84,12 @@ namespace RecompNite.Catalog
         // the app's embedded launch manifest
         [JsonProperty("launcher")] public RlManifest Launcher { get; set; }
         [JsonProperty("games")] public List<RlSubGame> Games { get; set; }
+        // RecompHaven's entry for the same repository, null when it lists none
+        [JsonIgnore] public HavenProject Haven { get; set; }
+        // from the owner's list of suggested ports, not from this catalog
+        [JsonIgnore] public bool Community { get; set; }
+        // its page on Quiver, where players report how it runs; null when the entry names none
+        [JsonIgnore] public string QuiverUrl { get; set; }
     }
 
     public class RlFile
@@ -107,6 +117,9 @@ namespace RecompNite.Catalog
         [JsonProperty("publisher")] public string Publisher { get; set; }
         [JsonProperty("genres"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Genres { get; set; }
         [JsonProperty("series")] public string Series { get; set; }
+        [JsonProperty("modes"), JsonConverter(typeof(LenientStringListConverter))] public List<string> Modes { get; set; }
+        // the game's rating on IGDB, out of 100
+        [JsonProperty("rating")] public double? Rating { get; set; }
     }
 
     public class RlBoot

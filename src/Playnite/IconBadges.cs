@@ -31,7 +31,7 @@ namespace RecompNite.Playnite
         private readonly string _mapFile;
         private readonly string _workDir;
         private readonly ImageFetcher _images;
-        private int _running;
+        private readonly SemaphoreSlim _running = new SemaphoreSlim(1);
 
         // images: the download cache shared with the Recomps view
         public IconBadges(IGameDatabaseAPI db, string dataPath, ImageFetcher images)
@@ -42,15 +42,17 @@ namespace RecompNite.Playnite
             _images = images;
         }
 
-        // games: Playnite id with the catalog's icon and cover links. A pass already running makes this one a no-op.
-        public async Task RunAsync(IReadOnlyList<(Guid Id, string Icon, string Cover)> games, CancellationToken ct)
+        // games: Playnite id with the catalog's icon and cover links. A pass already running makes this one a no-op, unless
+        // it is for a game whose icon was just replaced (renew): that one waits its turn, and the icon counts as not badged.
+        public async Task RunAsync(IReadOnlyList<(Guid Id, string Icon, string Cover)> games, CancellationToken ct, Guid? renew = null)
         {
-            if (Interlocked.Exchange(ref _running, 1) == 1) return;
+            if (!await _running.WaitAsync(renew == null ? 0 : Timeout.Infinite, ct).ConfigureAwait(false)) return;
             try
             {
                 var map = LoadMap();
                 // an unreadable map would badge again icons the player has since changed
                 if (map == null) return;
+                if (renew != null) map.Remove(renew.Value);
                 var current = games.Select(g => (g.Id, g.Icon, g.Cover, _db.Games.Get(g.Id)?.Icon)).ToList();
                 IReadOnlyList<(Guid Id, IReadOnlyList<string> Sources)> jobs = null;
                 // recognising a first-style badge decodes the icon file, which WPF does on an STA thread
@@ -100,7 +102,7 @@ namespace RecompNite.Playnite
                 }
                 finally
                 {
-                    if (badged > 0) SaveMap(map);
+                    if (badged > 0 || renew != null) SaveMap(map);
                 }
             }
             catch (Exception ex)
@@ -109,7 +111,7 @@ namespace RecompNite.Playnite
             }
             finally
             {
-                Volatile.Write(ref _running, 0);
+                _running.Release();
             }
         }
 

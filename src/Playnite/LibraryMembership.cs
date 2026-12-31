@@ -17,6 +17,7 @@ namespace RecompNite.Playnite
         public Action<Guid> Delete { get; set; }
         public Action<LibraryEntry> Exclude { get; set; }
         public Action<string> Include { get; set; }
+        public Func<string, bool> IsExcluded { get; set; }
         // Playnite's own Favorite and UserScore (0 to 100, null for none) on a library game
         public Action<Guid, bool> SetFavorite { get; set; }
         public Action<Guid, int?> SetScore { get; set; }
@@ -41,6 +42,24 @@ namespace RecompNite.Playnite
             Include(entry.GameId);
             _installs.Keep(entry.GameId);
             return Find(entry.GameId) ?? Import(entry);
+        }
+
+        // Adds a game not in the library so Playnite can install it. Undo, for an install that came to nothing, leaves
+        // things as they were: a game the player had taken out goes back on the import exclusions, so no sync adds it.
+        public (Guid Id, Action Undo) AddForInstall(LibraryEntry entry)
+        {
+            // a sync may have added it a moment ago; then it is not this install's to take out
+            var there = Find(entry.GameId);
+            if (there != null) return (there.Value, () => { });
+            var excluded = IsExcluded(entry.GameId);
+            var kept = _installs.Kept().Contains(entry.GameId);
+            var id = Add(entry);
+            return (id, () =>
+            {
+                if (excluded) Exclude(entry);
+                if (!kept) _installs.Unkeep(entry.GameId);
+                Delete(id);
+            });
         }
 
         // the caller makes sure the game is not installed

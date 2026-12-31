@@ -9,6 +9,9 @@ namespace RecompNite.Common
         public const string CatalogUrl = "https://recomplauncher.com/pc-catalog.json";
         // a daily copy kept by this repo's catalog-mirror workflow; asked only when RecompLauncher cannot answer
         public const string CatalogMirrorUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/catalog-mirror/pc-catalog.json";
+        // RecompHaven's whole list, a script around one JSON array; the mirror keeps a daily copy as for the catalog
+        public const string RecompHavenUrl = "https://recomphaven.com/data/recomps.js";
+        public const string RecompHavenMirrorUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/catalog-mirror/recomps.js";
         public const string CuratedUrl = "https://raw.githubusercontent.com/aHuddini/RecompNite/main/catalog/curated.json";
         public const string GitHubApiBase = "https://api.github.com";
 
@@ -33,6 +36,7 @@ namespace RecompNite.Common
         public const string BundledFolder = "catalog";
         public const string BundledCatalogFile = "pc-catalog.json";
         public const string BundledCuratedFile = "curated.json";
+        public const string BundledHavenFile = "recomps.js";
         // tile-size covers: the curated games' inside BundledFolder, the rest in the add-on's data folder as seen
         public const string ThumbnailFolder = "thumbs";
         // inside BundledFolder: RecompNite's own case-top strips, <origin>.png, for platforms the catalog has none for
@@ -56,6 +60,8 @@ namespace RecompNite.Common
         public const string LauncherProgram = "RecompLauncher.exe";
         // what its own desktop and Steam shortcuts pass: it plays the game and stays open until the game closes
         public const string LauncherPlayArgument = "--play";
+        // what its own Steam entry passes; a copy already open comes to the front and switches
+        public const string LauncherBigPictureArgument = "--bigpicture";
 
         #endregion
 
@@ -63,6 +69,8 @@ namespace RecompNite.Common
 
         public const string CuratedSourceName = "RecompNite";
         public const string FullListSourceName = "RecompLauncher";
+        public const string HavenSourceName = "RecompHaven";
+        public const string CommunitySourceName = CommunitySection;
 
         #endregion
 
@@ -74,19 +82,26 @@ namespace RecompNite.Common
 
         // the Recomps view's section headings
         public const string InstalledSection = "Installed";
+        public const string NewSection = "New games added";
         public const string CuratedSection = "Curated";
+        public const string CommunitySection = "Community Discovered";
         public const string YoursSection = "Updates for your games";
         public const string RecentSection = "Recently updated";
         public const string AllGamesSection = "All games";
 
+        // a community port neither RecompLauncher nor RecompHaven lists
+        public const string UnscannedLabel = "Unscanned";
+        public const string UnscannedWarning = "Not scanned or tested by RecompNite. Check the project yourself before installing.";
+
         // the Recomps view's credit links
         public const string RecompLauncherSite = "https://recomplauncher.com";
         public const string RecompLauncherRepo = "https://github.com/elripalda/RecompLauncher";
+        public const string RecompHavenSite = "https://recomphaven.com";
         // the pinned issue that collects port and source suggestions, and the add-on bug form (the version goes after it)
         public const string SuggestionsUrl = "https://github.com/aHuddini/RecompNite/issues/1";
         public const string BugReportUrl = "https://github.com/aHuddini/RecompNite/issues/new?template=bug.yml&version=";
 
-        public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com)";
+        public const string Attribution = "Catalog data from RecompLauncher (recomplauncher.com); grades from RecompHaven (recomphaven.com)";
 
         #endregion
     }

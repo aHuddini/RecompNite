@@ -15,6 +15,7 @@ namespace RecompNite.Install
     {
         public string Id { get; set; }
         public string Tag { get; set; }
+        // null when the library names none
         public string Folder { get; set; }
         // relative to Folder; null when RecompLauncher left it to the manifest
         public string Program { get; set; }
@@ -46,6 +47,9 @@ namespace RecompNite.Install
         // RecompLauncher's play time totals to remember as counted, once Played is in Playnite
         public Dictionary<string, long> Counted { get; } = new Dictionary<string, long>();
 
+        // installs not picked up, and why; for the log only
+        public List<(string Id, string Reason)> Skipped { get; } = new List<(string, string)>();
+
         public bool IsEmpty => Put.Count == 0 && Drop.Count == 0 && Counted.Count == 0;
     }
 
@@ -65,14 +69,12 @@ namespace RecompNite.Install
             foreach (var property in installed.Properties())
             {
                 if (!(property.Value is JObject o)) continue;
-                var folder = Text(o["path"]);
-                if (folder == null) continue;
                 var tag = Text(o["tag"]);
                 list.Add(new LauncherInstall
                 {
                     Id = Text(o["id"]) ?? property.Name,
                     Tag = tag,
-                    Folder = folder,
+                    Folder = Text(o["path"]),
                     Program = Text(o["exe"]),
                     GameFile = Text((o["setup_inputs"] as JObject)?["game"]),
                     SetUp = tag != null && Text(o["set_up"]) == tag,
@@ -132,15 +134,16 @@ namespace RecompNite.Install
             foreach (var install in launcher)
             {
                 var project = string.IsNullOrEmpty(install.Id) ? null : app(install.Id);
-                if (project == null || kept.Contains(install.Id)) continue;
+                if (project == null) { plan.Skipped.Add((install.Id, "RecompNite does not list it")); continue; }
+                if (kept.Contains(install.Id)) continue;
                 mine.TryGetValue(install.Id, out var existing);
-                if (existing != null && !existing.Launcher) continue;
+                if (existing != null && !existing.Launcher) { plan.Skipped.Add((install.Id, "installed with RecompNite")); continue; }
 
                 var folder = InstallPaths.Full(install.Folder)?.TrimEnd(Path.DirectorySeparatorChar);
-                if (folder == null || !folderExists(folder)) continue;
+                if (folder == null || !folderExists(folder)) { plan.Skipped.Add((install.Id, "its folder is missing")); continue; }
                 var relative = install.Program == null ? null : InstallPaths.RelativeInside(folder, Combine(folder, install.Program));
                 relative = relative ?? program(project, folder);
-                if (relative == null) continue;
+                if (relative == null) { plan.Skipped.Add((install.Id, "its program was not found")); continue; }
 
                 var record = existing?.Copy() ?? new InstallRecord { AppId = install.Id, Kind = DownloadKind.Archive };
                 record.Folder = folder;
@@ -166,6 +169,15 @@ namespace RecompNite.Install
             }
             plan.Drop.AddRange(records.Where(r => r.Launcher && !kept.Contains(r.AppId)).Select(r => r.AppId));
             return plan;
+        }
+
+        // What the log says of a sync. Ids and reasons only: players post their logs, and folders can hold their names.
+        public static string Report(IReadOnlyList<LauncherInstall> launcher, LauncherSyncPlan plan)
+        {
+            var skipped = new HashSet<string>(plan.Skipped.Select(s => s.Id));
+            var picked = launcher.Select(i => i.Id).Where(id => !skipped.Contains(id)).ToList();
+            return "RecompLauncher lists " + launcher.Count + " installed. Picked up: " + (picked.Count == 0 ? "none" : string.Join(", ", picked))
+                + ". Skipped: " + (plan.Skipped.Count == 0 ? "none" : string.Join(", ", plan.Skipped.Select(s => s.Id + " (" + s.Reason + ")"))) + ".";
         }
 
         private static bool Same(InstallRecord a, InstallRecord b) =>

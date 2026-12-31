@@ -43,6 +43,10 @@ namespace RecompNite.UI
         public DateTime? Updated { get; private set; }
         // in the Recently updated section: the pills and how long ago
         public IReadOnlyList<Pill> RecentPills { get; private set; }
+        // when the game was first listed, UTC; null when none is dated
+        public DateTime? Added { get; private set; }
+        // in the New games section: the pills and the day it was added
+        public IReadOnlyList<Pill> NewPills { get; private set; }
         // the platform's case-top strip for the cover; null when the platform has none
         public PlatformLabel Label { get; private set; }
         public string Name => Entry.Name;
@@ -85,7 +89,9 @@ namespace RecompNite.UI
             Updated = Browse.Updated(entry);
             // first: it is what those shelves are about, and a pill that would wrap is the one left out
             RecentPills = Updated == null ? Pills
-                : new[] { new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral } }.Concat(Pills).ToList();
+                : PillBuilder.Lead(new Pill { Text = Browse.UpdatedAgo(Updated.Value, host.Now()), Kind = PillKind.Neutral }, Pills);
+            Added = Browse.Added(entry);
+            NewPills = Added == null ? Pills : PillBuilder.Lead(new Pill { Text = Browse.AddedOn(Added.Value), Kind = PillKind.Good }, Pills);
             OnPropertyChanged(string.Empty);
             return !first && oldPictures != CoverUrl + " " + IconUrl;
         }
@@ -304,6 +310,8 @@ namespace RecompNite.UI
         private IReadOnlyList<BrowseLine<BrowseTile>> _lines = new List<BrowseLine<BrowseTile>>();
         private int _perRow = 1;
         private string _search = "";
+        // the month the New games section and filter show
+        private DateTime _newMonth;
         private string _origin = "";
         private BrowseShow _show;
         private BrowseTile _current;
@@ -456,7 +464,9 @@ namespace RecompNite.UI
         {
             var origin = _origin.Length == 0 ? null : _origin;
             // curated first already, so the curated section is the start of the list
-            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin, t.Favorite)).ToList();
+            _newMonth = Browse.NewMonth(_all.Select(t => t.Added), _host.Now());
+            var shown = _all.Where(t => Browse.Matches(t.Entry, t.InLibrary, t.Installed, _search, _show, origin, t.Favorite,
+                Browse.InMonth(t.Added, _newMonth))).ToList();
             if (!force && shown.SequenceEqual(_shown)) return;
             _shown = shown;
             BuildRows();
@@ -476,7 +486,8 @@ namespace RecompNite.UI
             var onePlatform = _origin.Length > 0;
             _installed = Installed();
             _yours = Yours();
-            var sections = Browse.Group(_installed, _shown.Where(t => t.Entry.IsCurated).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
+            var sections = Browse.Group(_installed, Browse.New(_shown, t => t.Added, t => t.Name, _newMonth), Browse.NewHeader(_newMonth),
+                _shown.Where(t => t.Entry.IsCurated).ToList(), Browse.ByName(_shown.Where(t => t.Entry.HasCommunity), t => t.Name).ToList(), _yours, Browse.Recent(_shown, t => t.Updated, t => t.Name),
                 Browse.ByName(_shown, t => t.Name).ToList(), t => t.Entry.Origin, PlatformHeading, onePlatform);
             Rows = Browse.Sections(sections, _perRow, key => Browse.IsCollapsed(key, _choices), key => Browse.IsExpanded(key, _choices), onePlatform);
             if (HasGames) Rows = new[] { new BrowseRow<BrowseTile> { Key = DashboardKey, Dashboard = true } }.Concat(Rows).ToList();
@@ -489,7 +500,7 @@ namespace RecompNite.UI
         private IReadOnlyList<BrowseTile> Installed() => Browse.ByName(_shown.Where(t => t.Installed), t => t.Name).ToList();
 
         private IReadOnlyList<BrowseTile> Yours() =>
-            Browse.Yours(_shown, t => t.Updated, t => t.Name, t => t.InLibrary, t => t.Entry.IsCurated, _host.Now());
+            Browse.Yours(_shown, t => t.Updated, t => t.Name, t => t.InLibrary, _host.Now());
 
         // the dashboard's figures: the whole catalog and library, whatever the filters
         private void CountStats()
@@ -508,8 +519,16 @@ namespace RecompNite.UI
         // a link on the dashboard, in the default browser; only RecompLauncher's own sites
         public void Visit(string url)
         {
-            var safe = SafeUrl.Https(url, "recomplauncher.com", "github.com");
+            var safe = SafeUrl.Https(url, "recomplauncher.com", "github.com", "recomphaven.com", "igdb.com");
             if (safe != null) _host.OpenUrl?.Invoke(safe);
+        }
+
+        // The port's project page. Some projects run their own server, so no list of hosts can hold it; the address is
+        // built from checked parts (see RepoAddress).
+        public void VisitProject()
+        {
+            var url = _details?.Project?.RepoUrl;
+            if (url != null) _host.OpenUrl?.Invoke(url);
         }
 
         // the platform's name from the catalog, else its short name
@@ -607,11 +626,11 @@ namespace RecompNite.UI
         }
 
         // The Port tab's update history, fetched once that tab shows a port (never for tiles or the whole catalog);
-        // offline or rate-limited it just stays away
+        // offline or rate-limited it just stays away. A project's own server is not contacted just for looking at its port.
         private async void LoadHistory(BrowseDetails details)
         {
             var repo = details.Project.App.Repo;
-            if (!details.IsPort || _host.Releases == null || details.HistoryKey == repo) return;
+            if (!details.IsPort || _host.Releases == null || details.HistoryKey == repo || RepoAddress.Parse(repo)?.Host == RepoHost.Forgejo) return;
             details.HistoryKey = repo;
             details.History = null;
             details.Releases = null;

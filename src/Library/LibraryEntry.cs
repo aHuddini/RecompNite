@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using RecompNite.Catalog;
 using RecompNite.Curated;
 
@@ -17,5 +18,8 @@ namespace RecompNite.Library
         public RlSubGame SubGame { get; set; }
         public IReadOnlyList<RlApp> Projects { get; set; }
         public string DefaultProjectId { get; set; }
+        public bool HasCommunity => Projects.Any(p => p.Community);
+        // no catalog lists a port of it
+        public bool CommunityOnly => Projects.All(p => p.Community);
     }
 }

@@ -28,15 +28,14 @@ namespace RecompNite.Library
             var pills = new List<Pill>();
             void Add(string text, PillKind kind, string tip = null) => pills.Add(new Pill { Text = text, Kind = kind, Tooltip = tip });
 
-            Add(e.IsCurated ? "Curated" : Constants.FullListSourceName, e.IsCurated ? PillKind.Good : PillKind.Neutral,
-                e.IsCurated ? "Picked by RecompNite" : "From the RecompLauncher catalog");
+            // the sources' own scores are badges beside the pills (ScoreBadges)
+            if (e.IsCurated) Add("Curated", PillKind.Good, "Picked by RecompNite");
 
-            if (project.Id == e.DefaultProjectId) Add("Recommended", PillKind.Good, RecommendedReason(e) ?? "The project RecompNite suggests for this game");
+            // picked for want of another, a community port is not a recommendation
+            if (project.Id == e.DefaultProjectId && !project.Community) Add("Recommended", PillKind.Good, RecommendedReason(e) ?? "The project RecompNite suggests for this game");
 
             var rating = Rating(e);
             if (rating != null) pills.Add(rating);
-            var players = Players(e);
-            if (players != null) pills.Add(players);
 
             pills.Add(Ai(e, project));
 
@@ -50,6 +49,7 @@ namespace RecompNite.Library
                 Add("Checked", PillKind.Good, installed != null ? "The installed download matched the catalog checksum"
                     : "The download is checked against the catalog checksum");
             if (scan == ScanVerdict.Block) pills.Add(ScanRed());
+            else if (ScanPolicy.Unvetted(project)) pills.Add(Unscanned());
             else if (scan == ScanVerdict.Warn) Add("Scan: not clear", PillKind.Warn, "This download has no clear malware scan result");
 
             var status = (project.Status ?? "").Trim();
@@ -66,7 +66,7 @@ namespace RecompNite.Library
             return pills;
         }
 
-        // what a tile shows: the platform the port comes from, "Flagged" when the scan flagged the project's download,
+        // what a tile shows: "Unscanned" on a port nobody has checked, the platform the port comes from, "Flagged" when the scan flagged the project's download,
         // then "Update" when there is one. In the library and installed are the cover's corner badge. The tile drops a
         // pill that does not fit, so Flagged wins over Update. Ratings and AI use are in the panel.
         // label: the platform's case-top strip, which replaces the platform pill once the cover shows it
@@ -74,6 +74,7 @@ namespace RecompNite.Library
             PlatformLabel label = null)
         {
             var pills = new List<Pill>();
+            if (ScanPolicy.Unvetted(project)) pills.Add(Unscanned());
             var platform = PlatformMap.ShortName(e.Origin);
             if (platform != null) pills.Add(new Pill { Text = platform, Kind = PillKind.Neutral, Tooltip = string.IsNullOrWhiteSpace(platformName) ? null : platformName, Label = label });
             if (ScanPolicy.Evaluate(project) == ScanVerdict.Block)
@@ -86,14 +87,17 @@ namespace RecompNite.Library
                 pills.Add(new Pill { Text = "Update", Kind = PillKind.Info, Tooltip = latestTag });
             return pills;
         }
+
+        // a shelf's own pill ("Updated today") goes first, because the tile drops a pill that does not fit; Unscanned stays ahead of it
+        public static IReadOnlyList<Pill> Lead(Pill lead, IReadOnlyList<Pill> pills)
+        {
+            var list = pills.ToList();
+            list.Insert(list.Count > 0 && list[0].Text == Constants.UnscannedLabel ? 1 : 0, lead);
+            return list;
+        }
+
         private static Pill Rating(LibraryEntry e) => string.IsNullOrWhiteSpace(e.Curated?.Rating) ? null
             : new Pill { Text = e.Curated.Rating.Trim(), Kind = PillKind.Info, Tooltip = "Rated by RecompNite" };
-
-        private static Pill Players(LibraryEntry e)
-        {
-            var score = PlayerScore.Parse(e.Title?.Why);
-            return score == null ? null : new Pill { Text = score + "% positive on RecompLauncher", Kind = PillKind.Info, Tooltip = "Player rating from RecompLauncher" };
-        }
 
         // neutral only when not stated
         private static Pill Ai(LibraryEntry e, RlApp project)
@@ -105,6 +109,8 @@ namespace RecompNite.Library
                 Kind = ai.Source == AiSource.NotStated ? PillKind.Neutral : ai.Uses.Count == 0 ? PillKind.Good : PillKind.Info
             };
         }
+
+        private static Pill Unscanned() => new Pill { Text = Constants.UnscannedLabel, Kind = PillKind.Warn, Tooltip = Constants.UnscannedWarning };
 
         private static Pill ScanRed() => new Pill { Text = "Scan: red", Kind = PillKind.Bad, Tooltip = "The malware scan flagged this download" };
 

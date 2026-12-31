@@ -22,10 +22,11 @@ namespace RenderBrowse
 {
     // Builds the Recomps view from the repo's catalog snapshot with a made-up library state and writes <prefix>-default,
     // -strips (In library: the platforms' case-top strips on the covers), -swiped (a touchpad swipe sent to the window), -search, -showall, -platform, -details(-zelda) (About tab),
-    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
+    // -manage (an installed game's Manage menu open), -nomatch (a search that finds nothing), -new (the New filter), -recent (the Recently updated shelf, the clock fixed a few hours after the snapshot's newest release), -shelves (Updates for
     // your games with Recently updated below it), -port-many, -added (the same panel once in the library), -favorited (♥ and four stars on a game not in the library),
     // -favorites (the Favorites filter), -history (Port tab: the port's release data and update history), -norelease (a
-    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details
+    // port with neither), -port-single, -shot, -narrow (1000x800 at 150%), -narrow-details, -narrow-port (its Port tab scrolled down), -about-lower and
+    // -port-lower (the About and Port tabs scrolled down)
     // and -wrap (760 wide) .png. Covers and README screenshots download; offline the tiles stay plain.
     // dotnet run -c Release --project tools/RenderBrowse -- [output folder, default scripts/out] [prefix, default sidebar]
     public static class Program
@@ -43,6 +44,9 @@ namespace RenderBrowse
 
             var catalog = CatalogParser.Parse(File.ReadAllText(Path.Combine(root, "catalog", "pc-catalog.json")));
             var curated = JsonConvert.DeserializeObject<CuratedList>(File.ReadAllText(Path.Combine(root, "catalog", "curated.json")));
+            CommunityPorts.Merge(catalog, curated.Community);
+            var haven = Path.Combine(root, "catalog", "recomps.js");
+            if (File.Exists(haven)) RecompHaven.Attach(catalog, RecompHaven.Parse(File.ReadAllText(haven)));
             var entries = LibraryBuilder.Build(catalog, curated, true);
             Console.WriteLine(entries.Count + " games");
 
@@ -67,7 +71,7 @@ namespace RenderBrowse
 
             var cache = Path.Combine(Path.GetTempPath(), "recompnite-render-cache");
             var readmes = new CachedFetcher(Path.Combine(cache, "readmes"), new HttpClientHandler(), () => DateTime.UtcNow, "RecompNite/render");
-            var github = new GitHubReleasesClient(readmes);
+            var github = new ReleasesClient(readmes, readmes);
             // repos made up to have no releases, for -norelease
             var bare = new HashSet<string>();
             // the clock a few hours after the snapshot's newest release, so Recently updated is the same whenever it runs
@@ -105,6 +109,9 @@ namespace RenderBrowse
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             PlayniteLook(app.Resources);
 
+            // a third argument, a project id, renders only that port's Port tab: seconds instead of minutes
+            var only = args.Length > 2 ? entries.First(e => e.Projects.Any(p => p.Id == args[2])) : null;
+            if (only != null) only.DefaultProjectId = args[2];
             var (window, vm) = Open(host, Width, Height);
             var view = (FrameworkElement)window.Content;
             var tiles = (ListBox)view.FindName("Tiles");
@@ -114,6 +121,16 @@ namespace RenderBrowse
                 Pump(() => false, TimeSpan.FromMilliseconds(300));
                 Pump(() => ShownTiles(view).All(t => t.Cover != null), ImageWait);
                 Pump(() => false, TimeSpan.FromMilliseconds(300));
+            }
+            if (only != null)
+            {
+                vm.Open(vm.Rows.SelectMany(r => r.Items).First(t => t.Entry == only));
+                vm.ShowTab(BrowseTab.Port);
+                Pump(() => vm.Details.Hero != null, TimeSpan.FromSeconds(10));
+                Pump(() => false, TimeSpan.FromMilliseconds(600));
+                Save(window, 1, Path.Combine(output, prefix + "-port-" + args[2] + ".png"));
+                window.Close();
+                return 0;
             }
             string Headings() => string.Join(", ", vm.Rows.Where(r => r.IsHeading).Select(r => r.Header + " " + r.Count + (r.Collapsed ? " (closed)" : r.Expanded ? " (all)" : "")));
             Settle();
@@ -132,6 +149,23 @@ namespace RenderBrowse
             Save(window, 1, Path.Combine(output, prefix + "-shelves.png"));
             Console.WriteLine("yours: " + string.Join(", ", vm.Rows.First(r => r.Key == Browse.YoursKey && !r.IsHeading).Items
                 .Select(t => t.Name + (t.InLibrary ? " [library]" : "") + (t.Entry.IsCurated ? " [curated]" : "") + " (" + t.RecentPills.First().Text + ")")));
+
+            // Community Discovered: the Unscanned label on the tile, then the panel's warning above Install and the Quiver link
+            var community = vm.Rows.First(r => r.Key == Browse.CommunityKey && !r.IsHeading);
+            tiles.ScrollIntoView(community);
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-community.png"));
+            vm.Open(community.Items[0]);
+            Pump(() => vm.Details?.Hero != null && vm.Details.Shots != null, ImageWait);
+            Save(window, 1, Path.Combine(output, prefix + "-community-details.png"));
+            vm.ShowTab(BrowseTab.Port);
+            Pump(() => vm.Details.History != null, ImageWait);
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Save(window, 1, Path.Combine(output, prefix + "-community-port.png"));
+            Console.WriteLine("community: " + string.Join(", ", community.Items.Select(t => t.Name + " (" + string.Join(" | ", t.Pills.Select(p => p.Text)) + ")"))
+                + "; panel " + string.Join(" | ", vm.Details.Project.Pills.Select(p => p.Text)));
+            vm.ShowTab(BrowseTab.About);
+            vm.Close();
 
             // Recently updated: newest first, each tile saying when
             tiles.ScrollIntoView(vm.Rows.First(r => r.Key == Browse.RecentKey && !r.IsHeading));
@@ -165,6 +199,16 @@ namespace RenderBrowse
             Settle();
             Save(window, 1, Path.Combine(output, prefix + "-swiped.png"));
             Console.WriteLine("swiped " + ((BrowseRow<BrowseTile>)shelf.DataContext).Key + " shelf to " + shelfViewer.HorizontalOffset + " px");
+
+            // the New filter: the month's new games only, newest first
+            Find<RadioButton>(view, b => b.Tag is BrowseShow s && s == BrowseShow.New).IsChecked = true;
+            Settle();
+            Find<ScrollViewer>(tiles, v => true).ScrollToTop();
+            Settle();
+            Save(window, 1, Path.Combine(output, prefix + "-new.png"));
+            Console.WriteLine("new: " + Headings());
+            Find<RadioButton>(view, b => b.Tag is BrowseShow s && s == BrowseShow.All).IsChecked = true;
+            Settle();
 
             vm.Show = BrowseShow.Curated;
             Console.WriteLine("curated: " + Headings());
@@ -221,10 +265,18 @@ namespace RenderBrowse
                 Console.WriteLine(vm.Details.Project.App.Repo + ": " + (vm.Details.Shots?.Count ?? 0) + " screenshots");
             }
             OpenGame("Majora", prefix + "-details-zelda.png");
+            // below the fold: the facts as tiles and the summary at four lines with Read more
+            PanelToEnd(view);
+            Save(window, 1, Path.Combine(output, prefix + "-about-lower.png"));
+            PanelToTop(view);
             // the Port tab of a game with many ports
             vm.ShowTab(BrowseTab.Port);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Save(window, 1, Path.Combine(output, prefix + "-port-many.png"));
+            // below the fold: badges, pills, the feature list and What you need
+            PanelToEnd(view);
+            Save(window, 1, Path.Combine(output, prefix + "-port-lower.png"));
+            PanelToTop(view);
             Console.WriteLine("ports: " + vm.Details.Cards.Count + ", selected " + vm.Details.Cards.Single(c => c.Selected).Row.Name);
             // Add to library: the buttons keep their slots
             var majora = vm.Details.Tile.Entry.GameId;
@@ -310,6 +362,10 @@ namespace RenderBrowse
             Pump(() => narrowVm.Details?.Hero != null && narrowVm.Details.Shots != null, ImageWait);
             Pump(() => false, TimeSpan.FromMilliseconds(400));
             Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow-details.png"));
+            narrowVm.ShowTab(BrowseTab.Port);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            PanelToEnd((FrameworkElement)narrow.Content);
+            Save(narrow, 1.5, Path.Combine(output, prefix + "-narrow-port.png"));
             narrow.Close();
 
             // narrower still: the filters take a second line
@@ -373,6 +429,26 @@ namespace RenderBrowse
             }
             Walk(view);
             return found;
+        }
+
+        // the details panel's own scroller: the one holding the summary
+        private static ScrollViewer PanelScroller(FrameworkElement view)
+        {
+            DependencyObject node = (FrameworkElement)Find<FrameworkElement>(view, e => e.Name == "SummaryText");
+            while (node != null && !(node is ScrollViewer)) node = VisualTreeHelper.GetParent(node);
+            return (ScrollViewer)node;
+        }
+
+        private static void PanelToEnd(FrameworkElement view)
+        {
+            PanelScroller(view).ScrollToEnd();
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+        }
+
+        private static void PanelToTop(FrameworkElement view)
+        {
+            PanelScroller(view).ScrollToTop();
+            Pump(() => false, TimeSpan.FromMilliseconds(100));
         }
 
         private static T Find<T>(DependencyObject node, Func<T, bool> match) where T : DependencyObject

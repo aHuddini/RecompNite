@@ -21,6 +21,7 @@ namespace RecompNite.Playnite
         public Func<LibraryEntry, RlApp> CurrentProject { get; set; }
         // like FindEntry but never loads the catalog, so it is safe off the UI thread and when a menu opens
         public Func<string, LibraryEntry> PeekEntry { get; set; }
+        public Action<string> OpenUrl { get; set; }
         public Action<string> Notify { get; set; }
         public Action<string> NotifyError { get; set; }
         // save backups; before an update, `Saves.Of(gameId, record).BackUp()`

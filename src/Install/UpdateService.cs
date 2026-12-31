@@ -46,7 +46,7 @@ namespace RecompNite.Install
         // The releases of every installed project that has a newer one. A repo is asked once however many projects
         // share it; one that cannot be asked is skipped, because a check must never bother the player.
         public static async Task<List<PendingUpdate>> CheckAsync(IEnumerable<(InstallRecord Record, RlApp App)> installed,
-            Func<string, Task<GhRelease>> latestOf, Action<string, Exception> warn)
+            Func<RlApp, Task<GhRelease>> latestOf, Action<string, Exception> warn)
         {
             var latestByRepo = new Dictionary<string, GhRelease>(StringComparer.OrdinalIgnoreCase);
             var pending = new List<PendingUpdate>();
@@ -54,14 +54,16 @@ namespace RecompNite.Install
             {
                 var repo = app?.Repo?.Trim();
                 if (string.IsNullOrEmpty(repo)) continue;
-                if (!latestByRepo.TryGetValue(repo, out var latest))
+                // off GitHub the latest is the version the catalog names for this very project
+                var key = ScanPolicy.OnlyScannedVersion(app) ? repo + "@" + app.Tag : repo;
+                if (!latestByRepo.TryGetValue(key, out var latest))
                 {
-                    try { latest = await latestOf(repo).ConfigureAwait(false); }
+                    try { latest = await latestOf(app).ConfigureAwait(false); }
                     catch (Exception ex) when (!(ex is OperationCanceledException))
                     {
                         warn?.Invoke("Could not check " + repo + " for updates.", ex);
                     }
-                    latestByRepo[repo] = latest;
+                    latestByRepo[key] = latest;
                 }
                 if (IsUpdate(record, latest)) pending.Add(new PendingUpdate { Record = record, App = app, Latest = latest });
             }

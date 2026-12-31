@@ -15,6 +15,9 @@ namespace RecompNite.UI
     // The Recomps view; keeps no state of its own beyond what WPF needs (sizes, focus, which tiles are on screen)
     public partial class BrowseView : UserControl
     {
+        // Tuning: the summary's lines before Read more; the facts and the Port tab stay in view at a glance
+        private const int SummaryLines = 4;
+
         // Tuning: the tile and panel geometry, in px
         public const double TileWidth = BrowseViewModel.CoverWidth;
         public const double TileCoverHeight = BrowseViewModel.CoverHeight;
@@ -45,6 +48,9 @@ namespace RecompNite.UI
         private const double RowSlack = 1;
         // a favorite's heart and a score's stars, the colours they have everywhere
         public static readonly Brush FavoriteBrush = Frozen(Color.FromRgb(0xD8, 0x1B, 0x60));
+        // the New games section: its NEW mark (the pills' green) and a lighter green heading that reads on dark themes
+        public static readonly Brush NewBrush = Frozen(Color.FromRgb(0x2E, 0x7D, 0x32));
+        public static readonly Brush NewTextBrush = Frozen(Color.FromRgb(0x81, 0xC7, 0x84));
         public static readonly Brush StarBrush = Frozen(Color.FromRgb(0xF5, 0xB3, 0x01));
 
         // the section a row of tiles is in, inherited by its tiles: a game shows in several, and Recently updated tiles
@@ -381,7 +387,43 @@ namespace RecompNite.UI
 
         private void History_Click(object sender, RoutedEventArgs e) => _vm.ShowHistory();
 
-        private void Repo_Click(object sender, RoutedEventArgs e) => _vm.Visit(_vm.Details?.Project?.RepoUrl);
+        private void Repo_Click(object sender, RoutedEventArgs e) => _vm.VisitProject();
+
+        private void Badge_Click(object sender, RoutedEventArgs e) => _vm.Visit((sender as FrameworkElement)?.Tag as string);
+
+        // the summary opens at a few lines; Read more shows only when it holds more than that
+        private bool _summaryOpen;
+
+        private void Summary_TargetUpdated(object sender, System.Windows.Data.DataTransferEventArgs e)
+        {
+            _summaryOpen = false;
+            SummaryText.MaxHeight = SummaryLines * SummaryText.LineHeight;
+            UpdateSummaryMore();
+        }
+
+        private void Summary_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSummaryMore();
+
+        private void SummaryMore_Click(object sender, RoutedEventArgs e)
+        {
+            _summaryOpen = !_summaryOpen;
+            SummaryText.MaxHeight = _summaryOpen ? double.PositiveInfinity : SummaryLines * SummaryText.LineHeight;
+            UpdateSummaryMore();
+        }
+
+        private void UpdateSummaryMore()
+        {
+            var t = SummaryText;
+            var longer = false;
+            if (t.Visibility == Visibility.Visible && t.ActualWidth > 0 && !string.IsNullOrEmpty(t.Text))
+            {
+                var whole = new FormattedText(t.Text, System.Globalization.CultureInfo.CurrentUICulture, t.FlowDirection,
+                    new Typeface(t.FontFamily, t.FontStyle, t.FontWeight, t.FontStretch), t.FontSize, Brushes.Black,
+                    VisualTreeHelper.GetDpi(t).PixelsPerDip) { MaxTextWidth = t.ActualWidth, LineHeight = t.LineHeight };
+                longer = whole.Height > SummaryLines * t.LineHeight + 1;
+            }
+            SummaryMore.Visibility = longer ? Visibility.Visible : Visibility.Collapsed;
+            SummaryMoreText.Text = _summaryOpen ? "Show less" : "Read more";
+        }
 
         private void Shot_Click(object sender, RoutedEventArgs e)
         {

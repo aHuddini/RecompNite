@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using RecompNite.Catalog;
 
 namespace RecompNite.Curated
@@ -8,6 +9,8 @@ namespace RecompNite.Curated
     {
         [JsonProperty("version")] public int Version { get; set; }
         [JsonProperty("titles")] public List<CuratedEntry> Titles { get; set; } = new List<CuratedEntry>();
+        // kept raw and read by CommunityPorts, so an entry of an odd shape never costs the player the whole list
+        [JsonProperty("community")] public JToken Community { get; set; }
     }
 
     public class CuratedEntry

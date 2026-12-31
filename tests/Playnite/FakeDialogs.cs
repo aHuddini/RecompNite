@@ -15,6 +15,8 @@ namespace RecompNite.Tests.Playnite
         public Queue<string> Files { get; } = new Queue<string>();
         // titles of the options to pick, in order
         public Queue<string> Choices { get; } = new Queue<string>();
+        // runs a progress dialog's async work at once instead of failing the test
+        public bool RunsProgress { get; set; }
 
         public MessageBoxResult ShowErrorMessage(string messageBoxText) => Show(messageBoxText);
         public MessageBoxResult ShowErrorMessage(string messageBoxText, string caption) => Show(messageBoxText);
@@ -56,7 +58,13 @@ namespace RecompNite.Tests.Playnite
         public ImageFileOption ChooseImageFile(List<ImageFileOption> files, string caption = null, double itemWidth = 240, double itemHeight = 180) => throw Unscripted();
         public GenericItemOption ChooseItemWithSearch(List<GenericItemOption> items, Func<string, List<GenericItemOption>> searchFunction, string defaultSearch = null, string caption = null) => throw Unscripted();
         public GlobalProgressResult ActivateGlobalProgress(Action<GlobalProgressActionArgs> progresAction, GlobalProgressOptions progressOptions) => throw Unscripted();
-        public GlobalProgressResult ActivateGlobalProgress(Func<GlobalProgressActionArgs, Task> progresAction, GlobalProgressOptions progressOptions) => throw Unscripted();
+        public GlobalProgressResult ActivateGlobalProgress(Func<GlobalProgressActionArgs, Task> progresAction, GlobalProgressOptions progressOptions)
+        {
+            if (!RunsProgress) throw Unscripted();
+            try { progresAction(new GlobalProgressActionArgs(null, null, System.Threading.CancellationToken.None)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { return new GlobalProgressResult(false, false, ex); }
+            return new GlobalProgressResult(true, false, null);
+        }
         public Window CreateWindow(WindowCreationOptions options) => throw Unscripted();
         public Window GetCurrentAppWindow() => throw Unscripted();
 

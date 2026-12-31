@@ -65,10 +65,10 @@ namespace RecompNite.Playnite
             {
                 a.Text = "Checking " + name + " for updates…";
                 a.IsIndeterminate = true;
-                latest = GitHubReleasesClient.Latest(await _host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false));
+                latest = await _host.Installer.Releases.LatestAsync(app, a.CancelToken).ConfigureAwait(false);
             }, new GlobalProgressOptions("Checking " + name + " for updates…", true));
             if (checkResult.Canceled) return false;
-            if (checkResult.Error != null) return Failed(game, checkResult.Error);
+            if (checkResult.Error != null) return Failed(game, app, checkResult.Error);
             if (!UpdateService.IsUpdate(record, latest))
             {
                 dialogs.ShowMessage(game.Name + " is up to date" + (string.IsNullOrWhiteSpace(record.Tag) ? "." : " (" + record.Tag + ")."), game.Name);
@@ -80,7 +80,8 @@ namespace RecompNite.Playnite
                     + "\nto " + latest.TagName + "? Files it replaces are copied to a backup folder there first.", game.Name,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
 
-            if (!RecompNiteInstallController.ConfirmScan(dialogs, app, game.Name, "Update anyway")) return false;
+            if (!RecompNiteInstallController.ConfirmScan(dialogs, app, game.Name, "Update anyway")
+                || !RecompNiteInstallController.ConfirmUnvettedUpdate(_host, app, record, game.Name)) return false;
 
             var saves = _host.Saves.Of(game.GameId, record);
             string saveFailure = null;
@@ -133,7 +134,7 @@ namespace RecompNite.Playnite
 
                 // only the player's Cancel is silent; a timeout also surfaces as a cancellation
                 if (result.Canceled) return false;
-                if (result.Error != null) return Failed(game, result.Error);
+                if (result.Error != null) return Failed(game, app, result.Error);
 
                 var folder = record.Folder;
                 if (kind == DownloadKind.Installer)
@@ -149,7 +150,7 @@ namespace RecompNite.Playnite
                         a.Text = "Updating files…";
                         UpdateService.ApplyFiles(_host.Installer, kind, download.FilePath, record.Folder, record.Program, backupDir, ProgramResolver.CatalogTopFolders(app));
                     }, new GlobalProgressOptions("Updating " + name + "…", false));
-                    if (apply.Error != null) return Failed(game, apply.Error);
+                    if (apply.Error != null) return Failed(game, app, apply.Error);
                 }
 
                 // the manifest's program first: an update may rename it, and the old file stays behind in the folder
@@ -169,6 +170,7 @@ namespace RecompNite.Playnite
                 updated.Program = program;
                 updated.Kind = kind;
                 updated.Checked = download.Checked;
+                updated.UnscannedAccepted |= ScanPolicy.Unvetted(app);
                 updated.Folder = folder;
                 _host.Installs.Put(updated);
                 if (folder != record.Folder) _host.MarkInstalled(game.Id, updated);
@@ -190,10 +192,10 @@ namespace RecompNite.Playnite
             catch (Exception ex) { _logger.Warn(ex, "Could not remove old update backups in " + folder + "."); }
         }
 
-        private bool Failed(Game game, Exception error)
+        private bool Failed(Game game, RlApp app, Exception error)
         {
             _logger.Error(error, "Update of " + game.GameId + " failed.");
-            _host.Dialogs.ShowErrorMessage("Could not update " + game.Name + ". " + PortInstaller.FailureReason(error), game.Name);
+            RecompNiteInstallController.TellFailure(_host, app, game.Name, "Could not update " + game.Name + ". ", error);
             return false;
         }
 
@@ -205,13 +207,13 @@ namespace RecompNite.Playnite
             {
                 a.Text = "Loading the releases of " + RecompNiteInstallController.ProjectName(app) + "…";
                 a.IsIndeterminate = true;
-                releases = await _host.Installer.GitHub.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false);
+                releases = await _host.Installer.Releases.GetReleasesAsync(app.Repo, false, a.CancelToken).ConfigureAwait(false);
             }, new GlobalProgressOptions("Loading the releases…", true));
             if (result.Canceled) return;
             if (result.Error != null)
             {
                 _logger.Error(result.Error, "Release history of " + game.GameId + " failed.");
-                dialogs.ShowErrorMessage("Could not load the release history of " + game.Name + ". " + PortInstaller.FailureReason(result.Error), game.Name);
+                dialogs.ShowErrorMessage("Could not load the release history of " + game.Name + ". " + PortInstaller.FailureReason(result.Error, app), game.Name);
                 return;
             }
 
@@ -221,7 +223,7 @@ namespace RecompNite.Playnite
                 dialogs.ShowMessage(game.Name + " has no releases.", game.Name);
                 return;
             }
-            var pills = PillBuilder.For(entry, app, _host.Installs.Get(app.Id), GitHubReleasesClient.Latest(releases)?.TagName, delisted);
+            var pills = PillBuilder.For(entry, app, _host.Installs.Get(app.Id), ReleasesClient.Latest(app, releases)?.TagName, delisted);
             ReleaseHistoryWindow.Show(dialogs, game.Name, pills, rows);
         }
     }

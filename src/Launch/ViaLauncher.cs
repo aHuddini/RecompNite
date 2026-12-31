@@ -12,25 +12,33 @@ namespace RecompNite.Launch
     public static class ViaLauncher
     {
         // RecompLauncher's program when it plays this game, else null: not its game, or not found
-        public static string Find(InstallRecord record)
+        public static string Find(InstallRecord record) => record?.Launcher == true ? Find() : null;
+
+        // RecompLauncher's program, or null when it is not on this PC
+        public static string Find()
         {
-            if (record?.Launcher != true) return null;
             string command;
             using (var key = Registry.CurrentUser.OpenSubKey(Constants.LauncherLinkCommandKey))
                 command = key?.GetValue("") as string;
-            return Program(record, command, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), File.Exists);
+            return Program(command, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), File.Exists);
         }
 
         // the program its link runs, else its per-user install
-        public static string Program(InstallRecord record, string linkCommand, string localAppData, Func<string, bool> exists)
+        public static string Program(string linkCommand, string localAppData, Func<string, bool> exists)
         {
-            if (record?.Launcher != true) return null;
             var installed = string.IsNullOrEmpty(localAppData) ? null : Path.Combine(localAppData, Constants.LauncherInstallFolder, Constants.LauncherProgram);
             return new[] { FirstArgument(linkCommand), installed }.FirstOrDefault(p => !string.IsNullOrEmpty(p) && exists(p));
         }
 
         public static ProcessStartInfo StartInfo(string program, string appId) =>
-            new ProcessStartInfo(program, CommandLine.Join(new[] { Constants.LauncherPlayArgument, appId }))
+            Start(program, CommandLine.Join(new[] { Constants.LauncherPlayArgument, appId }));
+
+        // without the argument it opens the way its own settings say
+        public static ProcessStartInfo OpenInfo(string program, bool bigPicture) =>
+            Start(program, bigPicture ? Constants.LauncherBigPictureArgument : "");
+
+        private static ProcessStartInfo Start(string program, string arguments) =>
+            new ProcessStartInfo(program, arguments)
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(program)

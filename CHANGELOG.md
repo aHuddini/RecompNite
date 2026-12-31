@@ -2,6 +2,31 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- New games added section in the Recomps view, with a New filter, the date each game was listed and one notification for the month's new games.
+- RecompHaven's grade, stage and AI flag on ports it lists as well, linking to the game's RecompHaven page.
+- Community Discovered section for suggested GitHub ports RecompLauncher does not list, starting with NVForever; ports RecompHaven does not list either are labelled Unscanned and ask before installing, or before updating an install never asked about (#1).
+- Community port downloads compared with GitHub's checksum, a mismatch stopping the install.
+- RecompLauncher in Playnite's third-party clients and Extensions menus when installed, opening in Big Picture mode from fullscreen; the clients entry needs a RecompLauncher library, which stays empty (#7).
+- Ports RecompLauncher keeps in its list for newer versions, nine for Windows, Longshot among them; hosted on their projects' own servers and installed only as the file RecompLauncher scanned, the project page offered on failure (#1, #6).
+- Use RecompNite's artwork and details in the game menu and after Locate existing install, replacing a game's pictures, name and description once confirmed; scores, favorites, play time and own links and tags stay (#1).
+
+### Changed
+- RecompLauncher sync logs what it picked up and why it skipped a game, with ids only and no folders (#9).
+- Game facts, stars and release dates shown as tiles and source scores as badges, with the IGDB rating beside the tabs and the summary first.
+
+### Fixed
+- Attempted fix: game left in the library after an install from the Recomps view was cancelled or failed, because it was added first and never taken out (#2).
+- Attempted fix: Updates for your games listed curated games outside the library (#3).
+- Attempted fix: release notes showed raw HTML where a tag ran over several lines.
+- Attempted fix: a game's RecompLauncher link opened the site's home page instead of the game's page; games already in the library are corrected on the next sync, and ports RecompLauncher does not list get no link (#8).
+- Attempted fix: 27 GitLab ports looked up on GitHub, so nearly all failed to install; downloaded from GitLab, only as the file RecompLauncher scanned, and Project links corrected on the next sync.
+
+### Security
+- GitLab ports no longer looked up under the same name on GitHub, where anyone could have registered it and offered another download.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
