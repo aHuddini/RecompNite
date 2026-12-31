@@ -505,10 +505,11 @@ namespace RecompNite
             if (entries == null) return;
             IReadOnlyList<LauncherInstall> launcher = new LauncherInstall[0];
             var path = LauncherLibraryPath;
+            string notRead = null;
             try
             {
-                if (!_settingsViewModel.Settings.SyncRecompLauncher) LogLauncherSync("RecompLauncher sync is off in the settings.");
-                else if (!File.Exists(path)) LogLauncherSync("RecompLauncher has no library on this PC.");
+                if (!_settingsViewModel.Settings.SyncRecompLauncher) notRead = "RecompLauncher sync is off in the settings.";
+                else if (!File.Exists(path)) notRead = "RecompLauncher has no library on this PC.";
                 else launcher = LauncherLibrary.Read(File.ReadAllText(path));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -530,7 +531,7 @@ namespace RecompNite
             {
                 var plan = LauncherLibrary.Plan(launcher, _installs.All(), _installs.LauncherPlayed(),
                     id => byApp.TryGetValue(id, out var x) ? x[0].App : null, Directory.Exists, ProgramResolver.Resolve);
-                if (launcher.Count > 0) LogLauncherSync(LauncherLibrary.Report(launcher, plan));
+                LogLauncherSync(notRead ?? LauncherLibrary.Report(launcher, plan));
                 if (plan.IsEmpty) return;
                 foreach (var record in plan.Put) _installs.Put(record);
                 foreach (var appId in plan.Drop) _installs.Remove(appId);
